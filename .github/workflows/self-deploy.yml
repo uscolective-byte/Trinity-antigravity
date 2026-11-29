@@ -68,6 +68,8 @@ jobs:
         run: |
           node Trinity/scripts/secrets-store-doctor.mjs
           node Trinity/scripts/cloudflare-env-audit.mjs --strict
+      - name: Verify private Hustle Scout Worker bundle
+        run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle-scout.jsonc --outdir "$RUNNER_TEMP/trinity-hustle-scout"
       - name: Verify private Hustle Worker bundle
         run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle.jsonc --outdir "$RUNNER_TEMP/trinity-hustle"
       - name: Build production bundle (required)
@@ -162,6 +164,11 @@ jobs:
             }
             console.log("D1 migration state verified; no pending changes.");
           '
+      - name: Deploy private Hustle Scout Worker
+        run: npm exec -- wrangler deploy --config wrangler.hustle-scout.jsonc --tag "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
       - name: Deploy private Hustle Worker
         run: npm exec -- wrangler deploy --config wrangler.hustle.jsonc --tag "$GITHUB_SHA"
         env:

@@ -3,7 +3,12 @@ import { HttpError, readJSON } from './security.js';
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/run') {
+    const path = new URL(request.url).pathname;
+    if (path === '/discover' && request.method === 'POST') {
+      if (!env.HUSTLE_SCOUT) return Response.json({ ok: false }, { status: 503 });
+      return env.HUSTLE_SCOUT.fetch(request);
+    }
+    if (path !== '/run') {
       return Response.json({ ok: false, error: 'Neznáma cesta.' }, { status: 404 });
     }
     if (request.method !== 'POST') {

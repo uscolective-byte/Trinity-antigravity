@@ -2101,6 +2101,23 @@ async function route(request,env,ctx,authContext=null){
     requireAdmin(user);
     return json(await deleteHustleLead(env,ownerId,hustleLeadDelMatch[1]));
   }
+  if(path==='/api/assistant/hustle/discover'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-discover:${user.id}`,4,300);
+    const input=await readJSON(request,2000);
+    try {
+      const response=await env.HUSTLE_SERVICE.fetch('https://hustle.internal/discover',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(input)
+      });
+      if(response.status===400)throw new HttpError(400,'Skontroluj kategóriu, súradnice a polomer.');
+      if(response.ok)return json(await response.json());
+    } catch(error) {
+      if(error instanceof HttpError)throw error;
+    }
+    throw new HttpError(503,'Vyhľadávanie firiem je dočasne nedostupné.');
+  }
   if(path==='/api/assistant/hustle/run'&&request.method==='POST'){
     requireAdmin(user);
     await rateLimit(env,`hustle-run:${user.id}`,25,300);

@@ -2153,6 +2153,27 @@
           <div id="hustle-offers-grid" class="api-key-list"></div>
         </section>
 
+        <section class="panel domain-env-panel" style="margin-bottom:16px">
+          <div class="panel-head"><h2>Vyhľadať firmy</h2></div>
+          <form id="hustle-discover-form" class="secret-form commerce-form">
+            <div class="commerce-form-grid">
+              <label><span>Kategória</span><select name="category">
+                <option value="cafes">Kaviarne</option>
+                <option value="restaurants">Reštaurácie</option>
+                <option value="salons">Kaderníctva</option>
+                <option value="hotels">Hotely</option>
+              </select></label>
+              <label><span>Zemepisná šírka</span><input name="latitude" type="number" min="-90" max="90" step="any" required placeholder="48.1486"></label>
+              <label><span>Zemepisná dĺžka</span><input name="longitude" type="number" min="-180" max="180" step="any" required placeholder="17.1077"></label>
+              <label><span>Polomer (m)</span><input name="radiusMeters" type="number" min="100" max="10000" step="1" value="2000" required></label>
+            </div>
+            <div class="commerce-form-actions"><button type="submit" class="primary">Vyhľadať</button></div>
+          </form>
+          <p class="settings-help">Záznam bez uvedeného webu si pred oslovením over. Zdroj <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+          <p id="hustle-discover-status" role="status"></p>
+          <ul id="hustle-discover-results" class="api-key-list"></ul>
+        </section>
+
         <div class="terminal-body-grid">
           <section class="panel domain-env-panel">
             <div class="panel-head">

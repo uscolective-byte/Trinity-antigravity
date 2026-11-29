@@ -3724,6 +3724,48 @@ $('hustle-li-post-form')?.addEventListener('submit', safe(async e => {
   await submitLinkedInPost(true);
 }));
 
+$('hustle-discover-form')?.addEventListener('submit', safe(async event => {
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  const submit = form.querySelector('button[type="submit"]');
+  const status = $('hustle-discover-status');
+  const list = $('hustle-discover-results');
+  submit.disabled = true;
+  status.textContent = 'Vyhľadávam firmy…';
+  list.replaceChildren();
+  try {
+    const result = await api('/hustle/discover', {
+      category: fields.get('category'),
+      latitude: Number(fields.get('latitude')),
+      longitude: Number(fields.get('longitude')),
+      radiusMeters: Number(fields.get('radiusMeters'))
+    });
+    status.textContent = result.businesses.length
+      ? `Nájdené záznamy: ${result.businesses.length}`
+      : 'V tejto oblasti sa nenašli žiadne záznamy.';
+    for (const business of result.businesses) {
+      const row = node('li', undefined, 'api-key-item');
+      const source = node('a', business.name);
+      source.href = business.sourceUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      const select = node('button', 'Použiť v zákazke', 'button-link');
+      select.type = 'button';
+      select.onclick = () => {
+        $('hustle-lead-name').value = business.name;
+        $('hustle-lead-notes').value = `Zdroj: ${business.sourceUrl}`;
+        $('hustle-lead-name').focus();
+      };
+      row.append(source, node('small', business.websiteListed ? 'Web je uvedený v zdroji' : 'Web nie je uvedený v zdroji'), select);
+      list.append(row);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+}));
+
 $('hustle-lead-form')?.addEventListener('submit', safe(async e => {
   e.preventDefault();
   const btn = $('hustle-lead-add-btn');
