@@ -5,5 +5,12 @@
   "compatibility_date": "2026-10-11",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  "env": {
+    "staging": {
+      "name": "trinity-hustle-scout-staging",
+      "workers_dev": false,
+      "preview_urls": false
+    }
+  }
 }

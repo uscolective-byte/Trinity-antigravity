@@ -11,5 +11,21 @@
   ],
   "ai": {
     "binding": "AI"
+  },
+  "env": {
+    "staging": {
+      "name": "trinity-hustle-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "services": [
+        {
+          "binding": "HUSTLE_SCOUT",
+          "service": "trinity-hustle-scout-staging"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      }
+    }
   }
 }
