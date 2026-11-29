@@ -223,6 +223,10 @@
   ],
   "services": [
     {
+      "binding": "HUSTLE_SERVICE",
+      "service": "trinity-hustle"
+    },
+    {
       "binding": "TRINITY_BROWSER",
       "service": "trinity-browser"
     },
@@ -545,6 +549,10 @@
         }
       ],
       "services": [
+        {
+          "binding": "HUSTLE_SERVICE",
+          "service": "trinity-hustle"
+        },
         {
           "binding": "TRINITY_BROWSER",
           "service": "trinity-browser"

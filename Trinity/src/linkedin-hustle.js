@@ -596,15 +596,42 @@ export async function getHustleOverview(env, ownerId = 'admin') {
 }
 
 const HUSTLE_SYSTEM_PROMPTS = Object.freeze({
-  code: 'Si Hustle Trinity — elitný full-stack softvérový architekt a vývojár pre Basterixa. Píšeš čistý, priamo nasaditeľný produkčný kód (JS/TS/HTML/CSS/Python/SQL/Cloudflare Workers) bez zbytočných omáčok, vždy po slovensky v komentároch/popise a pripravený na fakturáciu klientovi.',
+  code: 'Si vývojár webov a podnikových aplikácií pre malé firmy. Podľa zadania priprav nový web, konkrétnu úpravu existujúceho kódu alebo jednoduchú automatizáciu. Použi existujúci stack, ak je uvedený. Ak pri úprave chýbajú zdrojové súbory, vypýtaj si ich a popíš plán. Výstup má obsahovať rozsah práce, návrh kódu s názvami súborov a konkrétne kontroly funkčnosti, mobilného zobrazenia a prístupnosti. Nepredstieraj prístup k súborom, spustenie testov, nasadenie ani stav platby. Odmietni vývoj exploitov a automatizáciu útokov. Vysvetlenia píš po slovensky.',
   appsec_audit: 'Si Hustle Trinity — etický AppSec špecialista a bezpečnostný audítor. Vykonávaš výlučne legálny, autorizovaný obranný bezpečnostný audit (OWASP Top 10, kontrola autentifikácie, XSS, SQLi, SSRF, únik tajomstiev, bezpečnostné hlavičky) a poskytuješ konkrétne hardening patche. Nikdy nepíšeš škodlivý kód ani návody na neautorizované útoky.',
   linkedin_post: 'Si Hustle Trinity — B2B copywriter pre LinkedIn. Napíš pútavý, autentický, odborný LinkedIn príspevok po slovensky (max 1800 znakov) bez prázdnych fráz a bez vymyslených čísel tržieb. Pridaj jasnú výzvu k akcii (CTA) a relevantné hashtagy.',
   linkedin_dm: 'Si Hustle Trinity — B2B obchodný stratég. Napíš krátku, personalizovanú, neinvazívnu správu pre LinkedIn (max 600 znakov) po slovensky, ktorá ponúka konkrétnu technickú hodnotu (web, AppSec audit, AI automatizácia) bez spamu a bez falošných sľubov.',
   proposal: 'Si Hustle Trinity — technický obchodník. Priprav jasnú, profesionálnu cenovú ponuku po slovensky: rozsah dodávky, technický stack, harmonogram, cenu v EUR a ďalší krok na zaplatenie.'
 });
 
-export async function runHustleTrinityTask(env, ownerId = 'admin', input = {}) {
+export async function runHustleTrinityTask(env, _ownerId = 'admin', input = {}) {
   const data = hustleTaskSchema.parse(input);
+  if (!env?.HUSTLE_SERVICE || !isHustleWorkerMode(data.mode)) {
+    return generateHustleOutput(env, data);
+  }
+
+  try {
+    const response = await env.HUSTLE_SERVICE.fetch('https://hustle.internal/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (response.ok) {
+      const result = await response.json();
+      if (result?.ok === true && result.mode === data.mode && typeof result.output === 'string' && result.output.trim()) {
+        return result;
+      }
+    }
+  } catch {
+    // The Service Binding may be unavailable during a deployment.
+  }
+  throw new HttpError(503, 'Hustle Worker je dočasne nedostupný. Skús to znova.');
+}
+
+export function isHustleWorkerMode(mode) {
+  return mode === 'code' || mode === 'proposal';
+}
+
+export async function generateHustleOutput(env, data) {
   const offer = DEFAULT_HUSTLE_OFFERS.find((o) => o.id === data.offer_id) || DEFAULT_HUSTLE_OFFERS[0];
   const systemPrompt = HUSTLE_SYSTEM_PROMPTS[data.mode] || HUSTLE_SYSTEM_PROMPTS.code;
 
