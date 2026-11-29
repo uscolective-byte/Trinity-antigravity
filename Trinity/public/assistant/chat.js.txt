@@ -365,7 +365,7 @@ async function readChatStream(response,onEvent){
 }
 async function sessions(){const rows=await api('/sessions');$('sessions').replaceChildren();for(const row of rows){const button=node('button',row.title.slice(0,45));button.onclick=safe(async()=>{session=row.session;localStorage.setItem('trinity-chat-session',session);await loadHistory();await setView('chat');});$('sessions').append(button);}}
 const viewMeta={dashboard:['TRINITY','overview','dashboardHere'],chat:['TRINITY CHAT','chat','here'],studio:['AI STUDIO','AI Studio','builderIntro'],projects:['WORKSPACE','projects','projectsIntro'],settings:['SETTINGS','settings','settingsIntro'],domains:['DOMÉNY A HOSTING','Domény a hosting','Vyhľadávanie, registrácia, prostredia, DNS, subdomény a nasadenie webov.'],commodities:['TRINITY COMMODITY DESK','Komodity & Trading','Analýza všetkých 22 svetových komodít, autonómne investovanie, nákup a predaj v portfóliu.'],wallet:['FINANČNÉ CENTRUM TRINITY','Peňaženka & Platobné Terminály','Skutočná správa zostatkov, platobné terminály na príjem a okamžité výbery peňazí.'],
-hustle:['TRINITY HUSTLE · LINKEDIN ENGINE','Hustle','Kódovanie, etické bezpečnostné audity (AppSec), AI automatizácie a priame napojenie na LinkedIn na získavanie klientov.'],
+hustle:['TRINITY HUSTLE','Hustle','Predávaj služby Trinity, pripravuj cenové ponuky a sleduj zákazky a úhrady.'],
 modules:['TRINITY OPEN-DATA','Open-Data Moduly','100% bezplatné živé API: počasie, Wikipédia, DoH DNSSEC, spot krypto, HN tech správy a Svetová banka.'],documents:['TRINITY DOCUMENTS','Trinity Dokumenty','Automatická dokumentácia každého kroku, zmien UI, domén a samorozvoja.'],graph:['TRINITY GRAPH RAG','Pamäťový Graf','Vizuálne prepojenie dlhodobej pamäte, domén, projektov a transakcií v reálnom čase.'],omnidev:['TRINITY OMNI-DEV','Omni-Dev Studio (auru.dev)','Autonómne štúdio s ovládaním PC, dynamickými skillmi, editorom kódu a auditom.'],
 crypto:['TETRAKIS ($TTK) · BASE L2 SPACE','Tetrakis Space ($TTK)','Natívny Web3 priestor pre $TTK, overenie kontraktu na Base L2 a neväzobné platby.'],
 connect:['PREPOJENIA & SIETE TRINITY','Prepojenia & Siete','Jediné centrum pre všetky kanály: Telegram @wallet, Viber Pay, Paysafe, WhatsApp, Meta, LinkedIn, Webhooky a PC Bridge.'],
@@ -3400,11 +3400,19 @@ document.querySelectorAll('.chip-btn[data-set-amount]').forEach(btn => {
 // ==========================================
 // TRINITY HUSTLE & LINKEDIN REVENUE HUB
 // ==========================================
-let cachedHustleData = null;
+const hustleEditableStages = new Map([
+  ['lead', 'Nová príležitosť'],
+  ['contacted', 'Oslovený klient'],
+  ['proposal', 'Ponuka odoslaná'],
+  ['won', 'Dohodnutá zákazka'],
+  ['lost', 'Neuzavretá zákazka']
+]);
 
 function switchHustleTab(tabId) {
   document.querySelectorAll('#hustle-subnav [data-hustle-tab]').forEach(b => {
-    b.classList.toggle('active', b.dataset.hustleTab === tabId);
+    const active = b.dataset.hustleTab === tabId;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
   });
   ['ai', 'linkedin', 'pipeline'].forEach(id => {
     const pane = $('hustle-pane-' + id);
@@ -3418,9 +3426,9 @@ document.querySelectorAll('#hustle-subnav [data-hustle-tab]').forEach(btn => {
 async function loadHustleView() {
   try {
     const data = await api('/hustle/overview', undefined, 'GET');
-    cachedHustleData = data;
     renderHustleView(data);
   } catch (e) {
+    $('hustle-stat-sub').textContent = 'Prehľad sa nepodarilo obnoviť. Skús to znova.';
     console.error('loadHustleView error:', e);
   }
 }
@@ -3434,11 +3442,13 @@ function renderHustleView(data) {
 
   if ($('hustle-stat-earned')) $('hustle-stat-earned').textContent = earnedStr;
   if ($('hustle-stat-sub')) {
-    $('hustle-stat-sub').textContent = `Pipeline: ${pipeStr} · LinkedIn: ${li.verified ? `Overené (${li.profile_name || li.author_urn})` : (li.has_token ? 'Token uložený (overiť)' : 'nepripojené')}`;
+    $('hustle-stat-sub').textContent = 'Prehľad vychádza z posledných 50 aktualizovaných zákaziek.';
   }
   if ($('hustle-m-earned')) $('hustle-m-earned').textContent = earnedStr;
   if ($('hustle-m-pipeline')) $('hustle-m-pipeline').textContent = pipeStr;
-  if ($('hustle-m-leads')) $('hustle-m-leads').textContent = `${m.leads_count || 0} príležitostí`;
+  const leads = Array.isArray(data.leads) ? data.leads : [];
+  const activeCount = leads.filter(lead => hustleEditableStages.has(lead.stage) && lead.stage !== 'lost').length;
+  if ($('hustle-m-leads')) $('hustle-m-leads').textContent = `Počet otvorených príležitostí: ${activeCount}`;
   if ($('hustle-m-linkedin')) $('hustle-m-linkedin').textContent = li.verified ? 'LIVE Overené' : (li.has_token ? 'Čaká na overenie' : 'Nepripojené');
   if ($('hustle-m-linkedin-sub')) $('hustle-m-linkedin-sub').textContent = li.profile_name || li.author_urn || 'Nastav OAuth token';
   if ($('hustle-m-posts')) $('hustle-m-posts').textContent = String(m.published_posts_count || 0);
@@ -3534,9 +3544,8 @@ function renderHustleView(data) {
   const leadsEl = $('hustle-leads-list');
   if (leadsEl) {
     leadsEl.replaceChildren();
-    const leads = Array.isArray(data.leads) ? data.leads : [];
     if (!leads.length) {
-      leadsEl.append(node('p', 'Zatiaľ žiadni pridaní klienti v Hustle Pipeline.', 'skeleton'));
+      leadsEl.append(node('p', 'Pridaj klienta a vyber službu, ktorú mu chceš ponúknuť.', 'skeleton'));
     } else {
       leads.forEach(ld => {
         const row = node('article', undefined, 'api-key-item');
@@ -3546,7 +3555,7 @@ function renderHustleView(data) {
         top.append(
           node('b', `${ld.client_name}${ld.company ? ' · ' + ld.company : ''}`),
           node('span', fmtMoney(ld.value_eur, 'EUR'), isPaid ? 'domain-badge active' : 'domain-badge for_sale'),
-          node('span', String(ld.stage).toUpperCase(), 'detail-chip')
+          node('span', isPaid ? 'Uhradená' : hustleEditableStages.get(ld.stage) || ld.stage, 'detail-chip')
         );
         if (!isPaid) {
           const paidBtn = node('button', '✓ Označiť ZAPLATENÉ', 'button-link');
@@ -3567,7 +3576,39 @@ function renderHustleView(data) {
             if ($('hustle-ai-prompt')) $('hustle-ai-prompt').value = ld.notes || `Oslovenie klienta ${ld.client_name} na LinkedIne s konkrétnou technickou ponukou.`;
             switchHustleTab('ai');
           };
-          top.append(paidBtn, dmBtn);
+          const proposalBtn = node('button', 'Pripraviť ponuku z katalógu', 'button-link');
+          proposalBtn.onclick = () => {
+            $('hustle-ai-mode').value = 'proposal';
+            $('hustle-ai-offer').value = ld.service_id || 'hustle-web-fullstack';
+            $('hustle-ai-client').value = [ld.client_name, ld.company].filter(Boolean).join(' · ').slice(0, 160);
+            $('hustle-ai-checkout').value = '';
+            $('hustle-ai-prompt').value = `Priprav cenovú ponuku podľa vybraného balíka.${ld.notes ? '\nPoznámky: ' + ld.notes : ''}`;
+            switchHustleTab('ai');
+            $('hustle-ai-prompt').focus();
+          };
+          const stageSelect = node('select');
+          stageSelect.setAttribute('aria-label', `Stav zákazky: ${ld.client_name}`);
+          for (const [stage, label] of hustleEditableStages) {
+            const option = node('option', label);
+            option.value = stage;
+            stageSelect.append(option);
+          }
+          stageSelect.value = ld.stage;
+          const saveStage = node('button', 'Uložiť stav', 'button-link');
+          saveStage.disabled = true;
+          stageSelect.onchange = () => { saveStage.disabled = stageSelect.value === ld.stage; };
+          saveStage.onclick = safe(async () => {
+            stageSelect.disabled = true;
+            saveStage.disabled = true;
+            try {
+              await api(`/hustle/leads/${ld.id}/stage`, { stage: stageSelect.value });
+              await loadHustleView();
+            } finally {
+              stageSelect.disabled = false;
+              saveStage.disabled = stageSelect.value === ld.stage;
+            }
+          });
+          top.append(paidBtn, dmBtn, proposalBtn, stageSelect, saveStage);
         }
         const delBtn = node('button', '🗑', 'button-link');
         delBtn.style.color = '#ef4444';
@@ -3576,7 +3617,7 @@ function renderHustleView(data) {
           await loadHustleView();
         });
         top.append(delBtn);
-        info.append(top, node('small', `${ld.linkedin_url ? ld.linkedin_url + ' · ' : ''}${ld.payment_ref ? 'Dôkaz platby: ' + ld.payment_ref + ' · ' : ''}${ld.notes || ''}`));
+        info.append(top, node('small', `${ld.linkedin_url ? ld.linkedin_url + ' · ' : ''}${ld.payment_ref ? 'Referencia platby: ' + ld.payment_ref + ' · ' : ''}${ld.notes || ''}`));
         row.append(info);
         leadsEl.append(row);
       });

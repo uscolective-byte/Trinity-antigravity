@@ -2021,37 +2021,37 @@
     <section id="hustle-view" class="view hustle-view" hidden>
       <div class="tg-wallet-hero">
         <div class="tg-wallet-topbar">
-          <span class="tg-wallet-badge"><span class="tg-wallet-badge-dot"></span>TRINITY HUSTLE · LINKEDIN ENGINE</span>
+          <span class="tg-wallet-badge"><span class="tg-wallet-badge-dot"></span>TRINITY HUSTLE</span>
           <button type="button" id="hustle-refresh-btn" class="tg-wallet-refresh">↻ Obnoviť</button>
         </div>
-        <span class="tg-wallet-label">OVERENÝ ZÁROBOK (HUSTLE)</span>
-        <strong id="hustle-stat-earned" class="tg-wallet-balance">0,00 €</strong>
-        <small id="hustle-stat-sub" class="tg-wallet-sub">Pipeline: 0,00 € · LinkedIn: nepripojené</small>
+        <span class="tg-wallet-label">EVIDOVANÉ ÚHRADY</span>
+        <strong id="hustle-stat-earned" class="tg-wallet-balance">—</strong>
+        <small id="hustle-stat-sub" role="status" class="tg-wallet-sub">Načítavam obchodný prehľad…</small>
         <nav id="hustle-subnav" class="tg-wallet-actions" aria-label="Sekcie Hustle">
-          <button type="button" class="subnav-btn tg-circle-action active" data-hustle-tab="ai">
+          <button type="button" class="subnav-btn tg-circle-action" data-hustle-tab="ai" aria-pressed="false">
             <span class="tg-circle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
-            <span class="tg-circle-label">Trinity Kód</span>
+            <span class="tg-circle-label">Pracovný asistent</span>
           </button>
-          <button type="button" class="subnav-btn tg-circle-action" data-hustle-tab="linkedin">
+          <button type="button" class="subnav-btn tg-circle-action" data-hustle-tab="linkedin" aria-pressed="false">
             <span class="tg-circle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></span>
             <span class="tg-circle-label">LinkedIn</span>
           </button>
-          <button type="button" class="subnav-btn tg-circle-action" data-hustle-tab="pipeline">
+          <button type="button" class="subnav-btn tg-circle-action active" data-hustle-tab="pipeline" aria-pressed="true">
             <span class="tg-circle-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-            <span class="tg-circle-label">Ponuky &amp; Leady</span>
+            <span class="tg-circle-label">Zákazky</span>
           </button>
         </nav>
       </div>
 
       <div class="metric-grid domain-metrics tabular-metrics" style="margin-bottom:16px">
-        <article class="metric teal"><span>OVERENÉ PRÍJMY</span><strong id="hustle-m-earned">0,00 €</strong><small>Iba zaplatené s dôkazom platby</small></article>
-        <article class="metric gold"><span>AKTÍVNY PIPELINE</span><strong id="hustle-m-pipeline">0,00 €</strong><small id="hustle-m-leads">0 aktívnych leadov</small></article>
+        <article class="metric teal"><span>ÚHRADY</span><strong id="hustle-m-earned">—</strong><small>Podľa evidovaných referencií platieb</small></article>
+        <article class="metric gold"><span>OTVORENÉ PRÍLEŽITOSTI</span><strong id="hustle-m-pipeline">—</strong><small id="hustle-m-leads">Načítavam…</small></article>
         <article class="metric blue"><span>LINKEDIN API</span><strong id="hustle-m-linkedin">Nepripojené</strong><small id="hustle-m-linkedin-sub">Nastav OAuth token</small></article>
         <article class="metric purple"><span>LINKEDIN PRÍSPEVKY</span><strong id="hustle-m-posts">0</strong><small id="hustle-m-posts-sub">0 draftov</small></article>
       </div>
 
       <!-- HUSTLE PANE 1: HUSTLE TRINITY AI (CODER, ETHICAL APPSEC AUDITOR, LINKEDIN COPYWRITER) -->
-      <div id="hustle-pane-ai" class="hustle-tab-pane">
+      <div id="hustle-pane-ai" class="hustle-tab-pane" hidden>
         <div class="terminal-body-grid">
           <section class="panel domain-env-panel">
             <div class="panel-head">
@@ -2066,7 +2066,7 @@
                   <option value="appsec_audit">🛡️ Etický Security Audit &amp; Hardening (AppSec)</option>
                   <option value="linkedin_post">💼 LinkedIn B2B Príspevok (s CTA na platbu)</option>
                   <option value="linkedin_dm">📩 LinkedIn Outreach DM správa</option>
-                  <option value="proposal">📄 Cenová ponuka v EUR pre klienta</option>
+                  <option value="proposal" selected>📄 Cenová ponuka v EUR pre klienta</option>
                 </select></label>
                 <label><span>Služba z katalógu</span><select id="hustle-ai-offer">
                   <option value="hustle-web-fullstack">Full-Stack Kódovanie &amp; Web na kľúč (490 €)</option>
@@ -2144,10 +2144,10 @@
       </div>
 
       <!-- HUSTLE PANE 3: OFFERS & LEAD PIPELINE -->
-      <div id="hustle-pane-pipeline" class="hustle-tab-pane" hidden>
+      <div id="hustle-pane-pipeline" class="hustle-tab-pane">
         <section class="panel domain-env-panel" style="margin-bottom:16px">
           <div class="panel-head">
-            <div><span class="eyebrow">KATALÓG SLUŽIEB NA ZÁROBOK</span><h2>Hotové balíky Hustle Trinity (1-klik platobná požiadavka)</h2></div>
+            <div><span class="eyebrow">KATALÓG SLUŽIEB NA ZÁROBOK</span><h2>Služby na predaj</h2></div>
             <button type="button" class="secondary" data-view="wallet">💳 Otvoriť Peňaženku →</button>
           </div>
           <div id="hustle-offers-grid" class="api-key-list"></div>
@@ -2156,20 +2156,20 @@
         <div class="terminal-body-grid">
           <section class="panel domain-env-panel">
             <div class="panel-head">
-              <div><span class="eyebrow">NOVÝ KLIENT Z LINKEDINU</span><h2>Pridať príležitosť (Lead)</h2></div>
+              <div><span class="eyebrow">NOVÝ KLIENT</span><h2>Pridať príležitosť (Lead)</h2></div>
             </div>
             <form id="hustle-lead-form" class="secret-form commerce-form">
               <div class="commerce-form-grid">
                 <label><span>Meno klienta *</span><input id="hustle-lead-name" required minlength="2" maxlength="120" placeholder="napr. Peter Novák"></label>
                 <label><span>Firma</span><input id="hustle-lead-company" maxlength="120" placeholder="napr. E-Shop s.r.o."></label>
-                <label><span>LinkedIn profil klienta</span><input id="hustle-lead-linkedin" maxlength="300" placeholder="https://www.linkedin.com/in/..."></label>
+                <label><span>LinkedIn profil klienta (voliteľné)</span><input id="hustle-lead-linkedin" maxlength="300" placeholder="https://www.linkedin.com/in/..."></label>
                 <label><span>Služba</span><select id="hustle-lead-service">
                   <option value="hustle-web-fullstack">Full-Stack Web (490 €)</option>
                   <option value="hustle-appsec-audit">AppSec Audit (390 €)</option>
                   <option value="hustle-ai-automation">AI Automatizácia (690 €)</option>
                   <option value="hustle-code-sprint">Code Fix / Integrácia (190 €)</option>
                 </select></label>
-                <label><span>Hodnota obchodu (EUR) *</span><input id="hustle-lead-value" type="number" min="1" max="1000000" step="10" value="490" required></label>
+                <label><span>Hodnota obchodu (EUR) *</span><input id="hustle-lead-value" type="number" min="1" max="1000000" step="0.01" value="490" required></label>
                 <label><span>Poznámka</span><input id="hustle-lead-notes" maxlength="500" placeholder="napr. Záujem o audit + nový web"></label>
               </div>
               <div class="commerce-form-actions">
@@ -2180,7 +2180,7 @@
 
           <section class="panel domain-env-panel">
             <div class="panel-head">
-              <div><span class="eyebrow">OBCHODNÁ PIPELINE</span><h2>Klienti, ponuky a overené platby</h2></div>
+              <div><span class="eyebrow">OBCHODNÁ PIPELINE</span><h2>Klienti, ponuky a úhrady</h2></div>
             </div>
             <div id="hustle-leads-list" class="api-key-list"></div>
           </section>
