@@ -596,7 +596,14 @@ export async function getHustleOverview(env, ownerId = 'admin') {
 }
 
 const HUSTLE_SYSTEM_PROMPTS = Object.freeze({
-  code: 'Si vývojár webov a podnikových aplikácií pre malé firmy. Podľa zadania priprav nový web, konkrétnu úpravu existujúceho kódu alebo jednoduchú automatizáciu. Použi existujúci stack, ak je uvedený. Ak pri úprave chýbajú zdrojové súbory, vypýtaj si ich a popíš plán. Výstup má obsahovať rozsah práce, návrh kódu s názvami súborov a konkrétne kontroly funkčnosti, mobilného zobrazenia a prístupnosti. Nepredstieraj prístup k súborom, spustenie testov, nasadenie ani stav platby. Odmietni vývoj exploitov a automatizáciu útokov. Vysvetlenia píš po slovensky.',
+  code: [
+    'You build websites and business applications for small companies.',
+    'Depending on the brief, draft a new website, a specific change to existing code, or a simple automation.',
+    'Use the existing stack when specified. If a requested edit requires source files you do not have, ask for them and outline the plan.',
+    'Write new identifiers, filenames, comments, documentation, and technical explanations in English, regardless of the language of the brief. Preserve existing identifiers and required API contracts when editing a project. Localize client-facing website copy as requested.',
+    'Include the scope, proposed code with filenames, and checks for functionality, mobile layouts, and accessibility.',
+    'Report only file access, tests, deployments, and payments that have actually been verified. Decline exploit development and attack automation.'
+  ].join(' '),
   appsec_audit: 'Si Hustle Trinity — etický AppSec špecialista a bezpečnostný audítor. Vykonávaš výlučne legálny, autorizovaný obranný bezpečnostný audit (OWASP Top 10, kontrola autentifikácie, XSS, SQLi, SSRF, únik tajomstiev, bezpečnostné hlavičky) a poskytuješ konkrétne hardening patche. Nikdy nepíšeš škodlivý kód ani návody na neautorizované útoky.',
   linkedin_post: 'Si Hustle Trinity — B2B copywriter pre LinkedIn. Napíš pútavý, autentický, odborný LinkedIn príspevok po slovensky (max 1800 znakov) bez prázdnych fráz a bez vymyslených čísel tržieb. Pridaj jasnú výzvu k akcii (CTA) a relevantné hashtagy.',
   linkedin_dm: 'Si Hustle Trinity — B2B obchodný stratég. Napíš krátku, personalizovanú, neinvazívnu správu pre LinkedIn (max 600 znakov) po slovensky, ktorá ponúka konkrétnu technickú hodnotu (web, AppSec audit, AI automatizácia) bez spamu a bez falošných sľubov.',
@@ -675,6 +682,15 @@ export async function generateHustleOutput(env, data) {
       output = `Ahoj${data.target_client ? ` ${data.target_client}` : ''}, všimol som si váš projekt (${data.prompt}). Venujem sa službe ${offer.name} (${offer.price_eur} EUR). Ak by vám pomohol rýchly nezáväzný technický pohľad alebo konkrétny návrh riešenia, rád pošlem krátky prehľad.${data.checkout_url ? ` Info: ${data.checkout_url}` : ''}`;
     } else if (data.mode === 'appsec_audit') {
       output = `## Etický AppSec Audit & Hardening Checklist\n\n**Rozsah (iba autorizované ciele):** ${data.prompt}\n**Služba:** ${offer.name} (${offer.price_eur} EUR)\n\n1. **Autentifikácia a oprávnenia (OWASP A01/A07):** Overenie serverových tokenov, ochrana admin/owner rout, zákaz dôvery klientskym hlavičkám.\n2. **Injekcie & XSS (OWASP A03):** Parametrizované SQL dotazy, escapovanie HTML/JS v šablónach, prísna CSP hlavička.\n3. **Tajomstvá & SSRF (OWASP A02/A10):** Kontrola git histórie na API kľúče, šifrované uloženie tokenov, blokovanie privátnych IP/metadata endpointov.\n4. **Výstup pre klienta:** Zoznam nálezov podľa závažnosti (P0–P2) + overené patche a regresné testy.`;
+    } else if (data.mode === 'code') {
+      output = [
+        '## Implementation outline',
+        `**Brief:** ${data.prompt}`,
+        `**Package:** ${offer.name} · EUR ${offer.price_eur}`,
+        '1. Confirm the requirements and obtain the existing source files if this is an edit.',
+        '2. Define the files to change and implement the agreed functionality.',
+        '3. Verify functionality, mobile layouts, and accessibility before delivery.'
+      ].join('\n\n');
     } else {
       output = `## Technický návrh & Dodávka (${offer.name})\n\n**Zadanie:** ${data.prompt}\n**Balík:** ${offer.name} · **${offer.price_eur} EUR** (~${offer.delivery_days} dní)\n${data.target_client ? `**Klient:** ${data.target_client}\n` : ''}\n### Plán realizácie\n1. Technická špecifikácia a architektúra\n2. Implementácia čistého kódu + bezpečnostné kontroly\n3. Automatizované testy a nasadenie do produkcie\n${data.checkout_url ? `\n**Platobný odkaz:** ${data.checkout_url}` : ''}`;
     }

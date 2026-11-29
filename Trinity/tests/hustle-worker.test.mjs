@@ -16,7 +16,7 @@ test('Trinity delegates web coding to the private Hustle Worker', async () => {
         return worker.fetch(new Request(url, init), {
           AI: {
             async run(_model, options) {
-              assert.match(options.messages[0].content, /vývojár webov/);
+              assert.match(options.messages[0].content, /identifiers, filenames, comments, documentation, and technical explanations in English/);
               assert.match(options.messages[1].content, /Uprav kontaktný formulár/);
               return { response: 'Návrh zmeny formulára.' };
             }
@@ -38,6 +38,10 @@ test('Hustle Worker validates scope and reports template output when AI is unava
   assert.ok(result.output.trim());
   const unsupported = await worker.fetch(request({ mode: 'linkedin_post', prompt: 'Priprav príspevok' }), {});
   assert.equal(unsupported.status, 400);
+  const codeResponse = await worker.fetch(request({ mode: 'code', prompt: 'Uprav kontaktný formulár' }), {});
+  const codeResult = await codeResponse.json();
+  assert.equal(codeResult.ai_generated, false);
+  assert.match(codeResult.output, /^## Implementation outline/);
 });
 
 test('a failing Hustle binding is reported to Trinity as unavailable', async () => {
