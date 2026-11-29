@@ -17,7 +17,8 @@ test('Atelier v17.0 Obsidian & Champagne UI shell and assets are consistent', as
 
   // 1. Body shell and Studio branding preserved
   assert.match(chatHtml, /<body\s+class="studio-ui"\s+data-atelier="v17\.0">/);
-  assert.ok(chatHtml.includes('<small>AI STUDIO</small>'));
+  assert.ok(chatHtml.includes('<span class="brand-copy"><b>Trinity</b></span>'));
+  assert.ok(chatHtml.includes('data-view="studio"') && chatHtml.includes('<b>AI Studio</b>'));
   assert.ok(chatHtml.includes('id="nav-more-drawer"'));
   assert.ok(chatHtml.includes('class="atelier-topbar"'));
   assert.ok(chatHtml.includes('class="atelier-welcome-hero"'));

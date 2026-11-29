@@ -137,7 +137,10 @@ test('assistant UI stylesheets enforce Minimalist AI Studio theme without icon-w
   const landingJs = readFileSync(resolve(trinityDir, 'src/landing-page.js'), 'utf8');
 
   assert.ok(html.includes('class="studio-ui"'), 'chat.html should use studio-ui class');
-  assert.ok(html.includes('<small>AI STUDIO</small>'), 'chat.html should display clean AI STUDIO brand subtitle');
+  assert.ok(
+    html.includes('<span class="brand-copy"><b>Trinity</b></span>') && html.includes('data-view="studio"'),
+    'chat.html should display clean Trinity brand and AI Studio navigation'
+  );
   assert.ok(!/content:\s*['"]↗['"]/i.test(garageCss), 'garage.css must not overwrite sidebar icons with arrows');
   assert.ok(!garageCss.includes('/garage-v1.webp'), 'garage.css must not include legacy garage wallpaper');
   assert.ok(!/Impact/i.test(garageCss), 'garage.css must not use Impact brutalist display font');
