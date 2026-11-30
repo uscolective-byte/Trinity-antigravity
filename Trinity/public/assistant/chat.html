@@ -2104,16 +2104,24 @@
           <section class="panel domain-env-panel">
             <div class="panel-head">
               <div><span class="eyebrow">LINKEDIN OAUTH 2.0 · API NAPOJENIE</span><h2>Pripojenie účtu LinkedIn</h2></div>
-              <button type="button" id="hustle-li-verify-btn" class="primary">✓ Overiť LinkedIn spojenie</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="hustle-li-oauth-btn" class="primary">🔗 Pripojiť LinkedIn (OAuth 2.0)</button>
+                <button type="button" id="hustle-li-verify-btn" class="secondary">✓ Overiť spojenie</button>
+              </div>
             </div>
-            <p class="settings-help">Pripoj svoj LinkedIn účet pomocou <b>OAuth 2.0 Access Tokenu</b> (oprávnenia <code>openid</code>, <code>profile</code>, <code>w_member_social</code>). Token sa zašifruje do AES-GCM Trezora tajomstiev (`linkedin`) a nikdy sa nevypisuje späť.</p>
+            <p class="settings-help">Pre skutočné 1-klik prepojenie zadaj <b>Client ID</b> a <b>Client Secret</b> z LinkedIn Developer Portal (produkty <i>Sign In with LinkedIn using OpenID Connect</i> + <i>Share on LinkedIn</i>) a klikni na <b>Pripojiť LinkedIn</b>. Prípadne vlož priamy Access Token. Všetky kľúče sa šifrujú cez AES-GCM v Trezore.</p>
+            <div class="domain-form-card" style="margin-bottom:12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span>Authorized Redirect URL: <code id="hustle-li-redirect-uri">https://auru.space/api/assistant/hustle/linkedin/oauth/callback</code></span>
+              <button type="button" id="hustle-li-copy-redirect-btn" class="button-link">📋 Kopírovať URL</button>
+            </div>
             <form id="hustle-li-config-form" class="secret-form commerce-form">
               <div class="commerce-form-grid">
+                <label><span>LinkedIn OAuth Client ID</span><input id="hustle-li-client-id" maxlength="120" placeholder="Client ID z LinkedIn Developer Portal"></label>
+                <label><span>LinkedIn OAuth Client Secret (zašifruje sa do Trezora)</span><input id="hustle-li-client-secret" type="password" autocomplete="new-password" maxlength="512" placeholder="Ponechaj prázdne, ak už je uložený"></label>
                 <label><span>LinkedIn profil URL</span><input id="hustle-li-url" maxlength="300" placeholder="https://www.linkedin.com/in/tvoj-profil"></label>
                 <label><span>Odborný titulok (Headline)</span><input id="hustle-li-headline" maxlength="200" placeholder="AI Architect · Full-Stack &amp; AppSec Engineer"></label>
-                <label><span>LinkedIn Author URN (doplní sa po overení)</span><input id="hustle-li-urn" maxlength="120" placeholder="urn:li:person:..."></label>
-                <label><span>LinkedIn OAuth Client ID (voliteľné)</span><input id="hustle-li-client-id" maxlength="120" placeholder="Client ID z LinkedIn Developer Portal"></label>
-                <label style="grid-column:1/-1"><span>LinkedIn OAuth Access Token (zašifruje sa do Trezora)</span><input id="hustle-li-token" type="password" autocomplete="new-password" maxlength="4096" placeholder="Ponechaj prázdne, ak token už je uložený"></label>
+                <label><span>LinkedIn Author URN (doplní sa automaticky po overení)</span><input id="hustle-li-urn" maxlength="120" placeholder="urn:li:person:..."></label>
+                <label><span>Priamy LinkedIn Access Token (voliteľné)</span><input id="hustle-li-token" type="password" autocomplete="new-password" maxlength="4096" placeholder="Voliteľné — OAuth 2.0 ho získa automaticky"></label>
               </div>
               <div class="commerce-form-actions">
                 <button class="primary" type="submit" id="hustle-li-save-btn">💾 Uložiť napojenie LinkedIn</button>
@@ -2143,35 +2151,113 @@
         </div>
       </div>
 
-      <!-- HUSTLE PANE 3: OFFERS & LEAD PIPELINE -->
+      <!-- HUSTLE PANE 3: OFFERS, CUSTOMER PROSPECTING & LEAD PIPELINE -->
       <div id="hustle-pane-pipeline" class="hustle-tab-pane">
         <section class="panel domain-env-panel" style="margin-bottom:16px">
           <div class="panel-head">
-            <div><span class="eyebrow">KATALÓG SLUŽIEB NA ZÁROBOK</span><h2>Služby na predaj</h2></div>
+            <div><span class="eyebrow">KATALÓG PRODUKTOV &amp; SLUŽIEB TRINITY</span><h2>Produkty na predaj zákazníkom</h2></div>
             <button type="button" class="secondary" data-view="wallet">💳 Otvoriť Peňaženku →</button>
           </div>
           <div id="hustle-offers-grid" class="api-key-list"></div>
+          <details style="margin-top:12px">
+            <summary style="cursor:pointer;font-weight:600;font-size:13px">➕ Pridať vlastný produkt / službu do katalógu Hustle</summary>
+            <form id="hustle-product-form" class="secret-form commerce-form" style="margin-top:10px">
+              <div class="commerce-form-grid">
+                <label><span>Názov produktu *</span><input id="hustle-prod-name" required minlength="3" maxlength="120" placeholder="napr. AI Chatbot pre reštaurácie"></label>
+                <label><span>Kategória</span><select id="hustle-prod-category">
+                  <option value="coding">Web &amp; Full-Stack</option>
+                  <option value="appsec">Bezpečnosť &amp; AppSec</option>
+                  <option value="automation">AI Automatizácia</option>
+                  <option value="ai_product">AI Produkt / SaaS</option>
+                  <option value="consulting">Konzultácia</option>
+                  <option value="digital">Digitálny produkt</option>
+                </select></label>
+                <label><span>Cena (EUR) *</span><input id="hustle-prod-price" type="number" min="1" max="1000000" step="0.01" value="290" required></label>
+                <label><span>Dodanie (dní)</span><input id="hustle-prod-days" type="number" min="1" max="180" value="4" required></label>
+                <label style="grid-column:1/-1"><span>Checkout / objednávkový odkaz (voliteľné)</span><input id="hustle-prod-checkout" maxlength="500" placeholder="https://auru.space/pay/checkout/..."></label>
+                <label style="grid-column:1/-1"><span>Popis produktu *</span><textarea id="hustle-prod-desc" rows="2" required minlength="8" maxlength="500" placeholder="Stručne popíš prínos produktu pre zákazníka..."></textarea></label>
+              </div>
+              <div class="commerce-form-actions">
+                <button type="submit" id="hustle-prod-save-btn" class="primary">💾 Uložiť produkt do katalógu</button>
+              </div>
+            </form>
+          </details>
         </section>
 
         <section class="panel domain-env-panel" style="margin-bottom:16px">
-          <div class="panel-head"><h2>Vyhľadať firmy</h2></div>
+          <div class="panel-head">
+            <div><span class="eyebrow">HUSTLE SCOUT · VYHĽADÁVANIE ZÁKAZNÍKOV</span><h2>Nájsť reálnych zákazníkov a ponúknuť im produkty</h2></div>
+            <span class="detail-chip">OSM + LINKEDIN + AI PONUKY</span>
+          </div>
           <form id="hustle-discover-form" class="secret-form commerce-form">
             <div class="commerce-form-grid">
-              <label><span>Kategória</span><select name="category">
-                <option value="cafes">Kaviarne</option>
-                <option value="restaurants">Reštaurácie</option>
-                <option value="salons">Kaderníctva</option>
-                <option value="hotels">Hotely</option>
+              <label><span>Mesto / oblasť *</span><input name="city" id="hustle-discover-city" list="hustle-cities-list" value="Bratislava" placeholder="Bratislava, Košice, Žilina, Praha…"></label>
+              <datalist id="hustle-cities-list">
+                <option value="Bratislava"></option>
+                <option value="Košice"></option>
+                <option value="Žilina"></option>
+                <option value="Prešov"></option>
+                <option value="Nitra"></option>
+                <option value="Banská Bystrica"></option>
+                <option value="Trnava"></option>
+                <option value="Trenčín"></option>
+                <option value="Poprad"></option>
+                <option value="Praha"></option>
+                <option value="Brno"></option>
+                <option value="Wien"></option>
+              </datalist>
+              <label><span>Kategória firiem</span><select name="category" id="hustle-discover-category">
+                <option value="cafes">☕ Kaviarne</option>
+                <option value="restaurants">🍽️ Reštaurácie</option>
+                <option value="salons">✂️ Kaderníctva &amp; Salón</option>
+                <option value="hotels">🏨 Hotely &amp; Penzióny</option>
+                <option value="clinics">🏥 Kliniky &amp; Zubári</option>
+                <option value="fitness">🏋️ Fitness centrá</option>
+                <option value="automotive">🚗 Autoservisy &amp; Predajne</option>
+                <option value="offices">🏢 Kancelárie &amp; B2B firmy</option>
+                <option value="shops">🛍️ Lokálne obchody</option>
               </select></label>
-              <label><span>Zemepisná šírka</span><input name="latitude" type="number" min="-90" max="90" step="any" required placeholder="48.1486"></label>
-              <label><span>Zemepisná dĺžka</span><input name="longitude" type="number" min="-180" max="180" step="any" required placeholder="17.1077"></label>
-              <label><span>Polomer (m)</span><input name="radiusMeters" type="number" min="100" max="10000" step="1" value="2000" required></label>
+              <label><span>Produkt na ponuku</span><select name="offer_id" id="hustle-discover-offer">
+                <option value="">✨ Automaticky podľa firmy (bez webu → Web, s webom → Audit/AI)</option>
+              </select></label>
+              <label><span>Polomer (m)</span><input name="radiusMeters" type="number" min="100" max="10000" step="100" value="3000" required></label>
+              <label style="display:flex;align-items:center;gap:8px;grid-column:1/-1;cursor:pointer">
+                <input type="checkbox" name="only_without_website" id="hustle-discover-noweb" style="width:auto">
+                <span>Filtrovať len firmy bez uvedeného webu (najvyššia šanca na predaj webu)</span>
+              </label>
             </div>
-            <div class="commerce-form-actions"><button type="submit" class="primary">Vyhľadať</button></div>
+            <details style="margin:8px 0">
+              <summary style="cursor:pointer;font-size:12px;opacity:.8">Voliteľné: zadať presné GPS súradnice namiesto mesta</summary>
+              <div class="commerce-form-grid" style="margin-top:8px">
+                <label><span>Zemepisná šírka (latitude)</span><input name="latitude" type="number" min="-90" max="90" step="any" placeholder="48.1486"></label>
+                <label><span>Zemepisná dĺžka (longitude)</span><input name="longitude" type="number" min="-180" max="180" step="any" placeholder="17.1077"></label>
+              </div>
+            </details>
+            <div class="commerce-form-actions"><button type="submit" id="hustle-discover-submit" class="primary">🔎 Vyhľadať zákazníkov</button></div>
           </form>
-          <p class="settings-help">Záznam bez uvedeného webu si pred oslovením over. Zdroj <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+          <p class="settings-help">Zdroj firiem: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>. Pri každej firme Trinity priradí vhodný produkt z katalógu, vytvorí LinkedIn vyhľadávací odkaz a na 1 klik pripraví ponuku (LinkedIn DM, e-mail aj príspevok).</p>
           <p id="hustle-discover-status" role="status"></p>
           <ul id="hustle-discover-results" class="api-key-list"></ul>
+
+          <div id="hustle-pitch-box" class="domain-form-card" style="margin-top:14px" hidden>
+            <div class="panel-head" style="margin-bottom:8px">
+              <div><span class="eyebrow">PRIPRAVENÁ PONUKA PRE ZÁKAZNÍKA</span><h3 id="hustle-pitch-title" style="margin:4px 0 0">—</h3></div>
+              <button type="button" id="hustle-pitch-close-btn" class="button-link">✕ Zavrieť</button>
+            </div>
+            <p id="hustle-pitch-meta" class="settings-help" style="margin-bottom:10px"></p>
+            <div class="commerce-form-grid">
+              <label style="grid-column:1/-1"><span>💼 LinkedIn DM správa (pripravená na odoslanie)</span><textarea id="hustle-pitch-dm" rows="4" readonly></textarea></label>
+              <label style="grid-column:1/-1"><span>📧 E-mailová ponuka</span><textarea id="hustle-pitch-email" rows="6" readonly></textarea></label>
+              <label style="grid-column:1/-1"><span>📢 LinkedIn produktový príspevok</span><textarea id="hustle-pitch-post" rows="5"></textarea></label>
+            </div>
+            <div class="commerce-form-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button type="button" id="hustle-pitch-copy-dm" class="secondary">📋 Kopírovať LinkedIn DM</button>
+              <a id="hustle-pitch-li-company" href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center">💼 Firma na LinkedIn ↗</a>
+              <a id="hustle-pitch-li-people" href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center">👤 Majiteľ na LinkedIn ↗</a>
+              <a id="hustle-pitch-mailto" href="#" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center" hidden>✉️ Otvoriť E-mail ↗</a>
+              <button type="button" id="hustle-pitch-publish-li" class="primary">🚀 Publikovať ponuku naživo na LinkedIn</button>
+            </div>
+          </div>
         </section>
 
         <div class="terminal-body-grid">

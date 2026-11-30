@@ -124,7 +124,7 @@ import {getDevHubStatus,executeDevHubCommand} from './developer-hub.js';
 import {getWallet,transactWallet} from './wallet.js';
 import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminalCharge,executeWalletPayout,createCryptoWallet,cancelWalletPayout,verifyTerminalCharge,confirmTerminalEntry} from './wallet-terminals.js';
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
-import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask} from './linkedin-hustle.js';
+import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask} from './linkedin-hustle.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
 import {TRINITY2_CAPABILITIES,rolePermissions,requireCapability,updateRolePermission,analyzeImage,transcribeAudio,synthesizeSpeech,listVisualWorkflows,saveVisualWorkflow,listIncidents,resolveIncident,recordHealthIncident,exportAudit} from './trinity2.js';
@@ -2076,6 +2076,24 @@ async function route(request,env,ctx,authContext=null){
     await rateLimit(env,`hustle-li-cfg:${user.id}`,20,300);
     return json(await saveLinkedInConfig(env,ownerId,await readJSON(request,16000)));
   }
+  if(path==='/api/assistant/hustle/linkedin/oauth/start'&&request.method==='GET'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-li-oauth:${user.id}`,10,3600);
+    return beginLinkedInOAuth(env,request,ownerId);
+  }
+  if(path==='/api/assistant/hustle/linkedin/oauth/callback'&&request.method==='GET'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-li-oauth-cb:${user.id}`,15,3600);
+    try{
+      const result=await finishLinkedInOAuth(env,request,ownerId);
+      const statusParam=result.ok?'connected':'error';
+      return new Response(null,{status:303,headers:{Location:`/?linkedin=${statusParam}#hustle`,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':clearLinkedInOAuthCookie}});
+    }catch(error){
+      const status=error instanceof HttpError?error.status:502;
+      const safeMsg=String(error?.message||'LinkedIn pripojenie nebolo dokončené.').replace(/[<>&"]/g,'');
+      return new Response(`<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LinkedIn — pripojenie nepotvrdené</title><main style="font-family:system-ui,sans-serif;max-width:560px;margin:48px auto;padding:24px"><h1>Prepojenie s LinkedIn nebolo potvrdené</h1><p>${safeMsg}</p><p><a href="/?linkedin=error#hustle">Späť do Trinity Hustle</a></p></main></html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':clearLinkedInOAuthCookie}});
+    }
+  }
   if(path==='/api/assistant/hustle/linkedin/verify'&&request.method==='POST'){
     requireAdmin(user);
     await rateLimit(env,`hustle-li-verify:${user.id}`,20,300);
@@ -2085,6 +2103,16 @@ async function route(request,env,ctx,authContext=null){
     requireAdmin(user);
     await rateLimit(env,`hustle-li-post:${user.id}`,15,300);
     return json(await publishLinkedInPost(env,ownerId,await readJSON(request,16000)));
+  }
+  if(path==='/api/assistant/hustle/products'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-prod-add:${user.id}`,30,300);
+    return json(await addHustleProduct(env,ownerId,await readJSON(request,8000)),201);
+  }
+  const hustleProdDelMatch=path.match(/^\/api\/assistant\/hustle\/products\/([A-Za-z0-9_-]+)\/delete$/);
+  if(hustleProdDelMatch&&request.method==='POST'){
+    requireAdmin(user);
+    return json(await deleteHustleProduct(env,ownerId,hustleProdDelMatch[1]));
   }
   if(path==='/api/assistant/hustle/leads'&&request.method==='POST'){
     requireAdmin(user);
@@ -2100,6 +2128,16 @@ async function route(request,env,ctx,authContext=null){
   if(hustleLeadDelMatch&&request.method==='POST'){
     requireAdmin(user);
     return json(await deleteHustleLead(env,ownerId,hustleLeadDelMatch[1]));
+  }
+  if(path==='/api/assistant/hustle/prospects/discover'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-prospects:${user.id}`,12,300);
+    return json(await discoverHustleCustomers(env,ownerId,await readJSON(request,4000)));
+  }
+  if(path==='/api/assistant/hustle/prospects/pitch'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-pitch:${user.id}`,20,300);
+    return json(await pitchHustleCustomer(env,ownerId,await readJSON(request,8000)));
   }
   if(path==='/api/assistant/hustle/discover'&&request.method==='POST'){
     requireAdmin(user);

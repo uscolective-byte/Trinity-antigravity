@@ -7,6 +7,13 @@ import {
   saveLinkedInConfig,
   verifyLinkedInConnection,
   publishLinkedInPost,
+  beginLinkedInOAuth,
+  finishLinkedInOAuth,
+  addHustleProduct,
+  deleteHustleProduct,
+  getHustleProductCatalog,
+  discoverHustleCustomers,
+  pitchHustleCustomer,
   addHustleLead,
   updateHustleLeadStage,
   deleteHustleLead,
@@ -19,6 +26,8 @@ const TEST_VAULT_KEY = Buffer.alloc(32, 9).toString('base64url');
 
 function createHustleMockEnv(extraEnv = {}) {
   const liRows = new Map();
+  const oauthStates = new Map();
+  const products = new Map();
   const leads = new Map();
   const posts = [];
   const secrets = new Map();
@@ -29,6 +38,42 @@ function createHustleMockEnv(extraEnv = {}) {
         _args: [],
         bind(...args) { this._args = args; return this; },
         async run() {
+          if (sql.includes('INSERT INTO ops_hustle_linkedin_oauth_states')) {
+            const [state_hash, owner_id, redirect_uri, expires_at] = this._args;
+            oauthStates.set(state_hash, { state_hash, owner_id, redirect_uri, status: 'pending', expires_at });
+            return { success: true, meta: { changes: 1 } };
+          }
+          if (sql.includes('UPDATE ops_hustle_linkedin_oauth_states')) {
+            const [state_hash] = this._args;
+            const row = oauthStates.get(state_hash);
+            if (row) {
+              if (sql.includes("status='exchanging'")) row.status = 'exchanging';
+              else if (sql.includes("status='completed'")) row.status = 'completed';
+              else if (sql.includes("status='failed'")) row.status = 'failed';
+            }
+            return { success: true, meta: { changes: row ? 1 : 0 } };
+          }
+          if (sql.includes('DELETE FROM ops_hustle_linkedin_oauth_states')) {
+            const [now] = this._args;
+            for (const [k, v] of oauthStates.entries()) {
+              if (v.expires_at <= now) oauthStates.delete(k);
+            }
+            return { success: true, meta: { changes: 1 } };
+          }
+          if (sql.includes('INSERT INTO ops_hustle_products')) {
+            const [id, owner_id, name, category, price_cents, delivery_days, description, checkout_url] = this._args;
+            products.set(id, { id, owner_id, name, category, price_cents, delivery_days, description, checkout_url, active: 1, updated_at: new Date().toISOString() });
+            return { success: true, meta: { changes: 1 } };
+          }
+          if (sql.includes('DELETE FROM ops_hustle_products')) {
+            const [id, owner_id] = this._args;
+            const row = products.get(id);
+            if (row && row.owner_id === owner_id) {
+              products.delete(id);
+              return { success: true, meta: { changes: 1 } };
+            }
+            return { success: true, meta: { changes: 0 } };
+          }
           if (sql.includes('INSERT INTO ops_hustle_linkedin')) {
             if (sql.includes('verified, last_verified_at')) {
               const [owner_id, author_urn, profile_name, profile_email, last_verified_at] = this._args;
@@ -81,6 +126,12 @@ function createHustleMockEnv(extraEnv = {}) {
           return { success: true, meta: { changes: 1 } };
         },
         async first() {
+          if (sql.includes('FROM ops_hustle_linkedin_oauth_states')) {
+            const [state_hash, owner_id, now] = this._args;
+            const row = oauthStates.get(state_hash);
+            if (row && row.owner_id === owner_id && row.status === 'pending' && row.expires_at > now) return row;
+            return null;
+          }
           if (sql.includes('FROM ops_hustle_linkedin WHERE owner_id=?')) {
             return liRows.get(this._args[0]) || null;
           }
@@ -108,6 +159,9 @@ function createHustleMockEnv(extraEnv = {}) {
           return null;
         },
         async all() {
+          if (sql.includes('FROM ops_hustle_products')) {
+            return { results: [...products.values()].filter((p) => p.owner_id === this._args[0] && p.active === 1) };
+          }
           if (sql.includes('FROM ops_hustle_leads')) {
             return { results: [...leads.values()].filter((l) => l.owner_id === this._args[0]) };
           }
@@ -123,7 +177,7 @@ function createHustleMockEnv(extraEnv = {}) {
     }
   };
 
-  return { env: { DB, TRINITY_VAULT_KEY: TEST_VAULT_KEY, ...extraEnv }, liRows, leads, posts, secrets };
+  return { env: { DB, TRINITY_VAULT_KEY: TEST_VAULT_KEY, ...extraEnv }, liRows, oauthStates, products, leads, posts, secrets };
 }
 
 test('LinkedIn Hustle: validateLinkedInUrl accepts official HTTPS LinkedIn hosts only', () => {
@@ -295,15 +349,207 @@ test('LinkedIn Hustle: runHustleTrinityTask, tools.js wiring, and Hustle tab UI 
   assert.ok(Array.isArray(toolRes.offers));
 
   // UI assertions in chat.html and chat.js.txt
-  const chatHtml = await readFile(join(process.cwd(), 'public', 'assistant', 'chat.html'), 'utf8');
-  const chatJs = await readFile(join(process.cwd(), 'public', 'assistant', 'chat.js.txt'), 'utf8');
+  const chatHtml = await readFile(new URL('../public/assistant/chat.html', import.meta.url), 'utf8');
+  const chatJs = await readFile(new URL('../public/assistant/chat.js.txt', import.meta.url), 'utf8');
   assert.match(chatHtml, /data-view="hustle"/);
   assert.match(chatHtml, /id="hustle-view"/);
   assert.match(chatHtml, /id="hustle-ai-form"/);
   assert.match(chatHtml, /id="hustle-li-config-form"/);
+  assert.match(chatHtml, /id="hustle-li-oauth-btn"/);
+  assert.match(chatHtml, /id="hustle-li-client-secret"/);
   assert.match(chatHtml, /id="hustle-li-post-form"/);
+  assert.match(chatHtml, /id="hustle-product-form"/);
+  assert.match(chatHtml, /id="hustle-discover-city"/);
+  assert.match(chatHtml, /id="hustle-pitch-box"/);
   assert.match(chatHtml, /id="hustle-lead-form"/);
   assert.match(chatJs, /loadHustleView/);
+  assert.match(chatJs, /\/hustle\/linkedin\/oauth\/start/);
   assert.match(chatJs, /\/hustle\/linkedin\/post/);
+  assert.match(chatJs, /\/hustle\/prospects\/discover/);
+  assert.match(chatJs, /\/hustle\/prospects\/pitch/);
+  assert.match(chatJs, /\/hustle\/products/);
   assert.match(chatJs, /\/hustle\/run/);
 });
+
+test('LinkedIn Hustle: real LinkedIn OAuth 2.0 start + callback encrypts secrets separately and verifies profile', async () => {
+  const { env, secrets } = createHustleMockEnv();
+
+  // Missing client_id / client_secret fails cleanly with 400
+  const startReq = new Request('https://auru.space/api/assistant/hustle/linkedin/oauth/start');
+  await assert.rejects(beginLinkedInOAuth(env, startReq, 'basterix'), (err) => err.status === 400);
+
+  // Store client_id + client_secret (encrypted under linkedin_oauth, never linkedin access token)
+  const cfg = await saveLinkedInConfig(env, 'basterix', {
+    client_id: '78testclientid123',
+    client_secret: 'WPL_AP1.supersecretclientvalue999'
+  });
+  assert.equal(cfg.oauth_ready, true);
+  assert.equal(cfg.has_client_id, true);
+  assert.equal(cfg.has_client_secret, true);
+  assert.equal(cfg.has_token, false);
+  assert.equal(cfg.client_secret_stored_in_vault, true);
+  assert.ok(secrets.has('basterix:linkedin_oauth'));
+  assert.equal(JSON.stringify(cfg).includes('supersecretclientvalue'), false);
+
+  // Start OAuth generates 303 redirect to official LinkedIn authorization URL with CSRF cookie
+  const redirectRes = await beginLinkedInOAuth(env, startReq, 'basterix');
+  assert.equal(redirectRes.status, 303);
+  const location = new URL(redirectRes.headers.get('Location'));
+  assert.equal(location.origin, 'https://www.linkedin.com');
+  assert.equal(location.pathname, '/oauth/v2/authorization');
+  assert.equal(location.searchParams.get('client_id'), '78testclientid123');
+  assert.equal(location.searchParams.get('redirect_uri'), 'https://auru.space/api/assistant/hustle/linkedin/oauth/callback');
+  const state = location.searchParams.get('state');
+  assert.ok(state && state.length >= 32);
+  const setCookie = redirectRes.headers.get('Set-Cookie') || '';
+  assert.match(setCookie, /trinity_li_oauth=/);
+
+  // Forged state cookie rejected
+  const forgedCb = new Request(`https://auru.space/api/assistant/hustle/linkedin/oauth/callback?code=abc123&state=${state}`, {
+    headers: { Cookie: 'trinity_li_oauth=forgedstatevalue123456789012345678901234567890' }
+  });
+  await assert.rejects(finishLinkedInOAuth(env, forgedCb, 'basterix'), (err) => err.status === 401);
+
+  // Valid callback exchanges code for token, stores in Vault, and verifies live /v2/userinfo
+  const validCb = new Request(`https://auru.space/api/assistant/hustle/linkedin/oauth/callback?code=authcode_xyz&state=${state}`, {
+    headers: { Cookie: `trinity_li_oauth=${state}` }
+  });
+  const finishRes = await finishLinkedInOAuth(env, validCb, 'basterix', {
+    fetchImpl: async (url, init) => {
+      if (String(url) === 'https://www.linkedin.com/oauth/v2/accessToken') {
+        assert.equal(init.method, 'POST');
+        assert.match(String(init.body), /grant_type=authorization_code/);
+        assert.match(String(init.body), /code=authcode_xyz/);
+        return Response.json({ access_token: 'AQV-real-exchanged-oauth-token-12345678', expires_in: 5184000 });
+      }
+      if (String(url) === 'https://api.linkedin.com/v2/userinfo') {
+        assert.equal(init.headers.Authorization, 'Bearer AQV-real-exchanged-oauth-token-12345678');
+        return Response.json({ sub: 'li_sub_777', name: 'Ivan Sabo', email: 'saboivan2008@gmail.com' });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }
+  });
+  assert.equal(finishRes.ok, true);
+  assert.equal(finishRes.connected, true);
+  assert.equal(finishRes.verified, true);
+  assert.equal(finishRes.linkedin.author_urn, 'urn:li:person:li_sub_777');
+  assert.equal(finishRes.linkedin.profile_name, 'Ivan Sabo');
+  assert.ok(secrets.has('basterix:linkedin'));
+
+  // Replay of same OAuth state is rejected
+  await assert.rejects(finishLinkedInOAuth(env, validCb, 'basterix'), (err) => err.status === 401);
+});
+
+test('LinkedIn Hustle: custom products, city customer discovery, product pitching, and live LinkedIn campaign publish', async () => {
+  const { env } = createHustleMockEnv();
+
+  // 1. Add custom product and verify it appears in unified catalog & overview
+  const createdProd = await addHustleProduct(env, 'basterix', {
+    name: 'AI Rezervačný Asistent pre Gastro',
+    category: 'ai_product',
+    price_eur: 349,
+    delivery_days: 4,
+    description: 'AI asistent, ktorý prijíma rezervácie stolov 24/7 a posiela potvrdenia zákazníkom.',
+    checkout_url: 'https://auru.space/pay/checkout/ai-gastro'
+  });
+  assert.equal(createdProd.ok, true);
+  assert.equal(createdProd.product.source, 'custom');
+
+  const catalog = await getHustleProductCatalog(env, 'basterix');
+  assert.ok(catalog.some((p) => p.id === createdProd.product.id && p.price_eur === 349));
+
+  // 2. Discover real customers in Bratislava (without needing GPS) and match products + LinkedIn links
+  const discovered = await discoverHustleCustomers(env, 'basterix', {
+    city: 'Bratislava',
+    category: 'restaurants',
+    radiusMeters: 2500
+  }, {
+    fetchImpl: async (url) => {
+      assert.equal(String(url), 'https://overpass-api.de/api/interpreter');
+      return Response.json({
+        elements: [
+          { type: 'node', id: 101, tags: { name: 'Bistro Dunaj', 'addr:city': 'Bratislava', email: 'info@bistrodunaj.sk' } },
+          { type: 'way', id: 202, tags: { name: 'Ristorante Staré Mesto', website: 'https://staremesto.example.sk', phone: '+421900111222' } }
+        ]
+      });
+    }
+  });
+  assert.equal(discovered.ok, true);
+  assert.equal(discovered.location.label, 'Bratislava');
+  assert.equal(discovered.total_found, 2);
+  assert.equal(discovered.without_website_count, 1);
+
+  const noWebCustomer = discovered.prospects[0];
+  assert.equal(noWebCustomer.name, 'Bistro Dunaj');
+  assert.equal(noWebCustomer.websiteListed, false);
+  assert.equal(noWebCustomer.recommended_offer.id, 'hustle-web-fullstack');
+  assert.match(noWebCustomer.linkedin_search_url, /^https:\/\/www\.linkedin\.com\/search\/results\/companies\//);
+  assert.match(noWebCustomer.linkedin_people_search_url, /^https:\/\/www\.linkedin\.com\/search\/results\/people\//);
+
+  const withWebCustomer = discovered.prospects[1];
+  assert.equal(withWebCustomer.name, 'Ristorante Staré Mesto');
+  assert.equal(withWebCustomer.websiteListed, true);
+  assert.equal(withWebCustomer.recommended_offer.id, createdProd.product.id);
+
+  // 3. Configure verified LinkedIn token and pitch customer + publish live LinkedIn product campaign
+  await saveLinkedInConfig(env, 'basterix', {
+    author_urn: 'urn:li:person:basterix777',
+    access_token: 'AQV-synthetic-linkedin-campaign-token-123456'
+  });
+
+  const pitched = await pitchHustleCustomer(env, 'basterix', {
+    client_name: noWebCustomer.name,
+    company: noWebCustomer.name,
+    city: 'Bratislava',
+    email: 'info@bistrodunaj.sk',
+    website_listed: false,
+    source_url: noWebCustomer.sourceUrl,
+    offer_id: createdProd.product.id,
+    add_to_pipeline: true,
+    publish_linkedin_campaign: true
+  }, {
+    fetchImpl: async (url, init) => {
+      assert.equal(String(url), 'https://api.linkedin.com/v2/ugcPosts');
+      const body = JSON.parse(init.body);
+      assert.equal(body.author, 'urn:li:person:basterix777');
+      assert.match(body.specificContent['com.linkedin.ugc.ShareContent'].shareCommentary.text, /AI Rezervačný Asistent pre Gastro/);
+      return new Response(JSON.stringify({ id: 'urn:li:share:campaign-555' }), {
+        status: 201,
+        headers: { 'x-restli-id': 'urn:li:share:campaign-555' }
+      });
+    }
+  });
+  assert.equal(pitched.ok, true);
+  assert.equal(pitched.offer.id, createdProd.product.id);
+  assert.ok(pitched.lead && pitched.lead.id);
+  assert.match(pitched.outreach.linkedin_dm, /AI Rezervačný Asistent pre Gastro/);
+  assert.match(pitched.outreach.mailto_url, /^mailto:info%40bistrodunaj\.sk/);
+  assert.equal(pitched.linkedin_campaign.published, true);
+  assert.equal(pitched.linkedin_campaign.remote_post_id, 'urn:li:share:campaign-555');
+
+  // 4. tools.js hustle_add_product & hustle_pitch_customer work via trading plugin
+  const agent = { id: 'business', tools: ['hustle_add_product', 'hustle_pitch_customer'] };
+  const toolProd = await runTool(env, agent, 'hustle_add_product', {
+    name: 'Trinity Security Pack',
+    category: 'appsec',
+    price_eur: 299,
+    delivery_days: 3,
+    description: 'Kompletný bezpečnostný balík pre menšie firmy a e-shopy.'
+  }, { ownerMode: true, ownerId: 'basterix' });
+  assert.equal(toolProd.ok, true);
+
+  const toolPitch = await runTool(env, agent, 'hustle_pitch_customer', {
+    client_name: 'Kaviareň Korzo',
+    city: 'Košice',
+    offer_id: toolProd.product.id,
+    add_to_pipeline: true,
+    publish_linkedin_campaign: false
+  }, { ownerMode: true, ownerId: 'basterix' });
+  assert.equal(toolPitch.ok, true);
+  assert.equal(toolPitch.offer.id, toolProd.product.id);
+
+  // 5. Cleanup custom product
+  const deleted = await deleteHustleProduct(env, 'basterix', createdProd.product.id);
+  assert.equal(deleted.deleted, true);
+});
+

@@ -47,7 +47,7 @@ import {generateMusicTrack,generateVideoCreation,generatePresentationDeck,genera
 import {manageCloudflare,manageGitHub,scrapeWithFirecrawl,manageFirebase,manageOneDrive,manageGoogleCloud,manageLocalBridge,manageVercel,listAllIntegrations} from './external-integrations.js';
 import {getWalletTerminalOverview,createPaymentTerminalCharge,executeWalletPayout,saveWalletTerminalConfig,createCryptoWallet,terminalConfigSchema,terminalChargeSchema,terminalPayoutSchema} from './wallet-terminals.js';
 import {getMt5Config,fetchMt5AccountSnapshot} from './mt5-connector.js';
-import {getHustleOverview,publishLinkedInPost,linkedInPostSchema} from './linkedin-hustle.js';
+import {getHustleOverview,publishLinkedInPost,linkedInPostSchema,discoverHustleCustomers,hustleProspectDiscoverSchema,pitchHustleCustomer,hustleProspectPitchSchema,addHustleProduct,hustleProductSchema} from './linkedin-hustle.js';
 import {FREE_MODULES_CATALOG,fetchWeather,fetchWikipedia,resolveDns,fetchCryptoMarkets,fetchTechNews,fetchWorldBankIndicator} from './free-modules.js';
 import {cfD1Query,cfKVStore,cfR2Manage,cfSelfDeploy,mailEngine,httpFetchPro} from './omni-tools.js';
 import {applySelfModification} from './self-evolution.js';
@@ -357,6 +357,9 @@ export const TOOL_SCHEMAS={
   ,mt5_sync:z.object({}).strict()
   ,hustle_status:z.object({}).strict()
   ,linkedin_post:linkedInPostSchema
+  ,hustle_discover_customers:hustleProspectDiscoverSchema
+  ,hustle_pitch_customer:hustleProspectPitchSchema
+  ,hustle_add_product:hustleProductSchema
   ,delegate_worker:z.object({
     worker:z.string().trim().min(1),
     action:z.string().trim().min(1),
@@ -1149,7 +1152,7 @@ export async function runTool(env, agent, name, input, executionContext={}) {
     const status=completed?'completed':record.status==='executed'?'not_verified':record.status==='executing'?'running':record.status;
     return {id:record.id,status,approval_status:record.status,result:record.result,error:record.error_message,_evidence:completed?record.result._evidence:null};
   }
-  if(name==='wallet_terminals_status'||name==='terminal_charge'||name==='terminal_payout'||name==='wallet_create'||name==='mt5_status'||name==='mt5_sync'||name==='hustle_status'||name==='linkedin_post'){
+  if(name==='wallet_terminals_status'||name==='terminal_charge'||name==='terminal_payout'||name==='wallet_create'||name==='mt5_status'||name==='mt5_sync'||name==='hustle_status'||name==='linkedin_post'||name==='hustle_discover_customers'||name==='hustle_pitch_customer'||name==='hustle_add_product'){
     var walletOwner=String(executionContext.ownerId||executionContext.userEmail||env.TRINITY_OWNER_EMAIL||'admin').trim();
   }
   if(name==='wallet_terminals_status'){
@@ -1183,6 +1186,18 @@ export async function runTool(env, agent, name, input, executionContext={}) {
   if(name==='linkedin_post'){
     const res=await publishLinkedInPost(env,walletOwner,args);
     return {...res,_evidence:res._evidence||{effect:'read',receipt_id:`linkedin:draft:${res.post_id}`}};
+  }
+  if(name==='hustle_discover_customers'){
+    const res=await discoverHustleCustomers(env,walletOwner,args);
+    return {...res,_evidence:{effect:'read',receipt_id:`hustle:discover:${crypto.randomUUID()}`}};
+  }
+  if(name==='hustle_pitch_customer'){
+    const res=await pitchHustleCustomer(env,walletOwner,args);
+    return {...res,_evidence:res.linkedin_campaign?._evidence||{effect:res.lead?'mutation':'read',action:'hustle_pitch_customer',receipt_id:`hustle:pitch:${res.lead?.id||crypto.randomUUID()}`}};
+  }
+  if(name==='hustle_add_product'){
+    const res=await addHustleProduct(env,walletOwner,args);
+    return {...res,_evidence:{effect:'mutation',action:'hustle_add_product',receipt_id:`hustle:product:${res.product.id}`}};
   }
   if(name==='brain_mode'){
     const brain=new NeuralBrain();
@@ -1818,8 +1833,11 @@ export const TOOL_HELP={
   wallet_terminals_status:'Prehľad peňaženky Trinity, zostatok, MetaTrader 5 (MT5) a pripojené platobné terminály (SEPA IBAN, Revolut, PayPal, Telegram @wallet, Viber Pay, Paysafe, Web3 krypto): {}',
   mt5_status:'Overený stav napojenia MetaTrader 5 (MT5) účtu v peňaženke (broker, server, posledný overený zostatok a pozície, bez vymyslených hodnôt): {}',
   mt5_sync:'Živá read-only synchronizácia MetaTrader 5 (MT5) účtu cez nakonfigurovaný MetaApi Cloud alebo HTTPS MT5 Bridge (balance, equity, margin, pozície): {}',
-  hustle_status:'Prehľad Hustle zárobkového centra Trinity: overené príjmy v EUR, aktívny LinkedIn pipeline, stav LinkedIn API a publikované príspevky: {}',
+  hustle_status:'Prehľad Hustle zárobkového centra Trinity: overené príjmy v EUR, aktívny LinkedIn pipeline, stav LinkedIn OAuth API, produkty a publikované príspevky: {}',
   linkedin_post:'Uloží draft alebo publikuje príspevok na pripojený LinkedIn účet (iba s overeným OAuth tokenom a publish_live:true): {text:string, share_url?:string, share_title?:string, visibility?:PUBLIC|CONNECTIONS, publish_live?:boolean}',
+  hustle_discover_customers:'Vyhľadá reálnych potenciálnych zákazníkov (firmy z OpenStreetMap) podľa mesta alebo súradníc v 9 kategóriách, priradí im najvhodnejší produkt z katalógu Trinity a vygeneruje LinkedIn vyhľadávacie odkazy: {city?:string, category?:cafes|restaurants|salons|hotels|clinics|fitness|automotive|offices|shops, radiusMeters?:number, only_without_website?:boolean}',
+  hustle_pitch_customer:'Pridá zákazníka do Hustle pipeline, pripraví personalizovanú ponuku produktu (LinkedIn DM, e-mail, LinkedIn príspevok s checkout linkom) a pri publish_linkedin_campaign:true zverejní produktovú kampaň naživo cez LinkedIn API: {client_name:string, company?:string, city?:string, website?:string, email?:string, offer_id?:string, publish_linkedin_campaign?:boolean}',
+  hustle_add_product:'Pridá vlastný produkt alebo službu do katalógu Hustle Trinity s cenou v EUR a voliteľným checkout odkazom: {name:string, category?:coding|appsec|automation|ai_product|consulting|digital, price_eur:number, delivery_days?:number, description:string, checkout_url?:string}',
   terminal_charge:'Pripraví podklady na prijatie platby podľa zvoleného terminálu. Príjem platby vyžaduje samostatné overenie. Argumenty: {amount_eur, purpose, terminal_type?, variable_symbol?, payer_name?}',
   terminal_payout:'Pripraví a uloží inštrukcie na ručné odoslanie platby. Stav prepared znamená pripravené podklady. Argumenty: {amount_eur, destination_type:bank_iban|paypal|revolut|crypto, target, note?}',
   delegate_worker:'Priamo deleguje akciu na niektorého z 23 špecializovaných workerov Trinity (AURA, CORE, DISPATCHER, atď.): {worker:string, action:string, data?:object}',

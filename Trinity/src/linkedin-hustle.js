@@ -7,9 +7,10 @@
  * Complies strictly with Truth Policy 2.1 — zero fabricated revenue, zero fake LinkedIn posts, encrypted token storage only.
  */
 import { z } from 'zod';
-import { HttpError } from './security.js';
+import { HttpError, hash, equal } from './security.js';
 import { resolveProviderSecret, storeSecret } from './secret-vault.js';
 import { createTrinityDocument } from './trinity-documents.js';
+import { commerceStatus } from './revolut.js';
 
 export const DEFAULT_HUSTLE_OFFERS = Object.freeze([
   {
@@ -46,6 +47,56 @@ export const DEFAULT_HUSTLE_OFFERS = Object.freeze([
   }
 ]);
 
+export const HUSTLE_PROSPECT_CATEGORIES = Object.freeze([
+  'cafes',
+  'restaurants',
+  'salons',
+  'hotels',
+  'clinics',
+  'fitness',
+  'automotive',
+  'offices',
+  'shops'
+]);
+
+const OVERPASS_CATEGORY_FILTERS = Object.freeze({
+  cafes: '["amenity"="cafe"]',
+  restaurants: '["amenity"="restaurant"]',
+  salons: '["shop"="hairdresser"]',
+  hotels: '["tourism"="hotel"]',
+  clinics: '["amenity"~"clinic|dentist|doctors"]',
+  fitness: '["leisure"="fitness_centre"]',
+  automotive: '["shop"~"car_repair|car"]',
+  offices: '["office"]',
+  shops: '["shop"~"clothes|electronics|furniture|bakery|florist|beauty"]'
+});
+
+const KNOWN_CITIES = Object.freeze({
+  bratislava: { label: 'Bratislava', latitude: 48.1486, longitude: 17.1077 },
+  kosice: { label: 'Košice', latitude: 48.7164, longitude: 21.2611 },
+  presov: { label: 'Prešov', latitude: 48.9984, longitude: 21.2339 },
+  zilina: { label: 'Žilina', latitude: 49.2231, longitude: 18.7394 },
+  nitra: { label: 'Nitra', latitude: 48.3061, longitude: 18.0764 },
+  'banska bystrica': { label: 'Banská Bystrica', latitude: 48.7363, longitude: 19.1462 },
+  trnava: { label: 'Trnava', latitude: 48.3774, longitude: 17.5872 },
+  trencin: { label: 'Trenčín', latitude: 48.8945, longitude: 18.0444 },
+  martin: { label: 'Martin', latitude: 49.0665, longitude: 18.9240 },
+  poprad: { label: 'Poprad', latitude: 49.0614, longitude: 20.2979 },
+  zvolen: { label: 'Zvolen', latitude: 48.5762, longitude: 19.1371 },
+  michalovce: { label: 'Michalovce', latitude: 48.7543, longitude: 21.9195 },
+  praha: { label: 'Praha', latitude: 50.0755, longitude: 14.4378 },
+  prague: { label: 'Praha', latitude: 50.0755, longitude: 14.4378 },
+  brno: { label: 'Brno', latitude: 49.1951, longitude: 16.6068 },
+  ostrava: { label: 'Ostrava', latitude: 49.8209, longitude: 18.2625 },
+  wien: { label: 'Wien', latitude: 48.2082, longitude: 16.3738 },
+  vienna: { label: 'Wien', latitude: 48.2082, longitude: 16.3738 },
+  budapest: { label: 'Budapest', latitude: 47.4979, longitude: 19.0402 }
+});
+
+const LINKEDIN_OAUTH_COOKIE = 'trinity_li_oauth';
+const LINKEDIN_OAUTH_SCOPES = 'openid profile email w_member_social';
+export const clearLinkedInOAuthCookie = `${LINKEDIN_OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+
 export function validateLinkedInUrl(raw) {
   if (!raw || typeof raw !== 'string') return null;
   let parsed;
@@ -61,11 +112,25 @@ export function validateLinkedInUrl(raw) {
   return parsed.href;
 }
 
+function validateSafeHttpUrl(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  if (parsed.username || parsed.password) return null;
+  return parsed.href;
+}
+
 export const linkedInConfigSchema = z.object({
   profile_url: z.string().trim().max(300).optional().transform((v) => (v ? v : undefined)),
   headline: z.string().trim().max(200).optional().transform((v) => (v ? v : undefined)),
   author_urn: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
   client_id: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
+  client_secret: z.string().trim().min(8).max(512).optional(),
   access_token: z.string().trim().min(12).max(4096).optional()
 }).strict();
 
@@ -91,6 +156,46 @@ export const hustleLeadStageSchema = z.object({
   payment_ref: z.string().trim().max(200).optional()
 }).strict();
 
+export const hustleProductSchema = z.object({
+  id: z.string().trim().regex(/^[a-z0-9][a-z0-9_-]{2,63}$/).optional(),
+  name: z.string().trim().min(3).max(120),
+  category: z.enum(['coding', 'appsec', 'automation', 'ai_product', 'consulting', 'digital']).default('coding'),
+  price_eur: z.number().finite().min(1).max(1000000),
+  delivery_days: z.number().int().min(1).max(180).default(5),
+  description: z.string().trim().min(8).max(500),
+  checkout_url: z.string().trim().max(500).optional().transform((v) => (v ? v : undefined))
+}).strict();
+
+export const hustleProspectDiscoverSchema = z.object({
+  category: z.enum(HUSTLE_PROSPECT_CATEGORIES).default('cafes'),
+  city: z.string().trim().min(2).max(100).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  radiusMeters: z.number().int().min(100).max(10000).default(3000),
+  offer_id: z.string().trim().max(80).optional(),
+  only_without_website: z.boolean().default(false)
+}).strict().refine(
+  (d) => Boolean(d.city) || (typeof d.latitude === 'number' && typeof d.longitude === 'number'),
+  { message: 'Zadaj mesto (napr. Bratislava, Košice) alebo GPS súradnice.' }
+);
+
+export const hustleProspectPitchSchema = z.object({
+  client_name: z.string().trim().min(2).max(120),
+  company: z.string().trim().max(120).optional().default(''),
+  category: z.string().trim().max(40).optional().default(''),
+  city: z.string().trim().max(80).optional().default(''),
+  website: z.string().trim().max(300).optional().default(''),
+  website_listed: z.boolean().optional(),
+  email: z.string().trim().max(160).optional().default(''),
+  phone: z.string().trim().max(60).optional().default(''),
+  source_url: z.string().trim().max(300).optional().default(''),
+  linkedin_url: z.string().trim().max(300).optional().transform((v) => (v ? v : undefined)),
+  offer_id: z.string().trim().max(80).optional(),
+  checkout_url: z.string().trim().max(500).optional().default(''),
+  add_to_pipeline: z.boolean().default(true),
+  publish_linkedin_campaign: z.boolean().default(false)
+}).strict();
+
 export const hustleTaskSchema = z.object({
   mode: z.enum(['code', 'appsec_audit', 'linkedin_post', 'linkedin_dm', 'proposal']).default('code'),
   prompt: z.string().trim().min(5).max(4000),
@@ -113,6 +218,27 @@ async function ensureHustleTables(env) {
       client_id TEXT,
       verified INTEGER NOT NULL DEFAULT 0,
       last_verified_at TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS ops_hustle_linkedin_oauth_states (
+      state_hash TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      redirect_uri TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      expires_at INTEGER NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS ops_hustle_products (
+      id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'coding',
+      price_cents INTEGER NOT NULL,
+      delivery_days INTEGER NOT NULL DEFAULT 5,
+      description TEXT NOT NULL,
+      checkout_url TEXT,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     )`,
     `CREATE TABLE IF NOT EXISTS ops_hustle_leads (
@@ -164,9 +290,34 @@ async function resolveLinkedInToken(env) {
   return null;
 }
 
-function presentLinkedIn(row, hasToken) {
+async function resolveLinkedInClientSecret(env) {
+  try {
+    const secret = await resolveProviderSecret(env, 'linkedin_oauth');
+    if (typeof secret === 'string' && secret.trim().length >= 8) return secret.trim();
+  } catch {}
+  const direct = env?.LINKEDIN_CLIENT_SECRET;
+  if (direct && typeof direct.get === 'function') {
+    try {
+      const val = await direct.get();
+      if (typeof val === 'string' && val.trim().length >= 8) return val.trim();
+    } catch {}
+  } else if (typeof direct === 'string' && direct.trim().length >= 8) {
+    return direct.trim();
+  }
+  return null;
+}
+
+function resolveLinkedInClientId(env, row) {
+  const fromRow = typeof row?.client_id === 'string' && row.client_id.trim() ? row.client_id.trim() : null;
+  if (fromRow) return fromRow;
+  const fromEnv = typeof env?.LINKEDIN_CLIENT_ID === 'string' && env.LINKEDIN_CLIENT_ID.trim() ? env.LINKEDIN_CLIENT_ID.trim() : null;
+  return fromEnv;
+}
+
+function presentLinkedIn(row, hasToken, { clientId = null, hasClientSecret = false } = {}) {
+  const resolvedClientId = clientId || row?.client_id || null;
   return {
-    configured: Boolean(row?.profile_url || row?.author_urn || hasToken),
+    configured: Boolean(row?.profile_url || row?.author_urn || hasToken || resolvedClientId),
     has_token: Boolean(hasToken),
     verified: Boolean(row?.verified && hasToken),
     profile_url: row?.profile_url || null,
@@ -174,7 +325,12 @@ function presentLinkedIn(row, hasToken) {
     author_urn: row?.author_urn || null,
     profile_name: row?.profile_name || null,
     profile_email: row?.profile_email || null,
-    client_id: row?.client_id || null,
+    client_id: resolvedClientId,
+    has_client_id: Boolean(resolvedClientId),
+    has_client_secret: Boolean(hasClientSecret),
+    oauth_ready: Boolean(resolvedClientId && hasClientSecret),
+    oauth_start_path: '/api/assistant/hustle/linkedin/oauth/start',
+    oauth_callback_path: '/api/assistant/hustle/linkedin/oauth/callback',
     last_verified_at: row?.last_verified_at || null,
     updated_at: row?.updated_at || null,
     share_intent_base: 'https://www.linkedin.com/sharing/share-offsite/'
@@ -190,8 +346,14 @@ export async function getLinkedInStatus(env, ownerId = 'admin') {
       row = await env.DB.prepare('SELECT * FROM ops_hustle_linkedin WHERE owner_id=?').bind('admin').first();
     }
   }
-  const hasToken = Boolean(await resolveLinkedInToken(env));
-  return presentLinkedIn(row, hasToken);
+  const [token, clientSecret] = await Promise.all([
+    resolveLinkedInToken(env),
+    resolveLinkedInClientSecret(env)
+  ]);
+  return presentLinkedIn(row, Boolean(token), {
+    clientId: resolveLinkedInClientId(env, row),
+    hasClientSecret: Boolean(clientSecret)
+  });
 }
 
 export async function saveLinkedInConfig(env, ownerId = 'admin', input = {}) {
@@ -216,16 +378,27 @@ export async function saveLinkedInConfig(env, ownerId = 'admin', input = {}) {
   const clientId = Object.hasOwn(input, 'client_id') ? (data.client_id || null) : (existing?.client_id || null);
 
   let tokenStoredInVault = false;
-  if (data.access_token) {
+  let clientSecretStoredInVault = false;
+  if (data.access_token || data.client_secret) {
     if (typeof env.TRINITY_VAULT_KEY !== 'string') {
-      throw new HttpError(503, 'Trezor tajomstiev nemá TRINITY_VAULT_KEY. Nastav LINKEDIN_ACCESS_TOKEN cez Cloudflare Secrets Store alebo nakonfiguruj TRINITY_VAULT_KEY.');
+      throw new HttpError(503, 'Trezor tajomstiev nemá TRINITY_VAULT_KEY. Nastav LINKEDIN_ACCESS_TOKEN / LINKEDIN_CLIENT_SECRET cez Cloudflare Secrets Store alebo nakonfiguruj TRINITY_VAULT_KEY.');
     }
+  }
+  if (data.access_token) {
     await storeSecret(env, ownerId, {
       provider: 'linkedin',
       name: 'linkedin_oauth_access_token',
       secret: data.access_token
     });
     tokenStoredInVault = true;
+  }
+  if (data.client_secret) {
+    await storeSecret(env, ownerId, {
+      provider: 'linkedin_oauth',
+      name: 'linkedin_oauth_client_secret',
+      secret: data.client_secret
+    });
+    clientSecretStoredInVault = true;
   }
 
   await env.DB.prepare(`
@@ -240,10 +413,175 @@ export async function saveLinkedInConfig(env, ownerId = 'admin', input = {}) {
   `).bind(ownerId, profileUrl, headline, authorUrn, clientId).run();
 
   await env.DB.prepare("INSERT INTO ops_events(action,details) VALUES('hustle_linkedin_config_updated',?)")
-    .bind(JSON.stringify({ owner_id: ownerId, has_profile_url: Boolean(profileUrl), token_stored_in_vault: tokenStoredInVault, updated_at: new Date().toISOString() })).run().catch(() => {});
+    .bind(JSON.stringify({ owner_id: ownerId, has_profile_url: Boolean(profileUrl), has_client_id: Boolean(clientId), token_stored_in_vault: tokenStoredInVault, client_secret_stored_in_vault: clientSecretStoredInVault, updated_at: new Date().toISOString() })).run().catch(() => {});
 
   const status = await getLinkedInStatus(env, ownerId);
-  return { ...status, token_stored_in_vault: tokenStoredInVault };
+  return { ...status, token_stored_in_vault: tokenStoredInVault, client_secret_stored_in_vault: clientSecretStoredInVault };
+}
+
+function resolveLinkedInRedirectUri(env, request) {
+  if (typeof env?.LINKEDIN_REDIRECT_URI === 'string' && env.LINKEDIN_REDIRECT_URI.trim()) {
+    const valid = validateSafeHttpUrl(env.LINKEDIN_REDIRECT_URI);
+    if (valid) return valid;
+  }
+  const url = new URL(request.url);
+  const host = url.hostname.toLowerCase();
+  const isLocal = host === 'localhost' || host === '127.0.0.1';
+  if (url.protocol !== 'https:' && !isLocal) {
+    throw new HttpError(400, 'LinkedIn OAuth vyžaduje HTTPS doménu (napr. https://auru.space).');
+  }
+  return `${url.origin}/api/assistant/hustle/linkedin/oauth/callback`;
+}
+
+function randomBase64Url(bytes = 32) {
+  const buf = crypto.getRandomValues(new Uint8Array(bytes));
+  return Buffer.from(buf).toString('base64url');
+}
+
+function readOAuthStateCookie(request) {
+  const raw = request.headers.get('Cookie') || '';
+  const match = raw.match(new RegExp(`(?:^|;\\s*)${LINKEDIN_OAUTH_COOKIE}=([A-Za-z0-9_-]{32,64})(?:;|$)`));
+  return match ? match[1] : null;
+}
+
+export async function beginLinkedInOAuth(env, request, ownerId = 'admin') {
+  if (!env?.DB?.prepare) throw new HttpError(503, 'Databáza D1 nie je pripojená.');
+  await ensureHustleTables(env);
+  const row = await env.DB.prepare('SELECT * FROM ops_hustle_linkedin WHERE owner_id=?').bind(ownerId).first();
+  const clientId = resolveLinkedInClientId(env, row);
+  const clientSecret = await resolveLinkedInClientSecret(env);
+  const redirectUri = resolveLinkedInRedirectUri(env, request);
+
+  if (!clientId || !clientSecret) {
+    throw new HttpError(
+      400,
+      `Na 1-klik prepojenie s LinkedIn najprv ulož LinkedIn OAuth Client ID a Client Secret (z LinkedIn Developer Portal). Ako Authorized Redirect URL nastav: ${redirectUri}`
+    );
+  }
+
+  const state = randomBase64Url(32);
+  const stateHash = await hash(state);
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+
+  await env.DB.prepare('DELETE FROM ops_hustle_linkedin_oauth_states WHERE expires_at<=?').bind(Date.now()).run().catch(() => {});
+  await env.DB.prepare(`
+    INSERT INTO ops_hustle_linkedin_oauth_states(state_hash, owner_id, redirect_uri, status, expires_at)
+    VALUES(?, ?, ?, 'pending', ?)
+  `).bind(stateHash, ownerId, redirectUri, expiresAt).run();
+
+  const authUrl = new URL('https://www.linkedin.com/oauth/v2/authorization');
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('state', state);
+  authUrl.searchParams.set('scope', LINKEDIN_OAUTH_SCOPES);
+
+  const isHttps = new URL(request.url).protocol === 'https:';
+  const cookieHeader = `${LINKEDIN_OAUTH_COOKIE}=${state}; Path=/; HttpOnly; ${isHttps ? 'Secure; ' : ''}SameSite=Lax; Max-Age=600`;
+
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: authUrl.toString(),
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      'Set-Cookie': cookieHeader
+    }
+  });
+}
+
+export async function finishLinkedInOAuth(env, request, ownerId = 'admin', { fetchImpl = globalThis.fetch } = {}) {
+  if (!env?.DB?.prepare) throw new HttpError(503, 'Databáza D1 nie je pripojená.');
+  await ensureHustleTables(env);
+
+  const url = new URL(request.url);
+  const state = url.searchParams.get('state') || '';
+  const code = url.searchParams.get('code') || '';
+  const oauthError = url.searchParams.get('error');
+  const oauthErrorDesc = url.searchParams.get('error_description');
+  const cookieState = readOAuthStateCookie(request);
+
+  if (!state || !cookieState || !(await equal(state, cookieState))) {
+    throw new HttpError(401, 'LinkedIn OAuth bezpečnostná relácia (state) sa nezhoduje. Spusti pripojenie znova.');
+  }
+
+  const stateHash = await hash(state);
+  const stateRow = await env.DB.prepare(`
+    SELECT * FROM ops_hustle_linkedin_oauth_states
+    WHERE state_hash=? AND owner_id=? AND status='pending' AND expires_at>?
+  `).bind(stateHash, ownerId, Date.now()).first();
+  if (!stateRow) {
+    throw new HttpError(401, 'LinkedIn OAuth relácia vypršala alebo už bola použitá.');
+  }
+
+  await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='exchanging' WHERE state_hash=?").bind(stateHash).run();
+
+  if (oauthError || !code) {
+    await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='failed' WHERE state_hash=?").bind(stateHash).run();
+    throw new HttpError(401, `LinkedIn autorizácia nebola potvrdená: ${oauthErrorDesc || oauthError || 'chýba autorizačný kód'}.`);
+  }
+
+  const row = await env.DB.prepare('SELECT * FROM ops_hustle_linkedin WHERE owner_id=?').bind(ownerId).first();
+  const clientId = resolveLinkedInClientId(env, row);
+  const clientSecret = await resolveLinkedInClientSecret(env);
+  if (!clientId || !clientSecret) {
+    await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='failed' WHERE state_hash=?").bind(stateHash).run();
+    throw new HttpError(503, 'Chýba LinkedIn Client ID alebo Client Secret pri dokončení OAuth.');
+  }
+
+  try {
+    const tokenRes = await fetchImpl('https://www.linkedin.com/oauth/v2/accessToken', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json'
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: stateRow.redirect_uri,
+        client_id: clientId,
+        client_secret: clientSecret
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+
+    const tokenBody = await tokenRes.json().catch(() => ({}));
+    const accessToken = typeof tokenBody?.access_token === 'string' ? tokenBody.access_token.trim() : '';
+    if (!tokenRes.ok || accessToken.length < 12) {
+      await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='failed' WHERE state_hash=?").bind(stateHash).run();
+      throw new HttpError(502, `LinkedIn odmietlo výmenu OAuth kódu (HTTP ${tokenRes.status}): ${tokenBody?.error_description || tokenBody?.error || 'neplatná odpoveď'}`);
+    }
+
+    if (typeof env.TRINITY_VAULT_KEY !== 'string') {
+      throw new HttpError(503, 'Trezor tajomstiev nemá TRINITY_VAULT_KEY na uloženie LinkedIn OAuth tokenu.');
+    }
+
+    await storeSecret(env, ownerId, {
+      provider: 'linkedin',
+      name: 'linkedin_oauth_access_token',
+      secret: accessToken
+    });
+
+    const verified = await verifyLinkedInConnection(env, ownerId, { fetchImpl });
+    await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='completed' WHERE state_hash=?").bind(stateHash).run();
+
+    await env.DB.prepare("INSERT INTO ops_events(action,details) VALUES('hustle_linkedin_oauth_connected',?)")
+      .bind(JSON.stringify({ owner_id: ownerId, verified: Boolean(verified.ok), expires_in: Number(tokenBody?.expires_in) || null, connected_at: new Date().toISOString() })).run().catch(() => {});
+
+    return {
+      ok: Boolean(verified.ok),
+      connected: Boolean(verified.ok),
+      verified: Boolean(verified.verified),
+      expires_in: Number(tokenBody?.expires_in) || null,
+      linkedin: verified.linkedin,
+      error: verified.ok ? null : verified.error
+    };
+  } catch (err) {
+    await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='failed' WHERE state_hash=?").bind(stateHash).run().catch(() => {});
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(502, `Dokončenie LinkedIn OAuth zlyhalo: ${err?.message || 'sieťová chyba'}`);
+  }
 }
 
 export async function verifyLinkedInConnection(env, ownerId = 'admin', { fetchImpl = globalThis.fetch } = {}) {
@@ -543,9 +881,479 @@ export async function deleteHustleLead(env, ownerId = 'admin', leadId) {
   return { ok: true, id: leadId, deleted: true };
 }
 
+export async function getHustleProductCatalog(env, ownerId = 'admin') {
+  await ensureHustleTables(env);
+  const byId = new Map();
+
+  if (env?.DB?.prepare) {
+    try {
+      const customRows = (await env.DB.prepare(
+        'SELECT * FROM ops_hustle_products WHERE owner_id=? AND active=1 ORDER BY updated_at DESC LIMIT 30'
+      ).bind(ownerId).all()).results || [];
+      for (const row of customRows) {
+        byId.set(row.id, {
+          id: row.id,
+          name: row.name,
+          category: row.category || 'coding',
+          price_eur: Number(((row.price_cents || 0) / 100).toFixed(2)),
+          delivery_days: Number(row.delivery_days) || 5,
+          description: row.description,
+          checkout_url: row.checkout_url || null,
+          source: 'custom'
+        });
+      }
+    } catch {}
+  }
+
+  try {
+    if (env?.Mastermind) {
+      const commerce = await commerceStatus(env);
+      const products = Array.isArray(commerce?.products) ? commerce.products : [];
+      for (const prod of products) {
+        if (prod?.active === false || !prod?.id || !prod?.name) continue;
+        const id = `commerce-${prod.provider || 'pay'}-${prod.id}`;
+        if (byId.has(id)) continue;
+        const priceEur = Number((((Number(prod.amount_cents) || 0) / 100)).toFixed(2));
+        if (priceEur <= 0) continue;
+        byId.set(id, {
+          id,
+          name: prod.name,
+          category: 'digital',
+          price_eur: priceEur,
+          delivery_days: 3,
+          description: prod.description || `Overený platobný produkt (${prod.provider || 'Trinity Commerce'}).`,
+          checkout_url: prod.payment_url || (prod.hosted_checkout_path ? `https://auru.space${prod.hosted_checkout_path}` : null),
+          source: 'commerce',
+          provider: prod.provider || 'commerce'
+        });
+      }
+    }
+  } catch {}
+
+  for (const def of DEFAULT_HUSTLE_OFFERS) {
+    if (!byId.has(def.id)) {
+      byId.set(def.id, { ...def, checkout_url: null, source: 'default' });
+    }
+  }
+
+  return [...byId.values()];
+}
+
+export async function addHustleProduct(env, ownerId = 'admin', input = {}) {
+  if (!env?.DB?.prepare) throw new HttpError(503, 'Databáza D1 nie je pripojená.');
+  await ensureHustleTables(env);
+  const data = hustleProductSchema.parse(input);
+  let checkoutUrl = null;
+  if (data.checkout_url) {
+    checkoutUrl = validateSafeHttpUrl(data.checkout_url);
+    if (!checkoutUrl) throw new HttpError(400, 'Checkout odkaz produktu musí byť platná HTTPS/HTTP URL adresa.');
+  }
+  const slug = data.id || `prod-${data.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'item'}-${crypto.randomUUID().slice(0, 6)}`;
+  const priceCents = Math.round(data.price_eur * 100);
+  await env.DB.prepare(`
+    INSERT INTO ops_hustle_products(id, owner_id, name, category, price_cents, delivery_days, description, checkout_url, active, updated_at)
+    VALUES(?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
+    ON CONFLICT(id) DO UPDATE SET
+      name=excluded.name,
+      category=excluded.category,
+      price_cents=excluded.price_cents,
+      delivery_days=excluded.delivery_days,
+      description=excluded.description,
+      checkout_url=excluded.checkout_url,
+      active=1,
+      updated_at=datetime('now')
+  `).bind(slug, ownerId, data.name, data.category, priceCents, data.delivery_days, data.description, checkoutUrl).run();
+
+  return {
+    ok: true,
+    product: {
+      id: slug,
+      name: data.name,
+      category: data.category,
+      price_eur: Number((priceCents / 100).toFixed(2)),
+      delivery_days: data.delivery_days,
+      description: data.description,
+      checkout_url: checkoutUrl,
+      source: 'custom'
+    }
+  };
+}
+
+export async function deleteHustleProduct(env, ownerId = 'admin', productId) {
+  if (!env?.DB?.prepare) throw new HttpError(503, 'Databáza D1 nie je pripojená.');
+  await ensureHustleTables(env);
+  const res = await env.DB.prepare('DELETE FROM ops_hustle_products WHERE id=? AND owner_id=?').bind(productId, ownerId).run();
+  if ((res?.meta?.changes ?? 0) === 0) throw new HttpError(404, 'Vlastný produkt neexistuje.');
+  return { ok: true, id: productId, deleted: true };
+}
+
+function normalizeCityKey(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+async function resolveSearchLocation(input, fetchImpl) {
+  if (typeof input.latitude === 'number' && typeof input.longitude === 'number') {
+    return {
+      label: input.city ? input.city.trim() : `${input.latitude.toFixed(4)}, ${input.longitude.toFixed(4)}`,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      geocoded: false
+    };
+  }
+  const key = normalizeCityKey(input.city);
+  if (KNOWN_CITIES[key]) {
+    return { ...KNOWN_CITIES[key], geocoded: false };
+  }
+  const query = encodeURIComponent(input.city.trim());
+  const res = await fetchImpl(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`, {
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'TrinityHustleProspecting/1.0 (https://auru.space)'
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!res.ok) {
+    throw new HttpError(503, `Nepodarilo sa zistiť polohu pre mesto „${input.city}“. Skús zadať známe mesto (Bratislava, Košice, Žilina, Praha) alebo GPS súradnice.`);
+  }
+  const items = await res.json().catch(() => []);
+  const first = Array.isArray(items) ? items[0] : null;
+  const lat = Number(first?.lat);
+  const lon = Number(first?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    throw new HttpError(404, `Mesto „${input.city}“ sa nenašlo v adresári OpenStreetMap.`);
+  }
+  return {
+    label: String(first.display_name || input.city).split(',')[0].trim(),
+    latitude: lat,
+    longitude: lon,
+    geocoded: true
+  };
+}
+
+function selectRecommendedOffer(offers, business, preferredOfferId) {
+  if (preferredOfferId) {
+    const exact = offers.find((o) => o.id === preferredOfferId);
+    if (exact) {
+      return {
+        offer: exact,
+        reason: `Vybraný produkt z tvojho katalógu (${exact.name}).`
+      };
+    }
+  }
+  const customOrCommerce = offers.find((o) => o.source === 'custom' || o.source === 'commerce');
+  if (!business.websiteListed) {
+    const webOffer = offers.find((o) => o.id === 'hustle-web-fullstack') || offers.find((o) => o.category === 'coding') || offers[0];
+    return {
+      offer: webOffer,
+      reason: 'Firma nemá v verejnom adresári uvedený web — ideálny kandidát na moderný web na kľúč a online rezervácie/objednávky.'
+    };
+  }
+  if (customOrCommerce) {
+    return {
+      offer: customOrCommerce,
+      reason: 'Firma už má web — vhodný kandidát na rozšírenie o tvoj aktívny produkt alebo AI automatizáciu.'
+    };
+  }
+  const appsec = offers.find((o) => o.id === 'hustle-appsec-audit') || offers.find((o) => o.category === 'appsec') || offers[0];
+  return {
+    offer: appsec,
+    reason: 'Firma už prevádzkuje web — vhodný kandidát na bezpečnostný AppSec audit, zrýchlenie alebo AI asistenta.'
+  };
+}
+
+function buildLinkedInSearchLinks(name, city) {
+  const companyQuery = [name, city].filter(Boolean).join(' ').trim();
+  const peopleQuery = `${name} majiteľ OR konateľ OR CEO OR founder`;
+  return {
+    linkedin_search_url: `https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(companyQuery)}`,
+    linkedin_people_search_url: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(peopleQuery)}`
+  };
+}
+
+function cleanOsmTag(value, maxLen = 160) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, maxLen) : null;
+}
+
+async function fetchBusinessesFromDirectory(env, { category, latitude, longitude, radiusMeters }, fetchImpl) {
+  if (env?.HUSTLE_SERVICE?.fetch) {
+    try {
+      const response = await env.HUSTLE_SERVICE.fetch('https://hustle.internal/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, latitude, longitude, radiusMeters, includeDetails: true })
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload?.ok && Array.isArray(payload.businesses)) {
+          return { businesses: payload.businesses, source: 'hustle-scout-worker' };
+        }
+      }
+    } catch {}
+  }
+
+  const filter = OVERPASS_CATEGORY_FILTERS[category];
+  if (!filter) throw new HttpError(400, 'Neplatná kategória firiem.');
+  const query = `[out:json][timeout:12];nwr(around:${radiusMeters},${latitude.toFixed(5)},${longitude.toFixed(5)})${filter}["name"];out tags 25;`;
+  const response = await fetchImpl('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    body: new URLSearchParams({ data: query }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) {
+    throw new HttpError(503, `Verejný adresár firiem (OpenStreetMap Overpass) vrátil HTTP ${response.status}.`);
+  }
+  const result = await response.json().catch(() => null);
+  if (!result || !Array.isArray(result.elements) || result.remark) {
+    throw new HttpError(503, 'Adresár firiem vrátil neúplné dáta. Skús menší polomer alebo inú kategóriu.');
+  }
+  const businesses = result.elements
+    .map((el) => {
+      if (!['node', 'way', 'relation'].includes(el?.type) || !Number.isSafeInteger(el.id) || el.id <= 0) return null;
+      const name = cleanOsmTag(el.tags?.name, 120);
+      if (!name || name.length < 2) return null;
+      const website = cleanOsmTag(el.tags?.website || el.tags?.['contact:website'], 300);
+      const email = cleanOsmTag(el.tags?.email || el.tags?.['contact:email'], 160);
+      const phone = cleanOsmTag(el.tags?.phone || el.tags?.['contact:phone'], 60);
+      const city = cleanOsmTag(el.tags?.['addr:city'], 80);
+      const street = cleanOsmTag(el.tags?.['addr:street'], 120);
+      const houseNumber = cleanOsmTag(el.tags?.['addr:housenumber'], 24);
+      return {
+        name,
+        websiteListed: Boolean(website),
+        website,
+        email,
+        phone,
+        city,
+        address: [street, houseNumber].filter(Boolean).join(' ') || null,
+        sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Number(a.websiteListed) - Number(b.websiteListed));
+
+  return { businesses, source: 'openstreetmap-overpass' };
+}
+
+export async function discoverHustleCustomers(env, ownerId = 'admin', input = {}, { fetchImpl = globalThis.fetch } = {}) {
+  const data = hustleProspectDiscoverSchema.parse(input);
+  const [location, offers] = await Promise.all([
+    resolveSearchLocation(data, fetchImpl),
+    getHustleProductCatalog(env, ownerId)
+  ]);
+
+  const { businesses, source } = await fetchBusinessesFromDirectory(env, {
+    category: data.category,
+    latitude: location.latitude,
+    longitude: location.longitude,
+    radiusMeters: data.radiusMeters
+  }, fetchImpl);
+
+  const filtered = data.only_without_website ? businesses.filter((b) => !b.websiteListed) : businesses;
+  const prospects = filtered.map((business) => {
+    const city = business.city || location.label;
+    const { offer, reason } = selectRecommendedOffer(offers, business, data.offer_id);
+    const liLinks = buildLinkedInSearchLinks(business.name, city);
+    const validEmail = business.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.email) ? business.email : null;
+    return {
+      name: business.name,
+      category: data.category,
+      city,
+      address: business.address || null,
+      websiteListed: Boolean(business.websiteListed),
+      website: business.website || null,
+      email: validEmail,
+      phone: business.phone || null,
+      sourceUrl: business.sourceUrl,
+      ...liLinks,
+      recommended_offer: {
+        id: offer.id,
+        name: offer.name,
+        price_eur: offer.price_eur,
+        delivery_days: offer.delivery_days,
+        checkout_url: offer.checkout_url || null,
+        source: offer.source || 'default'
+      },
+      pitch_reason: reason
+    };
+  });
+
+  return {
+    ok: true,
+    source,
+    location,
+    category: data.category,
+    radiusMeters: data.radiusMeters,
+    total_found: prospects.length,
+    without_website_count: prospects.filter((p) => !p.websiteListed).length,
+    prospects,
+    businesses: prospects,
+    truth_policy: 'Všetky nájdené firmy pochádzajú z reálnych verejných záznamov OpenStreetMap. Odkazy na LinkedIn slúžia na priame vyhľadanie firmy/majiteľa bez neautorizovaného scrapingu.'
+  };
+}
+
+export async function pitchHustleCustomer(env, ownerId = 'admin', input = {}, { fetchImpl = globalThis.fetch } = {}) {
+  const data = hustleProspectPitchSchema.parse(input);
+  await ensureHustleTables(env);
+  const offers = await getHustleProductCatalog(env, ownerId);
+  const matched = selectRecommendedOffer(offers, { websiteListed: data.website_listed ?? Boolean(data.website) }, data.offer_id);
+  const offer = matched.offer;
+  const checkoutUrl = validateSafeHttpUrl(data.checkout_url) || offer.checkout_url || 'https://auru.space';
+  const targetLabel = [data.client_name, data.company].filter(Boolean).join(' · ');
+  const liLinks = buildLinkedInSearchLinks(data.company || data.client_name, data.city);
+
+  const brief = [
+    `Firma / zákazník: ${targetLabel}`,
+    data.city ? `Mesto: ${data.city}` : '',
+    data.category ? `Segment: ${data.category}` : '',
+    data.website ? `Aktuálny web: ${data.website}` : 'Web v adresári nie je uvedený (príležitosť na nový web alebo digitálnu prezentáciu).',
+    `Produkt na ponuku: ${offer.name} (${offer.price_eur} EUR, dodanie ~${offer.delivery_days} dní) — ${offer.description}`,
+    `Odkaz na objednávku / portfólio: ${checkoutUrl}`
+  ].filter(Boolean).join('\n');
+
+  let linkedinDm = null;
+  let emailSubject = `Návrh pre ${data.company || data.client_name}: ${offer.name}`;
+  let emailBody = null;
+  let linkedinPost = null;
+  let aiGenerated = false;
+  let modelUsed = 'deterministic-template (Workers AI unavailable)';
+
+  if (env?.AI?.run) {
+    try {
+      const model = env.AI_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+      const aiRes = await env.AI.run(model, {
+        messages: [
+          {
+            role: 'system',
+            content: 'Si Hustle Trinity — B2B predajný asistent. Vráť ČISTÝ JSON objekt s kľúčmi: "linkedin_dm" (krátka personalizovaná LinkedIn správa po slovensky, max 500 znakov, bez spamu), "email_subject" (max 100 znakov), "email_body" (stručný profesionálny B2B e-mail po slovensky s cenou v EUR a ďalším krokom), "linkedin_post" (odborný LinkedIn príspevok pre tento segment po slovensky s ponukou produktu a CTA, max 1400 znakov). Nevymýšľaj si falošné výsledky ani neoverené štatistiky.'
+          },
+          { role: 'user', content: brief }
+        ],
+        max_tokens: 1400,
+        temperature: 0.55
+      });
+      const raw = aiRes?.response || aiRes?.choices?.[0]?.message?.content || '';
+      const jsonMatch = typeof raw === 'string' ? raw.match(/\{[\s\S]*\}/) : null;
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (typeof parsed.linkedin_dm === 'string' && parsed.linkedin_dm.trim().length >= 20) linkedinDm = parsed.linkedin_dm.trim().slice(0, 900);
+        if (typeof parsed.email_subject === 'string' && parsed.email_subject.trim().length >= 5) emailSubject = parsed.email_subject.trim().slice(0, 140);
+        if (typeof parsed.email_body === 'string' && parsed.email_body.trim().length >= 30) emailBody = parsed.email_body.trim().slice(0, 2500);
+        if (typeof parsed.linkedin_post === 'string' && parsed.linkedin_post.trim().length >= 30) linkedinPost = parsed.linkedin_post.trim().slice(0, 2800);
+        if (linkedinDm || emailBody || linkedinPost) {
+          aiGenerated = true;
+          modelUsed = model;
+        }
+      }
+    } catch {}
+  }
+
+  const noWebHook = !data.website && data.website_listed !== true
+    ? `Všimol som si ${data.company || data.client_name}${data.city ? ` (${data.city})` : ''} a videl som, že v adresári nemáte uvedený vlastný web.`
+    : `Všimol som si ${data.company || data.client_name}${data.city ? ` (${data.city})` : ''}${data.website ? ` (${data.website})` : ''} a pripravil som pre vás konkrétny návrh na zlepšenie online výkonu a bezpečnosti.`;
+
+  if (!linkedinDm) {
+    linkedinDm = `Dobrý deň, ${noWebHook} Ponúkam hotové riešenie „${offer.name}“ za ${offer.price_eur} EUR (dodanie do ${offer.delivery_days} dní) — ${offer.description} Ak vás to zaujme, rád pošlem nezáväznú ukážku. Info: ${checkoutUrl}`;
+  }
+  if (!emailBody) {
+    emailBody = `Dobrý deň,\n\n${noWebHook}\n\nPripravil som pre vás balík: ${offer.name}\n• Cena: ${offer.price_eur} EUR\n• Dodanie: ~${offer.delivery_days} pracovných dní\n• Obsah: ${offer.description}\n\nViac informácií / objednávka: ${checkoutUrl}\n\nAk máte záujem o krátky 10-minútový hovor alebo ukážku návrhu priamo pre ${data.company || data.client_name}, stačí odpísať na tento e-mail.\n\nS pozdravom,\nTrinity Studio · auru.space`;
+  }
+  if (!linkedinPost) {
+    linkedinPost = `Pomáham lokálnym firmám${data.city ? ` v regióne ${data.city}` : ''} získať viac zákazníkov online bez zbytočných mesiacov čakania.\n\nAktuálne ponúkam balík: ${offer.name} (${offer.price_eur} EUR, dodanie ~${offer.delivery_days} dní)\n✅ ${offer.description}\n\nAk prevádzkujete firmu a chcete moderný web, bezpečnostný audit alebo AI automatizáciu na kľúč, napíšte mi správu tu na LinkedIn alebo pozrite detaily tu:\n🔗 ${checkoutUrl}\n\n#podnikanie #web #ai #automatizacia #slovensko`;
+  }
+
+  let lead = null;
+  if (data.add_to_pipeline && env?.DB?.prepare) {
+    const existingLeads = (await env.DB.prepare('SELECT * FROM ops_hustle_leads WHERE owner_id=? ORDER BY updated_at DESC LIMIT 50').bind(ownerId).all()).results || [];
+    const found = existingLeads.find(
+      (l) => String(l.client_name || '').toLowerCase() === data.client_name.toLowerCase() && l.service_id === offer.id
+    );
+    if (found) {
+      lead = {
+        id: found.id,
+        client_name: found.client_name,
+        company: found.company || null,
+        linkedin_url: found.linkedin_url || null,
+        service_id: found.service_id,
+        value_eur: Number(((found.value_cents || 0) / 100).toFixed(2)),
+        stage: found.stage,
+        existing: true
+      };
+    } else {
+      const notesParts = [
+        data.city ? `Mesto: ${data.city}` : '',
+        data.website ? `Web: ${data.website}` : 'Bez uvedeného webu v OSM',
+        data.email ? `E-mail: ${data.email}` : '',
+        data.phone ? `Tel: ${data.phone}` : '',
+        data.source_url ? `Zdroj: ${data.source_url}` : ''
+      ].filter(Boolean);
+      const created = await addHustleLead(env, ownerId, {
+        client_name: data.client_name,
+        company: data.company || (data.city ? `${data.city}` : ''),
+        linkedin_url: data.linkedin_url,
+        service_id: offer.id,
+        value_eur: offer.price_eur,
+        notes: notesParts.join(' · ').slice(0, 950)
+      });
+      lead = { ...created.lead, existing: false };
+    }
+  }
+
+  let linkedinCampaign = null;
+  if (data.publish_linkedin_campaign) {
+    linkedinCampaign = await publishLinkedInPost(env, ownerId, {
+      text: linkedinPost,
+      share_url: checkoutUrl,
+      share_title: `${offer.name} (${offer.price_eur} EUR)`,
+      visibility: 'PUBLIC',
+      publish_live: true
+    }, { fetchImpl });
+  }
+
+  const validEmail = data.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) ? data.email : null;
+  const mailtoUrl = validEmail
+    ? `mailto:${encodeURIComponent(validEmail)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`
+    : null;
+
+  return {
+    ok: true,
+    ai_generated: aiGenerated,
+    model: modelUsed,
+    customer: {
+      client_name: data.client_name,
+      company: data.company || null,
+      city: data.city || null,
+      website: data.website || null,
+      email: validEmail,
+      phone: data.phone || null,
+      linkedin_url: data.linkedin_url || null,
+      ...liLinks
+    },
+    offer,
+    checkout_url: checkoutUrl,
+    lead,
+    outreach: {
+      linkedin_dm: linkedinDm,
+      email_subject: emailSubject,
+      email_body: emailBody,
+      mailto_url: mailtoUrl,
+      linkedin_post: linkedinPost,
+      delivery_honesty: 'LinkedIn verejné API neumožňuje automatizované hromadné posielanie cold DM správ cudzím účtom. Personalizovaná DM správa a e-mail sú pripravené na 1-klik odoslanie; verejný produktový príspevok na LinkedIn je možné publikovať naživo cez OAuth API.'
+    },
+    linkedin_campaign: linkedinCampaign
+  };
+}
+
 export async function getHustleOverview(env, ownerId = 'admin') {
   await ensureHustleTables(env);
-  const linkedin = await getLinkedInStatus(env, ownerId);
+  const [linkedin, offers] = await Promise.all([
+    getLinkedInStatus(env, ownerId),
+    getHustleProductCatalog(env, ownerId)
+  ]);
 
   let leads = [];
   let posts = [];
@@ -585,10 +1393,11 @@ export async function getHustleOverview(env, ownerId = 'admin') {
       pipeline_eur: Number((activePipelineCents / 100).toFixed(2)),
       leads_count: mappedLeads.length,
       published_posts_count: publishedPostsCount,
-      draft_posts_count: posts.filter((p) => p.status === 'draft').length
+      draft_posts_count: posts.filter((p) => p.status === 'draft').length,
+      products_count: offers.length
     },
     linkedin,
-    offers: DEFAULT_HUSTLE_OFFERS,
+    offers,
     leads: mappedLeads,
     posts,
     truth_policy: 'Overený zárobok počíta výlučne obchody v stave paid s dôkazom platby. Príspevky sa na LinkedIn publikujú až po overení OAuth tokenu a tvojom kliknutí na Publikovať.'
@@ -613,7 +1422,7 @@ const HUSTLE_SYSTEM_PROMPTS = Object.freeze({
 export async function runHustleTrinityTask(env, _ownerId = 'admin', input = {}) {
   const data = hustleTaskSchema.parse(input);
   if (!env?.HUSTLE_SERVICE || !isHustleWorkerMode(data.mode)) {
-    return generateHustleOutput(env, data);
+    return generateHustleOutput(env, data, _ownerId);
   }
 
   try {
@@ -638,15 +1447,17 @@ export function isHustleWorkerMode(mode) {
   return mode === 'code' || mode === 'proposal';
 }
 
-export async function generateHustleOutput(env, data) {
-  const offer = DEFAULT_HUSTLE_OFFERS.find((o) => o.id === data.offer_id) || DEFAULT_HUSTLE_OFFERS[0];
+export async function generateHustleOutput(env, data, ownerId = 'admin') {
+  const catalog = env?.DB?.prepare ? await getHustleProductCatalog(env, ownerId) : DEFAULT_HUSTLE_OFFERS;
+  const offer = catalog.find((o) => o.id === data.offer_id) || catalog[0] || DEFAULT_HUSTLE_OFFERS[0];
+  const effectiveCheckoutUrl = data.checkout_url || offer.checkout_url || '';
   const systemPrompt = HUSTLE_SYSTEM_PROMPTS[data.mode] || HUSTLE_SYSTEM_PROMPTS.code;
 
   const userPrompt = [
     `Režim: ${data.mode}`,
     `Služba: ${offer.name} (${offer.price_eur} EUR, dodanie ~${offer.delivery_days} dní)`,
     data.target_client ? `Cieľový klient / firma: ${data.target_client}` : '',
-    data.checkout_url ? `Platobný / kontaktný link: ${data.checkout_url}` : '',
+    effectiveCheckoutUrl ? `Platobný / kontaktný link: ${effectiveCheckoutUrl}` : '',
     `Zadanie: ${data.prompt}`
   ].filter(Boolean).join('\n');
 
@@ -677,9 +1488,9 @@ export async function generateHustleOutput(env, data) {
   if (!output) {
     // Honest deterministic structured brief when live LLM binding is unavailable
     if (data.mode === 'linkedin_post') {
-      output = `Hľadáš spoľahlivého partnera na ${offer.name}?\n\nZadanie: ${data.prompt}\n\n✅ Čo dodám:\n• ${offer.description}\n• Orientačná cena balíka: ${offer.price_eur} EUR (dodanie do ${offer.delivery_days} pracovných dní)\n• Transparentné overenie výsledkov bez prázdnych sľubov\n\n${data.checkout_url ? `📩 Priamy odkaz na objednávku / kontakt: ${data.checkout_url}\n\n` : '📩 Napíš mi priamo správu tu na LinkedIn a dohodneme krátky call.\n\n'}#webdevelopment #appsec #ai #automatizacia #freelance`;
+      output = `Hľadáš spoľahlivého partnera na ${offer.name}?\n\nZadanie: ${data.prompt}\n\n✅ Čo dodám:\n• ${offer.description}\n• Orientačná cena balíka: ${offer.price_eur} EUR (dodanie do ${offer.delivery_days} pracovných dní)\n• Transparentné overenie výsledkov bez prázdnych sľubov\n\n${effectiveCheckoutUrl ? `📩 Priamy odkaz na objednávku / kontakt: ${effectiveCheckoutUrl}\n\n` : '📩 Napíš mi priamo správu tu na LinkedIn a dohodneme krátky call.\n\n'}#webdevelopment #appsec #ai #automatizacia #freelance`;
     } else if (data.mode === 'linkedin_dm') {
-      output = `Ahoj${data.target_client ? ` ${data.target_client}` : ''}, všimol som si váš projekt (${data.prompt}). Venujem sa službe ${offer.name} (${offer.price_eur} EUR). Ak by vám pomohol rýchly nezáväzný technický pohľad alebo konkrétny návrh riešenia, rád pošlem krátky prehľad.${data.checkout_url ? ` Info: ${data.checkout_url}` : ''}`;
+      output = `Ahoj${data.target_client ? ` ${data.target_client}` : ''}, všimol som si váš projekt (${data.prompt}). Venujem sa službe ${offer.name} (${offer.price_eur} EUR). Ak by vám pomohol rýchly nezáväzný technický pohľad alebo konkrétny návrh riešenia, rád pošlem krátky prehľad.${effectiveCheckoutUrl ? ` Info: ${effectiveCheckoutUrl}` : ''}`;
     } else if (data.mode === 'appsec_audit') {
       output = `## Etický AppSec Audit & Hardening Checklist\n\n**Rozsah (iba autorizované ciele):** ${data.prompt}\n**Služba:** ${offer.name} (${offer.price_eur} EUR)\n\n1. **Autentifikácia a oprávnenia (OWASP A01/A07):** Overenie serverových tokenov, ochrana admin/owner rout, zákaz dôvery klientskym hlavičkám.\n2. **Injekcie & XSS (OWASP A03):** Parametrizované SQL dotazy, escapovanie HTML/JS v šablónach, prísna CSP hlavička.\n3. **Tajomstvá & SSRF (OWASP A02/A10):** Kontrola git histórie na API kľúče, šifrované uloženie tokenov, blokovanie privátnych IP/metadata endpointov.\n4. **Výstup pre klienta:** Zoznam nálezov podľa závažnosti (P0–P2) + overené patche a regresné testy.`;
     } else if (data.mode === 'code') {
@@ -692,7 +1503,7 @@ export async function generateHustleOutput(env, data) {
         '3. Verify functionality, mobile layouts, and accessibility before delivery.'
       ].join('\n\n');
     } else {
-      output = `## Technický návrh & Dodávka (${offer.name})\n\n**Zadanie:** ${data.prompt}\n**Balík:** ${offer.name} · **${offer.price_eur} EUR** (~${offer.delivery_days} dní)\n${data.target_client ? `**Klient:** ${data.target_client}\n` : ''}\n### Plán realizácie\n1. Technická špecifikácia a architektúra\n2. Implementácia čistého kódu + bezpečnostné kontroly\n3. Automatizované testy a nasadenie do produkcie\n${data.checkout_url ? `\n**Platobný odkaz:** ${data.checkout_url}` : ''}`;
+      output = `## Technický návrh & Dodávka (${offer.name})\n\n**Zadanie:** ${data.prompt}\n**Balík:** ${offer.name} · **${offer.price_eur} EUR** (~${offer.delivery_days} dní)\n${data.target_client ? `**Klient:** ${data.target_client}\n` : ''}\n### Plán realizácie\n1. Technická špecifikácia a architektúra\n2. Implementácia čistého kódu + bezpečnostné kontroly\n3. Automatizované testy a nasadenie do produkcie\n${effectiveCheckoutUrl ? `\n**Platobný odkaz:** ${effectiveCheckoutUrl}` : ''}`;
     }
     modelUsed = 'deterministic-template (Workers AI unavailable)';
   }
