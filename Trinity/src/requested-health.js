@@ -6,12 +6,12 @@ export async function checkRequestedTrinityHealth(task, fetchHealth = fetch) {
   try {
     const response = await fetchHealth(url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000) });
     const body = response.ok ? await response.json() : null;
-    const serving = body?.status === 'serving';
+    const serving = response.ok && (body?.status === 'serving' || (body?.ok === true && body?.status == null));
     return {
-      response: serving ? 'Produkčná Trinity odpovedá a hlási stav serving.' : 'Služba nepotvrdila stav serving.',
+      response: serving ? 'Production Trinity reports a healthy status.' : 'The service did not confirm a healthy status.',
       tool_result: { tool: 'trinity_health', url, http_status: response.status, serving, checked_at: new Date().toISOString() }
     };
   } catch {
-    return { response: 'Živý stav Trinity sa nepodarilo overiť.', tool_result: { tool: 'trinity_health', url, serving: null, checked_at: new Date().toISOString() } };
+    return { response: 'Unable to verify Trinity's live status.', tool_result: { tool: 'trinity_health', url, serving: null, checked_at: new Date().toISOString() } };
   }
 }
