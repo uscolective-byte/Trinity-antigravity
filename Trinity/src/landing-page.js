@@ -238,6 +238,14 @@ export function renderLandingHtml({
       </article>`).join('')}
     </section>
 
+    <section class="card" id="business-profile" lang="en" style="margin-top:24px">
+      <h2>Trinity — Founder &amp; Software Portfolio</h2>
+      <p>Founder and independent developer: <strong>Ivan Sabo</strong>.</p>
+      <p>Trinity is an AI software project under development, focused on AI assistants, website creation, software development and business workflow automation.</p>
+      <p>Portfolio: Trinity AI Studio, multi-model orchestration and Cloudflare-based web hosting software. Production availability and paid membership features are subject to verification; this page does not offer financial services or accept customer funds.</p>
+      <p><a href="https://github.com/uscolective-byte/Trinity-antigravity" style="color:#a5b4fc">Project source and development portfolio</a></p>
+    </section>
+
     <footer class="footer">
       <span>TRINITY ${safeVer} · Politiky ${escapeHtml(POLICY_VERSION)} · Anti-Spam &amp; Rate Limiting vynútené</span>
       <div class="footer-links">
