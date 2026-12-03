@@ -12,6 +12,6 @@ export async function checkRequestedTrinityHealth(task, fetchHealth = fetch) {
       tool_result: { tool: 'trinity_health', url, http_status: response.status, serving, checked_at: new Date().toISOString() }
     };
   } catch {
-    return { response: 'Unable to verify Trinity's live status.', tool_result: { tool: 'trinity_health', url, serving: null, checked_at: new Date().toISOString() } };
+    return { response: "Unable to verify Trinity's live status.", tool_result: { tool: 'trinity_health', url, serving: null, checked_at: new Date().toISOString() } };
   }
 }
