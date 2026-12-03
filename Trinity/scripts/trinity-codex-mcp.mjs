@@ -5,15 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
+import {accessHeaders} from '../../scripts/lib/cloudflare-access.mjs';
 import {TRINITY_VERSION} from '../src/version.js';
 
 // Auto-resolve credentials from local environment if not already loaded in process
 export function loadEnvIfMissing() {
-  const needsAuth = !process.env.TRINITY_MCP_TOKEN && !process.env.TRINITY_MCP_API_KEY;
-  const needsAccess = (!process.env.CLOUDFLARE_ACCESS_CLIENT_ID && !process.env.CF_ACCESS_CLIENT_ID) ||
-                      (!process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET && !process.env.CF_ACCESS_CLIENT_SECRET);
-  if (!needsAuth && !needsAccess) return;
-
   // This bridge only needs its own credentials and target URL. Never import an
   // entire .env file into process.env: that file may contain unrelated secrets.
   const allowedKeys = new Set([
@@ -34,6 +30,7 @@ export function loadEnvIfMissing() {
   for (const file of candidates) {
     if (fs.existsSync(file)) {
       try {
+        const values = {};
         const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
         for (const line of lines) {
           const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
@@ -44,15 +41,27 @@ export function loadEnvIfMissing() {
             if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
               val = val.slice(1, -1);
             }
-            if (!process.env[key] && val) {
-              process.env[key] = val;
-            }
+            if (val) values[key] = val;
           }
         }
-        if ((process.env.TRINITY_MCP_TOKEN || process.env.TRINITY_MCP_API_KEY) &&
-            (process.env.CLOUDFLARE_ACCESS_CLIENT_ID || process.env.CF_ACCESS_CLIENT_ID) &&
-            (process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET || process.env.CF_ACCESS_CLIENT_SECRET)) {
-          break;
+        if (!process.env.TRINITY_MCP_URL && values.TRINITY_MCP_URL) {
+          process.env.TRINITY_MCP_URL = values.TRINITY_MCP_URL;
+        }
+        if (!process.env.TRINITY_MCP_TOKEN && !process.env.TRINITY_MCP_API_KEY) {
+          const key = values.TRINITY_MCP_TOKEN ? 'TRINITY_MCP_TOKEN' : 'TRINITY_MCP_API_KEY';
+          if (values[key]) process.env[key] = values[key];
+        }
+        const accessKeys = [
+          ['CLOUDFLARE_ACCESS_CLIENT_ID', 'CLOUDFLARE_ACCESS_CLIENT_SECRET'],
+          ['CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET']
+        ];
+        if (accessKeys.flat().every(key => !process.env[key])) {
+          for (const [id, secret] of accessKeys) {
+            if (values[id] && values[secret]) {
+              process.env[id] = values[id];
+              process.env[secret] = values[secret];
+            }
+          }
         }
       } catch {}
     }
@@ -458,10 +467,11 @@ function startStdioBridge() {
   const token = process.env.TRINITY_MCP_TOKEN || process.env.TRINITY_MCP_API_KEY;
   if (!token) throw new Error('TRINITY_MCP_TOKEN or TRINITY_MCP_API_KEY is missing. Configure SHARED_ENV_PATH or process.env.');
 
-  const accessClientId = process.env.CLOUDFLARE_ACCESS_CLIENT_ID || process.env.CF_ACCESS_CLIENT_ID;
-  const accessClientSecret = process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET || process.env.CF_ACCESS_CLIENT_SECRET;
-  if (Boolean(accessClientId) !== Boolean(accessClientSecret)) {
-    throw new Error('Both Cloudflare Access service-token values are required when Access authentication is configured.');
+  let cloudflareHeaders;
+  try {
+    cloudflareHeaders = accessHeaders(process.env);
+  } catch (error) {
+    throw new Error(`Invalid Cloudflare Access service-token configuration (${error.code}). Use a complete matching Client ID and Client Secret pair.`);
   }
 
   const base = (process.env.TRINITY_MCP_URL || 'https://auru.space').replace(/\/$/, '');
@@ -471,12 +481,9 @@ function startStdioBridge() {
     const headers = {
       Authorization: 'Bearer ' + token,
       Accept: 'application/json, text/event-stream',
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      ...cloudflareHeaders
     };
-    if (accessClientId && accessClientSecret) {
-      headers['CF-Access-Client-Id'] = accessClientId;
-      headers['CF-Access-Client-Secret'] = accessClientSecret;
-    }
     const response = await fetch(base + '/mcp', {
       method: 'POST',
       redirect: 'manual',
@@ -484,15 +491,18 @@ function startStdioBridge() {
       body: JSON.stringify({ jsonrpc: '2.0', id: ++requestId, method: 'tools/call', params: { name, arguments: args } }),
       signal: AbortSignal.timeout(70_000)
     });
-    if (response.status === 302) {
-      const loc = response.headers.get('location') || '';
-      throw new Error(`Trinity MCP blocked by Cloudflare Zero Trust Access login redirect (HTTP 302 -> ${loc}). Ensure CF-Access-Client-Id and CF-Access-Client-Secret are configured.`);
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      throw new Error(`Trinity MCP returned an HTTP ${response.status} redirect. Check TRINITY_MCP_URL and the Cloudflare Access service token.`);
     }
-    if (response.status === 403) {
-      throw new Error('Trinity MCP blocked by Cloudflare Access or Trinity authorization (HTTP 403 Forbidden). Check Access credentials and Bearer token.');
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`Trinity MCP authorization failed (HTTP ${response.status}). Check the Cloudflare Access service token and Trinity MCP key.`);
+      }
+      throw new Error(`Trinity MCP HTTP ${response.status}`);
     }
     const text = await response.text();
-    if (!response.ok) throw new Error(`Trinity MCP HTTP ${response.status}`);
     return parseRemoteResponse(text);
   }
 
