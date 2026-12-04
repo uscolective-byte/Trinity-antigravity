@@ -75,12 +75,12 @@ export function renderMobileChatUI(env = {}, host = 'auru.space') {
   <header>
     <div class="title-group">
       <h1>${systemName}</h1>
-      <p id="system-status">CONNECTING...</p>
+      <p id="system-status" role="status">Overujem dostupnosť…</p>
     </div>
     <span class="badge" id="auth-badge">BASTERIX SOVEREIGN</span>
   </header>
 
-  <div id="chat-stream">
+  <div id="chat-stream" role="log" aria-label="Rozhovor">
     <div class="msg bot">
       <div>Systém TRINITY OMNI-CORE inicializovaný. Mobilný kanál aktívny. Zadaj príkaz pre most (port 7788) alebo cloudové moduly.</div>
       <span class="msg-meta">Truth Policy: Enforced | v${version}</span>
@@ -89,12 +89,12 @@ export function renderMobileChatUI(env = {}, host = 'auru.space') {
 
   <footer>
     <div class="auth-bar">
-      <input type="text" id="caller-id" placeholder="Identita (napr. 0949009722 alebo saboivan2008@gmail.com)" value="0949009722">
-      <input type="password" id="caller-token" placeholder="Trinity Token / Kľúč (voliteľné)">
+      <input type="text" id="caller-id" aria-label="Identita" placeholder="Identita (napr. 0949009722 alebo saboivan2008@gmail.com)" value="0949009722">
+      <input type="password" id="caller-token" aria-label="Prístupový token" placeholder="Trinity Token / Kľúč (voliteľné)">
     </div>
     <div class="input-row">
-      <input type="text" id="chat-input" placeholder="Zadaj príkaz (napr. otvor whatsapp)..." autocomplete="off">
-      <button id="send-btn">SEND</button>
+      <input type="text" id="chat-input" aria-label="Správa pre Trinity" placeholder="Zadaj príkaz (napr. otvor whatsapp)..." autocomplete="off">
+      <button id="send-btn">Odoslať</button>
     </div>
   </footer>
 
@@ -125,7 +125,7 @@ export function renderMobileChatUI(env = {}, host = 'auru.space') {
         statusText.style.color = 'var(--accent)';
       })
       .catch(() => {
-        statusText.textContent = 'OFFLINE / TUNNEL UNREACHABLE';
+        statusText.textContent = 'Trinity je nedostupná';
         statusText.style.color = 'var(--danger)';
       });
 
