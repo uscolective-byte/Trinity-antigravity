@@ -333,27 +333,27 @@ main:has(#app-views:not([hidden]) #chat-view:not([hidden])) {
 
 /* Shared workspace layout and color roles. Loaded after the module styles. */
 html {
-  --workspace-bg: #101914;
-  --workspace-rail: #16231b;
-  --workspace-surface: #1d2b22;
-  --workspace-text: #eef7ef;
-  --workspace-muted: #b2c5b7;
-  --workspace-line: #374a3e;
-  --workspace-accent: #b8edc8;
-  --workspace-accent-text: #102218;
-  --workspace-selected: #294438;
+  --workspace-bg: #101224;
+  --workspace-rail: #16192e;
+  --workspace-surface: #20243c;
+  --workspace-text: #f1f1fb;
+  --workspace-muted: #b7bbd5;
+  --workspace-line: #3e4465;
+  --workspace-accent: #cbc3ff;
+  --workspace-accent-text: #1c1640;
+  --workspace-selected: #32365a;
 }
 
 html[data-theme="light"] {
-  --workspace-bg: #f4f8f4;
-  --workspace-rail: #eaf2eb;
+  --workspace-bg: #f4f4fb;
+  --workspace-rail: #eaeafb;
   --workspace-surface: #ffffff;
-  --workspace-text: #14271c;
-  --workspace-muted: #496052;
-  --workspace-line: #cbd9ce;
-  --workspace-accent: #105a3c;
+  --workspace-text: #201e3a;
+  --workspace-muted: #555777;
+  --workspace-line: #d0d1e5;
+  --workspace-accent: #4936a8;
   --workspace-accent-text: #ffffff;
-  --workspace-selected: #dceddf;
+  --workspace-selected: #e4defb;
 }
 
 body.studio-ui,
@@ -1546,4 +1546,139 @@ body.studio-ui header.atelier-topbar {
   .studio-ui #chat-view #welcome .suggestions button {
     min-height: 60px;
   }
+}
+
+/* Workspace layout */
+body.studio-ui > .sidebar {
+  box-shadow: inset -1px 0 var(--workspace-line);
+}
+
+.studio-ui .main-nav button[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px var(--workspace-line) !important;
+  color: var(--workspace-accent) !important;
+}
+
+.studio-ui .sidebar-quick-actions { margin-block: 8px; }
+.studio-ui .main-nav .nav-more-summary { font-weight: 600; }
+
+body.studio-ui header.atelier-topbar {
+  min-height: 64px;
+  padding-inline: clamp(14px, 3vw, 36px) !important;
+}
+
+html body.studio-ui main header.atelier-topbar .page-heading #page-title {
+  font-size: clamp(17px, 2vw, 22px) !important;
+  font-weight: 720 !important;
+  letter-spacing: -.025em;
+}
+
+.studio-ui #app-views .panel {
+  border-radius: 20px;
+}
+
+.studio-ui #app-views :is(.panel-head, .terminal-head, .settings-heading) h2 {
+  letter-spacing: -.025em;
+}
+
+.studio-ui #chat-view #welcome {
+  max-width: 720px !important;
+  margin-block-start: clamp(18px, 7vh, 68px) !important;
+}
+
+.studio-ui #chat-view #welcome .suggestions button {
+  position: relative;
+  min-height: 92px;
+  padding: 14px 18px !important;
+  border-radius: 18px !important;
+}
+
+.studio-ui #chat-view #welcome .suggestions button:hover {
+  border-color: var(--workspace-accent) !important;
+}
+
+.studio-ui #chat-view #chat-form {
+  border-radius: 22px !important;
+  box-shadow: 0 10px 24px rgb(34 25 86 / 9%) !important;
+}
+
+.studio-ui #hustle-view :is(.hustle-subnav, #hustle-subnav) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-ui #hustle-view #hustle-subnav button {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+/* Sign-in screen */
+body.studio-ui #login:not([hidden]) {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  width: min(100% - 32px, 880px);
+  margin: clamp(24px, 7vh, 80px) auto;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--workspace-line);
+  border-radius: 28px;
+  background: var(--workspace-surface);
+}
+
+.studio-ui #login .auth-showcase {
+  display: grid;
+  align-content: end;
+  min-height: 320px;
+  padding: clamp(24px, 4vw, 52px);
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(145deg, var(--workspace-rail), var(--workspace-selected)) !important;
+}
+
+.studio-ui #login .auth-showcase h1 {
+  margin-block: 16px 0;
+  font: 750 clamp(42px, 7vw, 80px)/.95 Inter,system-ui,sans-serif !important;
+  letter-spacing: -.085em;
+}
+
+.studio-ui #login .auth-card-wrapper {
+  padding: clamp(18px, 4vw, 40px);
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.studio-ui #login :is(.auth-tabs, .auth-alt-methods) {
+  gap: 8px;
+}
+
+.studio-ui #login :is(.auth-form button, .auth-alt-methods button, .auth-form input) {
+  min-height: 44px;
+}
+
+@media (max-width: 680px) {
+  body.studio-ui #login:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    width: calc(100% - 24px);
+    margin-block: 14px 24px;
+    border-radius: 20px;
+  }
+
+  .studio-ui #login .auth-showcase {
+    display: block;
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .studio-ui #login .auth-showcase-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .studio-ui #login .auth-showcase h1 {
+    margin: 0;
+    font-size: 32px !important;
+  }
+
+  .studio-ui #chat-view #welcome .suggestions button { min-height: 70px; }
+  .studio-ui .main-nav .nav-more-summary > span { overflow-wrap: anywhere; }
 }
