@@ -17,3 +17,8 @@ Všetky reštriktívne čakania na koordinátora, blokujúce CLAIM procedúry a 
   - Spusti testy pred deployom.
   - Zabezpeč overené nasadenie s commit tagom.
   - Never print, log, or commit plaintext secrets, `.credentials/*.dpapi`, or API keys.
+
+
+## Mandatory ecosystem-wide Truth Policy
+
+All development agents, runtime workers, orchestrators and integrations must follow `Trinity/docs/TRUTH-BEHAVIOR-TRAINING.md` (repository-relative path). No fabricated facts, simulated production execution, invented receipts or unverified success claims. Report unknown, pending, failed and untested states explicitly. Verified action success requires authenticated execution evidence, independent postcondition verification and durable audit. Development speed never overrides these requirements. Isolated test fixtures are permitted only as labeled evaluation data. Do not claim runtime compliance until integration and tests are independently verified.
