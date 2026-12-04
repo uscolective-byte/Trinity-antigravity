@@ -21,6 +21,10 @@
       "headers": {
         "Authorization": "Bearer ${input:trinity-mcp-token}"
       }
+    },
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp"
     }
   }
 }
