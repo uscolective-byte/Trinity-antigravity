@@ -869,7 +869,8 @@ export async function updateHustleLeadStage(env, ownerId = 'admin', leadId, inpu
     ok: true,
     id: leadId,
     stage: data.stage,
-    payment_ref: data.payment_ref || existing.payment_ref || null
+    payment_ref: data.payment_ref || existing.payment_ref || null,
+    payment_verification_status: data.stage === 'paid' ? 'manual_reference_unverified' : 'not_reported'
   };
 }
 
@@ -1371,12 +1372,16 @@ export async function getHustleOverview(env, ownerId = 'admin') {
     value_eur: Number(((l.value_cents || 0) / 100).toFixed(2)),
     stage: l.stage,
     payment_ref: l.payment_ref || null,
+    payment_verification_status: l.stage === 'paid' && l.payment_ref ? 'manual_reference_unverified' : 'not_reported',
+    next_action: ({ lead: 'qualify', contacted: 'review_response', proposal: 'await_acceptance', won: 'request_payment', paid: 'reconcile_payment', lost: 'close' })[l.stage] || 'review',
     notes: l.notes || null,
     created_at: l.created_at,
     updated_at: l.updated_at
   }));
 
-  const verifiedEarnedCents = leads
+  // A manually supplied payment reference is not provider verification.
+  // The deal value is an estimate, not the amount settled by the payment provider.
+  const reportedPaidCents = leads
     .filter((l) => l.stage === 'paid' && l.payment_ref)
     .reduce((sum, l) => sum + (l.value_cents || 0), 0);
 
@@ -1389,7 +1394,9 @@ export async function getHustleOverview(env, ownerId = 'admin') {
   return {
     ok: true,
     metrics: {
-      verified_earned_eur: Number((verifiedEarnedCents / 100).toFixed(2)),
+      verified_earned_eur: null,
+      reported_paid_eur: Number((reportedPaidCents / 100).toFixed(2)),
+      payment_verification_status: 'not_connected',
       pipeline_eur: Number((activePipelineCents / 100).toFixed(2)),
       leads_count: mappedLeads.length,
       published_posts_count: publishedPostsCount,
@@ -1400,7 +1407,7 @@ export async function getHustleOverview(env, ownerId = 'admin') {
     offers,
     leads: mappedLeads,
     posts,
-    truth_policy: 'Overený zárobok počíta výlučne obchody v stave paid s dôkazom platby. Príspevky sa na LinkedIn publikujú až po overení OAuth tokenu a tvojom kliknutí na Publikovať.'
+    truth_policy: 'Evidované úhrady sú hodnoty zákaziek s ručne zadanou referenciou. Skutočne pripísané platby zatiaľ nie sú overené poskytovateľom. Príspevky sa na LinkedIn publikujú až po overení OAuth tokenu a tvojom kliknutí na Publikovať.'
   };
 }
 

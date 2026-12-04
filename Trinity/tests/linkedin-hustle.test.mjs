@@ -304,11 +304,16 @@ test('LinkedIn Hustle: Lead pipeline requires payment_ref for paid status and se
     (err) => err.status === 400
   );
 
-  // Paid with valid payment_ref moves 390 EUR to verified_earned_eur
+  // A manual reference records the deal value without verifying settlement.
   await updateHustleLeadStage(env, 'basterix', l1.lead.id, { stage: 'paid', payment_ref: 'SEPA-2026-001' });
 
   const overview = await getHustleOverview(env, 'basterix');
-  assert.equal(overview.metrics.verified_earned_eur, 390);
+  assert.equal(overview.metrics.verified_earned_eur, null);
+  assert.equal(overview.metrics.reported_paid_eur, 390);
+  assert.equal(overview.metrics.payment_verification_status, 'not_connected');
+  const reportedLead = overview.leads.find((lead) => lead.id === l1.lead.id);
+  assert.equal(reportedLead.payment_verification_status, 'manual_reference_unverified');
+  assert.equal(reportedLead.next_action, 'reconcile_payment');
   assert.equal(overview.metrics.pipeline_eur, 490);
   assert.equal(overview.offers.length, 4);
 

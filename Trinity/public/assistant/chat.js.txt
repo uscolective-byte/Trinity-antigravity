@@ -3437,12 +3437,12 @@ function renderHustleView(data) {
   if (!data) return;
   const m = data.metrics || {};
   const li = data.linkedin || {};
-  const earnedStr = fmtMoney(m.verified_earned_eur || 0, 'EUR');
+  const earnedStr = Number.isFinite(m.reported_paid_eur) ? fmtMoney(m.reported_paid_eur, 'EUR') : '—';
   const pipeStr = fmtMoney(m.pipeline_eur || 0, 'EUR');
 
   if ($('hustle-stat-earned')) $('hustle-stat-earned').textContent = earnedStr;
   if ($('hustle-stat-sub')) {
-    $('hustle-stat-sub').textContent = 'Prehľad vychádza z posledných 50 aktualizovaných zákaziek.';
+    $('hustle-stat-sub').textContent = 'Ručne evidované hodnoty posledných 50 zákaziek; pripísanie platieb bankou nie je overené.';
   }
   if ($('hustle-m-earned')) $('hustle-m-earned').textContent = earnedStr;
   if ($('hustle-m-pipeline')) $('hustle-m-pipeline').textContent = pipeStr;
@@ -3605,7 +3605,7 @@ function renderHustleView(data) {
             const ref = window.prompt(`Zadaj dôkaz / číslo platby pre klienta ${ld.client_name} (${ld.value_eur} €):`);
             if (!ref || ref.trim().length < 3) return;
             await api(`/hustle/leads/${ld.id}/stage`, { stage: 'paid', payment_ref: ref.trim() });
-            notice(`Obchod ${ld.client_name} (${ld.value_eur} €) zaevidovaný ako ZAPLATENÝ.`);
+            notice(`Obchod ${ld.client_name} (${ld.value_eur} €) zaevidovaný s ručnou referenciou; platba zatiaľ nie je overená bankou.`);
             await loadHustleView();
           });
           const pitchLeadBtn = node('button', '🎯 Ponúknuť produkt', 'button-link');
