@@ -4,6 +4,19 @@ import { HttpError, readJSON } from './security.js';
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === '/health' && request.method === 'GET') {
+      let scoutReachable = false;
+      try {
+        if (env?.HUSTLE_SCOUT?.fetch) {
+          const response = await env.HUSTLE_SCOUT.fetch('https://scout.internal/health', { method: 'GET', signal: AbortSignal.timeout(3000) });
+          if (response.ok) {
+            const body = await response.json();
+            scoutReachable = body?.ok === true && body?.service === 'trinity-hustle-scout';
+          }
+        }
+      } catch { /* Missing or failing binding remains unverified. */ }
+      return Response.json({ ok: true, service: 'trinity-hustle', scout_reachable: scoutReachable, ai_configured: typeof env?.AI?.run === 'function', ai_inference_verified: false });
+    }
     if (path === '/discover' && request.method === 'POST') {
       if (!env.HUSTLE_SCOUT) return Response.json({ ok: false }, { status: 503 });
       return env.HUSTLE_SCOUT.fetch(request);

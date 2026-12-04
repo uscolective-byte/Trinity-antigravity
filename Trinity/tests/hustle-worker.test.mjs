@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../src/hustle-worker.js';
-import { runHustleTrinityTask } from '../src/linkedin-hustle.js';
+import { runHustleTrinityTask, getHustleRuntimeStatus } from '../src/linkedin-hustle.js';
+import scout from '../src/hustle-scout-worker.js';
 
 const request = (input, path = '/run') => new Request(`https://hustle.internal${path}`, {
   method: 'POST',
@@ -50,4 +51,34 @@ test('a failing Hustle binding is reported to Trinity as unavailable', async () 
       'admin', { mode: 'proposal', prompt: 'Priprav ponuku na web' }),
     { status: 503 }
   );
+});
+
+test('AI drafts cannot report completed external actions without evidence', async () => {
+  for (const claim of ['I have deployed the website.', 'I have executed the tests.', 'Payment was received.', 'Nasadil som web.']) {
+    const result = await runHustleTrinityTask({ AI: { run: async () => ({ response: claim }) } }, 'admin', { mode: 'code', prompt: 'Build a website for a client' });
+    assert.equal(result.ai_generated, false);
+    assert.equal(result.generation_status, 'unsupported_claim_blocked');
+    assert.equal(result.execution_status, 'not_executed');
+    assert.equal(result.output_kind, 'draft');
+    assert.ok(!result.output.includes(claim));
+  }
+});
+
+test('older private worker cannot bypass draft evidence checks', async () => {
+  const result = await runHustleTrinityTask({ HUSTLE_SERVICE: { fetch: async () => Response.json({ ok: true, mode: 'code', ai_generated: true, output: 'I have deployed the website.' }) } }, 'admin', { mode: 'code', prompt: 'Build a website for a client' });
+  assert.equal(result.generation_status, 'unsupported_claim_blocked');
+  assert.equal(result.execution_status, 'not_executed');
+});
+
+test('private worker health distinguishes configured AI from verified inference and checks scout reachability', async () => {
+  const status = await getHustleRuntimeStatus({ HUSTLE_SERVICE: { fetch: (url, init) => worker.fetch(new Request(url, init), { HUSTLE_SCOUT: { fetch: (url, init) => scout.fetch(new Request(url, init)) }, AI: { run: async () => { throw Error('Health must not call AI'); } } }) } });
+  assert.equal(status.status, 'reachable');
+  assert.equal(status.scout_reachable, true);
+  assert.equal(status.ai_configured, true);
+  assert.equal(status.ai_inference_verified, false);
+  assert.equal((await getHustleRuntimeStatus({})).status, 'not_configured');
+  assert.equal((await getHustleRuntimeStatus({ HUSTLE_SERVICE: { fetch: async () => Response.json({ ok: true }) } })).status, 'invalid_response');
+  const degraded = await getHustleRuntimeStatus({ HUSTLE_SERVICE: { fetch: (url, init) => worker.fetch(new Request(url, init), {}) } });
+  assert.equal(degraded.status, 'degraded');
+  assert.equal(degraded.scout_reachable, false);
 });

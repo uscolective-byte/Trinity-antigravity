@@ -3751,8 +3751,8 @@ $('hustle-ai-form')?.addEventListener('submit', safe(async e => {
     });
     if ($('hustle-ai-output')) $('hustle-ai-output').textContent = res.output || '';
     if ($('hustle-ai-out-title')) $('hustle-ai-out-title').textContent = `${res.offer?.name || 'Hustle Trinity'} (${res.mode})`;
-    if ($('hustle-ai-out-badge')) $('hustle-ai-out-badge').textContent = res.ai_generated ? 'AI HOTOVO' : 'ŠABLÓNA';
-    notice(`Hustle Trinity dokončila úlohu (${res.mode}).`);
+    if ($('hustle-ai-out-badge')) $('hustle-ai-out-badge').textContent = res.generation_status === 'unsupported_claim_blocked' ? 'NEOVERENÉ TVRDENIE ZABLOKOVANÉ' : (res.ai_generated ? 'AI NÁVRH' : 'NÁVRH / ŠABLÓNA');
+    notice(`Hustle Trinity pripravila návrh (${res.mode}); externá realizácia nebola vykonaná.`);
   } finally {
     if (btn) btn.disabled = false;
   }

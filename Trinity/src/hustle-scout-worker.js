@@ -53,6 +53,9 @@ function businessFromMap(element, includeDetails = false) {
 
 export default {
   async fetch(request) {
+    if (new URL(request.url).pathname === '/health' && request.method === 'GET') {
+      return Response.json({ ok: true, service: 'trinity-hustle-scout', directory_verified: false });
+    }
     if (new URL(request.url).pathname !== '/discover' || request.method !== 'POST') {
       return Response.json({ ok: false }, { status: 404 });
     }
