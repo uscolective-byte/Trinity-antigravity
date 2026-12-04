@@ -285,8 +285,8 @@ function normalizePosition(pos) {
 }
 
 function normalizeAccountInfo(raw, fallbackCurrency = 'EUR') {
-  const balance = Number(raw?.balance);
-  const equity = Number(raw?.equity);
+  const balance = typeof raw?.balance === 'number' ? raw.balance : NaN;
+  const equity = typeof raw?.equity === 'number' ? raw.equity : NaN;
   if (!Number.isFinite(balance) || !Number.isFinite(equity)) {
     throw new Error('MT5 API nevrátilo platné číselné polia balance a equity.');
   }
@@ -347,9 +347,9 @@ export async function fetchMt5AccountSnapshot(env, ownerId = 'admin', { fetchImp
 
   try {
     const [accRes, posRes, ordRes] = await Promise.all([
-      fetchImpl(accountUrl, { headers, signal: AbortSignal.timeout(15000) }),
-      fetchImpl(positionsUrl, { headers, signal: AbortSignal.timeout(15000) }).catch(() => null),
-      fetchImpl(ordersUrl, { headers, signal: AbortSignal.timeout(15000) }).catch(() => null)
+      fetchImpl(accountUrl, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) }),
+      fetchImpl(positionsUrl, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) }).catch(() => null),
+      fetchImpl(ordersUrl, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) }).catch(() => null)
     ]);
 
     if (!accRes.ok) {
@@ -367,10 +367,13 @@ export async function fetchMt5AccountSnapshot(env, ownerId = 'admin', { fetchImp
 
     const rawAccount = await accRes.json();
     const account = normalizeAccountInfo(rawAccount, cfg.currency);
-    const rawPositions = posRes && posRes.ok ? await posRes.json().catch(() => []) : [];
-    const rawOrders = ordRes && ordRes.ok ? await ordRes.json().catch(() => []) : [];
-    const positions = Array.isArray(rawPositions) ? rawPositions.slice(0, 100).map(normalizePosition) : [];
-    const orders = Array.isArray(rawOrders) ? rawOrders.slice(0, 100) : [];
+    const rawPositions = posRes?.ok ? await posRes.json().catch(() => null) : null;
+    const rawOrders = ordRes?.ok ? await ordRes.json().catch(() => null) : null;
+    if (!Array.isArray(rawPositions) || !Array.isArray(rawOrders)) {
+      return { ok: false, verified: false, connected: true, status: 'partial_response', account_verified: true, error: 'MT5 positions or orders could not be verified.', config: cfg };
+    }
+    const positions = rawPositions.slice(0, 100).map(normalizePosition);
+    const orders = rawOrders.slice(0, 100);
     const syncedAt = new Date().toISOString();
 
     const snapshot = {
@@ -378,8 +381,10 @@ export async function fetchMt5AccountSnapshot(env, ownerId = 'admin', { fetchImp
       source: cfg.mode === 'metaapi' ? `MetaApi Cloud (${cfg.region})` : 'MT5 Custom HTTPS Bridge',
       synced_at: syncedAt,
       account,
-      positions_count: positions.length,
-      open_orders_count: orders.length,
+      positions_count: rawPositions.length,
+      open_orders_count: rawOrders.length,
+      positions_truncated: rawPositions.length > positions.length,
+      orders_truncated: rawOrders.length > orders.length,
       positions,
       orders
     };
@@ -431,11 +436,12 @@ export async function getMt5History(env, ownerId = 'admin', { days = 30, fetchIm
     ? `${metaApiBaseUrl(cfg.region)}/users/current/accounts/${encodeURIComponent(cfg.account_id)}/history-deals/time/${encodeURIComponent(startIso)}/${encodeURIComponent(endIso)}`
     : `${cfg.bridge_url}/history?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
 
-  const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(15000) });
+  const res = await fetchImpl(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
   if (!res.ok) {
     throw new HttpError(502, `MT5 história vrátila HTTP ${res.status}.`);
   }
-  const deals = await res.json().catch(() => []);
+  const deals = await res.json().catch(() => null);
+  if (!Array.isArray(deals)) throw new HttpError(502, 'MT5 history response could not be verified.');
   return {
     ok: true,
     verified: true,
@@ -490,6 +496,7 @@ export async function prepareMt5TradeOrder(env, ownerId = 'admin', input = {}, {
     method: 'POST',
     headers,
     body: JSON.stringify(proposal),
+    redirect: 'error',
     signal: AbortSignal.timeout(15000)
   });
 
@@ -505,7 +512,14 @@ export async function prepareMt5TradeOrder(env, ownerId = 'admin', input = {}, {
     };
   }
 
-  const receiptId = String(body.orderId || body.order_id || body.positionId || body.dealId || crypto.randomUUID());
+  const brokerId = body?.orderId || body?.order_id || body?.positionId || body?.dealId;
+  if (!brokerId || body?.ok === false || body?.success === false || body?.executed === false || body?.error) {
+    return { ok: false, executed: false, status: 'execution_unverified', message: 'No confirmed broker execution receipt. Reconcile with MT5 before retrying.' };
+  }
+  // An order identifier can identify an accepted or pending order, not a filled trade.
+  const confirmed = body?.executed === true && cfg.mode === 'bridge' || ['TRADE_RETCODE_DONE'].includes(body?.stringCode) || body?.numericCode === 10009;
+  if (!confirmed) return { ok: false, executed: false, status: 'execution_unverified', broker_order_id: String(brokerId), message: 'Order response is not proof of execution. Reconcile before retrying.' };
+  const receiptId = String(brokerId);
   if (env?.DB?.prepare) {
     await env.DB.prepare("INSERT INTO ops_events(action,details) VALUES('wallet_mt5_trade_executed',?)")
       .bind(JSON.stringify({ owner_id: ownerId, account_type: cfg.account_type, symbol: order.symbol, action: order.action, volume: order.volume, receipt_id: receiptId, executed_at: new Date().toISOString() })).run().catch(() => {});

@@ -248,7 +248,7 @@ test('MT5 Connector: prepareMt5TradeOrder enforces two-step owner safety (allow_
   let fetchCalls = 0;
   const trackingFetch = async () => {
     fetchCalls += 1;
-    return Response.json({ orderId: 'ORD-999' });
+    return Response.json({ orderId: 'ORD-999', executed: true });
   };
 
   // Step 1: allow_trade_execution is false -> proposal only, zero outbound calls
@@ -328,4 +328,27 @@ test('MT5 Integration: banking-connectors, wallet-terminals overview, tools.js (
   assert.match(chatJs, /\/wallet\/mt5\/sync/);
   assert.match(chatJs, /\/wallet\/terminal\/confirm/);
   assert.match(chatJs, /\/wallet\/terminal\/verify/);
+});
+
+test('MT5 partial and malformed responses cannot become verified balances or histories', async () => {
+  const { env } = createMt5MockEnv({ MT5_API_TOKEN: 'test-token-12345678' });
+  await saveMt5Config(env, 'admin', { mode: 'metaapi', account_id: 'test-account' });
+  const result = await fetchMt5AccountSnapshot(env, 'admin', { fetchImpl: async (url) =>
+    url.endsWith('/account-information') ? Response.json({ balance: 100, equity: 100 }) : new Response(null, { status: 503 }) });
+  assert.equal(result.verified, false);
+  assert.equal(result.status, 'partial_response');
+  const malformed = await fetchMt5AccountSnapshot(env, 'admin', { fetchImpl: async (url) =>
+    url.endsWith('/account-information') ? Response.json({ balance: null, equity: null }) : Response.json([]) });
+  assert.equal(malformed.verified, false);
+  await assert.rejects(getMt5History(env, 'admin', { fetchImpl: async () => Response.json({ error: 'unavailable' }) }), { status: 502 });
+});
+test('MT5 HTTP 200 without broker execution evidence never creates a receipt', async () => {
+  const { env } = createMt5MockEnv({ MT5_API_TOKEN: 'test-token-12345678' });
+  await saveMt5Config(env, 'admin', { mode: 'bridge', bridge_url: 'https://mt5.auru.space', allow_trade_execution: true });
+  for (const body of [{}, { orderId: 'pending-123' }, { orderId: 'rejected-123', executed: false }]) {
+    const result = await prepareMt5TradeOrder(env, 'admin', { symbol: 'EURUSD', action: 'ORDER_TYPE_BUY', volume: 0.1, confirm_live_execution: true }, { fetchImpl: async () => Response.json(body) });
+    assert.equal(result.executed, false);
+    assert.equal(result.status, 'execution_unverified');
+    assert.equal(result.receipt_id, undefined);
+  }
 });
