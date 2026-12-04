@@ -1,5 +1,6 @@
 import { generateHustleOutput, hustleTaskSchema, isHustleWorkerMode } from './linkedin-hustle.js';
 import { HttpError, readJSON } from './security.js';
+import { callPrivateHustleJson } from './hustle-service-client.js';
 
 export default {
   async fetch(request, env) {
@@ -8,9 +9,9 @@ export default {
       let scoutReachable = false;
       try {
         if (env?.HUSTLE_SCOUT?.fetch) {
-          const response = await env.HUSTLE_SCOUT.fetch('https://scout.internal/health', { method: 'GET', signal: AbortSignal.timeout(3000) });
+          const response = await callPrivateHustleJson(env.HUSTLE_SCOUT, '/health', { origin: 'https://scout.internal', timeoutMs: 3000 });
           if (response.ok) {
-            const body = await response.json();
+            const body = response.body;
             scoutReachable = body?.ok === true && body?.service === 'trinity-hustle-scout';
           }
         }
@@ -18,8 +19,16 @@ export default {
       return Response.json({ ok: true, service: 'trinity-hustle', scout_reachable: scoutReachable, ai_configured: typeof env?.AI?.run === 'function', ai_inference_verified: false });
     }
     if (path === '/discover' && request.method === 'POST') {
-      if (!env.HUSTLE_SCOUT) return Response.json({ ok: false }, { status: 503 });
-      return env.HUSTLE_SCOUT.fetch(request);
+      if (!env.HUSTLE_SCOUT?.fetch) return Response.json({ ok: false, error: 'HUSTLE_SCOUT binding missing.' }, { status: 503 });
+      try {
+        const payload = await readJSON(request, 2000);
+        const result = await callPrivateHustleJson(env.HUSTLE_SCOUT, '/discover', { origin: 'https://scout.internal', method: 'POST', payload, timeoutMs: 16000 });
+        if (!result.ok) return Response.json({ ok: false, error: 'Scout request failed.' }, { status: result.status === 400 ? 400 : 503 });
+        if (result.body?.ok !== true || !Array.isArray(result.body.businesses)) return Response.json({ ok: false, error: 'Invalid Scout response.' }, { status: 503 });
+        return Response.json(result.body);
+      } catch (error) {
+        return Response.json({ ok: false, error: 'Scout request unavailable.' }, { status: error instanceof HttpError ? error.status : 503 });
+      }
     }
     if (path !== '/run') {
       return Response.json({ ok: false, error: 'Neznáma cesta.' }, { status: 404 });

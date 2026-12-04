@@ -125,6 +125,7 @@ import {getWallet,transactWallet} from './wallet.js';
 import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminalCharge,executeWalletPayout,createCryptoWallet,cancelWalletPayout,verifyTerminalCharge,confirmTerminalEntry} from './wallet-terminals.js';
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
 import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask} from './linkedin-hustle.js';
+import {callPrivateHustleJson} from './hustle-service-client.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
 import {TRINITY2_CAPABILITIES,rolePermissions,requireCapability,updateRolePermission,analyzeImage,transcribeAudio,synthesizeSpeech,listVisualWorkflows,saveVisualWorkflow,listIncidents,resolveIncident,recordHealthIncident,exportAudit} from './trinity2.js';
@@ -2144,13 +2145,11 @@ async function route(request,env,ctx,authContext=null){
     await rateLimit(env,`hustle-discover:${user.id}`,4,300);
     const input=await readJSON(request,2000);
     try {
-      const response=await env.HUSTLE_SERVICE.fetch('https://hustle.internal/discover',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(input)
+      const response=await callPrivateHustleJson(env.HUSTLE_SERVICE,'/discover',{
+        method:'POST',payload:input,timeoutMs:18000
       });
       if(response.status===400)throw new HttpError(400,'Skontroluj kategóriu, súradnice a polomer.');
-      if(response.ok)return json(await response.json());
+      if(response.ok&&response.body?.ok===true&&Array.isArray(response.body.businesses))return json(response.body);
     } catch(error) {
       if(error instanceof HttpError)throw error;
     }

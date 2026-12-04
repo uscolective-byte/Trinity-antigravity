@@ -12,6 +12,7 @@ import { resolveProviderSecret, storeSecret } from './secret-vault.js';
 import { createTrinityDocument } from './trinity-documents.js';
 import { commerceStatus } from './revolut.js';
 import { findUnsupportedActionClaims } from './truth.js';
+import { callPrivateHustleJson } from './hustle-service-client.js';
 
 export const DEFAULT_HUSTLE_OFFERS = Object.freeze([
   {
@@ -1084,13 +1085,12 @@ function cleanOsmTag(value, maxLen = 160) {
 async function fetchBusinessesFromDirectory(env, { category, latitude, longitude, radiusMeters }, fetchImpl) {
   if (env?.HUSTLE_SERVICE?.fetch) {
     try {
-      const response = await env.HUSTLE_SERVICE.fetch('https://hustle.internal/discover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, latitude, longitude, radiusMeters, includeDetails: true })
+      const response = await callPrivateHustleJson(env.HUSTLE_SERVICE, '/discover', {
+        method: 'POST', timeoutMs: 18000,
+        payload: { category, latitude, longitude, radiusMeters, includeDetails: true }
       });
       if (response.ok) {
-        const payload = await response.json();
+        const payload = response.body;
         if (payload?.ok && Array.isArray(payload.businesses)) {
           return { businesses: payload.businesses, source: 'hustle-scout-worker' };
         }
@@ -1354,11 +1354,9 @@ export async function pitchHustleCustomer(env, ownerId = 'admin', input = {}, { 
 export async function getHustleRuntimeStatus(env) {
   if (!env?.HUSTLE_SERVICE?.fetch) return { status: 'not_configured', reachable: false };
   try {
-    const response = await env.HUSTLE_SERVICE.fetch('https://hustle.internal/health', {
-      method: 'GET', signal: AbortSignal.timeout(5000)
-    });
+    const response = await callPrivateHustleJson(env.HUSTLE_SERVICE, '/health', { timeoutMs: 5000 });
     if (!response.ok) return { status: 'unavailable', reachable: false, http_status: response.status };
-    const body = await response.json();
+    const body = response.body;
     if (body?.service !== 'trinity-hustle' || body?.ok !== true) return { status: 'invalid_response', reachable: false };
     return {
       status: body.scout_reachable === true ? 'reachable' : 'degraded',
@@ -1452,23 +1450,20 @@ const HUSTLE_SYSTEM_PROMPTS = Object.freeze({
 
 export async function runHustleTrinityTask(env, _ownerId = 'admin', input = {}) {
   const data = hustleTaskSchema.parse(input);
-  if (!env?.HUSTLE_SERVICE || !isHustleWorkerMode(data.mode)) {
-    return generateHustleOutput(env, data, _ownerId);
+  if (!isHustleWorkerMode(data.mode) || !env?.HUSTLE_SERVICE?.fetch) {
+    const draft = await generateHustleOutput(env, data, _ownerId);
+    return { ...draft, execution_backend: 'trinity-local', hustle_service_status: isHustleWorkerMode(data.mode) ? 'missing_binding' : 'not_required' };
   }
 
   try {
-    const response = await env.HUSTLE_SERVICE.fetch('https://hustle.internal/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
+    const response = await callPrivateHustleJson(env.HUSTLE_SERVICE, '/run', { method: 'POST', payload: data, timeoutMs: 45000 });
     if (response.ok) {
-      const result = await response.json();
+      const result = response.body;
       if (result?.ok === true && result.mode === data.mode && typeof result.output === 'string' && result.output.trim()) {
         if (findUnsupportedActionClaims(result.output, []).length) {
           return { ...result, output: 'The generated draft was blocked because it asserted an action without evidence.', ai_generated: false, output_kind: 'draft', execution_status: 'not_executed', generation_status: 'unsupported_claim_blocked', can_publish_to_linkedin: false };
         }
-        return { ...result, output_kind: 'draft', execution_status: 'not_executed' };
+        return { ...result, output_kind: 'draft', execution_status: 'not_executed', execution_backend: 'hustle-worker', hustle_service_status: 'responded' };
       }
     }
   } catch {
