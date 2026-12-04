@@ -1334,3 +1334,65 @@ html body.studio-ui .private-messenger .private-contact[aria-pressed="true"] {
     overflow-wrap: anywhere;
   }
 }
+
+/* Workspace 18: a single final presentation layer, preserving view and auth contracts. */
+html body.studio-ui {
+  --ws-bg:#10151d;--ws-rail:#151d27;--ws-surface:#1a2532;--ws-text:#edf3fa;
+  --ws-muted:#aab8ca;--ws-border:#354456;--ws-accent:#73dfc1;--ws-on-accent:#10251f;
+  --ws-selected:#233d3d;--ws-shadow:0 12px 30px #0002;
+  background:var(--ws-bg)!important;color:var(--ws-text)!important;
+  font-family:Inter,system-ui,sans-serif;
+}
+html[data-theme="light"] body.studio-ui {
+  --ws-bg:#f0f3f6;--ws-rail:#e7edf2;--ws-surface:#fff;--ws-text:#172b3b;
+  --ws-muted:#536779;--ws-border:#cad6df;--ws-accent:#176c59;--ws-on-accent:#fff;
+  --ws-selected:#dcece7;--ws-shadow:0 8px 26px #1c34440b;
+}
+html body.studio-ui :is(.sidebar,header.atelier-topbar) {background:var(--ws-rail)!important;border-color:var(--ws-border)!important;color:var(--ws-text)!important}
+html body.studio-ui .brand-mark {background:var(--ws-accent)!important;color:var(--ws-on-accent)!important;border-radius:10px!important}
+html body.studio-ui .main-nav button:not([hidden]),html body.studio-ui .nav-more-summary {color:var(--ws-muted)!important;min-height:40px;border-radius:9px!important}
+html body.studio-ui .main-nav button.active:not([hidden]),html body.studio-ui .main-nav button[aria-current="page"]:not([hidden]) {background:var(--ws-selected)!important;color:var(--ws-text)!important;border-color:var(--ws-accent)!important}
+html body.studio-ui :is(.panel,.hero-card,.metric,.project-card,.settings-card,.studio-top,.tg-wallet-hero,.domain-card) {background:var(--ws-surface)!important;border:1px solid var(--ws-border)!important;color:var(--ws-text)!important;border-radius:16px!important;box-shadow:var(--ws-shadow)!important}
+html body.studio-ui :is(.panel,.hero-card,.metric,.tg-wallet-hero) :is(h1,h2,h3,strong) {color:var(--ws-text)!important}
+html body.studio-ui :is(.eyebrow,.metric small,.tg-wallet-label,.tg-wallet-sub) {color:var(--ws-muted)!important}
+html body.studio-ui #chat-area {background:transparent!important;max-width:980px!important}
+html body.studio-ui #welcome {width:100%;max-width:800px!important;text-align:left!important;margin:clamp(16px,5vh,64px) auto 18px!important}
+html body.studio-ui .atelier-welcome-hero {text-align:left!important;align-items:flex-start!important;padding:clamp(16px,3vw,30px)!important;background:var(--ws-surface)!important;border:1px solid var(--ws-border)!important;border-radius:20px!important}
+.workspace-overline {font:600 11px/1.5 Inter,system-ui,sans-serif;letter-spacing:.13em;color:var(--ws-muted)}
+html body.studio-ui #welcome h1 {font:600 clamp(25px,4vw,42px)/1.15 Inter,system-ui,sans-serif!important;color:var(--ws-text)!important}
+html body.studio-ui #welcome p {color:var(--ws-muted)!important;font-size:14px!important}
+.workspace-launch-heading {display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 2px 8px;color:var(--ws-text);font-weight:600}
+.workspace-launch-heading small {color:var(--ws-muted);font-weight:400;font-size:12px}
+html body.studio-ui #welcome .suggestions {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;width:100%!important}
+html body.studio-ui #welcome .suggestions button {display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;text-align:left!important;min-height:76px!important;width:100%!important;padding:13px 15px!important;white-space:normal!important;border:1px solid var(--ws-border)!important;border-radius:12px!important;background:var(--ws-surface)!important;color:var(--ws-text)!important}
+html body.studio-ui #welcome .suggestions button strong {grid-column:1;grid-row:1;color:var(--ws-text)!important;font-size:14px!important}
+html body.studio-ui #welcome .suggestions button small {grid-column:1;grid-row:2;color:var(--ws-muted)!important;font-size:12px!important}
+html body.studio-ui #welcome .suggestions button span {grid-column:2;grid-row:1/3;align-self:center;color:var(--ws-accent)!important;font-size:23px}
+html body.studio-ui #welcome .suggestions button:hover {border-color:var(--ws-accent)!important;background:var(--ws-selected)!important}
+html body.studio-ui #chat-form {background:var(--ws-surface)!important;border:1px solid var(--ws-border)!important;border-radius:16px!important;box-shadow:var(--ws-shadow)!important}
+html body.studio-ui #chat-form #message {background:var(--ws-bg)!important;color:var(--ws-text)!important;border-color:var(--ws-border)!important}
+html body.studio-ui :is(#send,button.primary) {background:var(--ws-accent)!important;color:var(--ws-on-accent)!important;border-color:var(--ws-accent)!important}
+html body.studio-ui :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--ws-accent)!important;outline-offset:3px}
+html body.studio-ui .message.user {background:var(--ws-selected)!important;color:var(--ws-text)!important;border-color:var(--ws-border)!important}
+html body.studio-ui .message.assistant {background:var(--ws-surface)!important;color:var(--ws-text)!important;border-color:var(--ws-border)!important}
+.workspace-runtime-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0;text-align:left}
+.workspace-runtime-strip>div {padding:12px;border:1px solid var(--ws-border);border-radius:11px;background:var(--ws-bg);min-width:0}
+.workspace-runtime-strip span,.workspace-runtime-strip small {display:block;color:var(--ws-muted);font-size:12px}
+.workspace-runtime-strip strong {display:block;margin-top:6px;overflow-wrap:anywhere;font-size:14px}
+html body.studio-ui .workspace-runtime-strip strong[data-state="verified"] {color:var(--ws-accent)!important}
+.workspace-runtime-strip small {grid-column:1/-1}
+@media(max-width:680px) {
+  html body.studio-ui #welcome {margin:8px auto!important;padding:8px 4px!important}
+  html body.studio-ui .atelier-welcome-hero {padding:14px!important}
+  html body.studio-ui #welcome .suggestions button {min-height:66px!important;padding:9px!important}
+  .workspace-runtime-strip {grid-template-columns:1fr}
+  .workspace-launch-heading {margin-top:12px}
+}
+@media(max-width:360px) {
+  html body.studio-ui #welcome .suggestions {grid-template-columns:1fr}
+  .workspace-launch-heading small {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  html body.studio-ui :is(.message,.suggestions button,.panel,.hero-card) {animation:none!important;transition:none!important}
+}
+html body.studio-ui [hidden] {display:none!important}

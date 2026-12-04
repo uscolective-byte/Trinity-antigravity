@@ -3423,11 +3423,23 @@ document.querySelectorAll('#hustle-subnav [data-hustle-tab]').forEach(btn => {
   btn.addEventListener('click', () => switchHustleTab(btn.dataset.hustleTab));
 });
 
+function renderHustleRuntime(runtime) {
+  const set = (id, value, state) => { const el = $(id); if (el) { el.textContent = value; el.dataset.state = state; } };
+  const reachable = runtime?.reachable === true;
+  set("hustle-runtime-worker", reachable ? "Dostupný" : runtime?.status === "not_configured" ? "Chýba binding" : runtime?.status === "unavailable" ? "Nedostupný" : "Neoverené", reachable ? "verified" : "unknown");
+  set("hustle-runtime-scout", reachable && runtime.scout_reachable === true ? "Dostupný" : "Neoverené", reachable && runtime.scout_reachable === true ? "verified" : "unknown");
+  set("hustle-runtime-ai", reachable && runtime.ai_configured === true ? "Binding pripravený" : "Neoverené", "unknown");
+  const note = $("hustle-runtime-note");
+  if (note) note.textContent = reachable ? "Kontrola dostupnosti Workera; AI inferencia ani externé operácie tým nie sú potvrdené." : "Dostupnosť služby nebola potvrdená aktuálnou odpoveďou API.";
+}
+
 async function loadHustleView() {
+  renderHustleRuntime(null);
   try {
     const data = await api('/hustle/overview', undefined, 'GET');
     renderHustleView(data);
   } catch (e) {
+    renderHustleRuntime(null);
     $('hustle-stat-sub').textContent = 'Prehľad sa nepodarilo obnoviť. Skús to znova.';
     console.error('loadHustleView error:', e);
   }
@@ -3435,10 +3447,11 @@ async function loadHustleView() {
 
 function renderHustleView(data) {
   if (!data) return;
+  renderHustleRuntime(data.runtime);
   const m = data.metrics || {};
   const li = data.linkedin || {};
   const earnedStr = Number.isFinite(m.reported_paid_eur) ? fmtMoney(m.reported_paid_eur, 'EUR') : '—';
-  const pipeStr = fmtMoney(m.pipeline_eur || 0, 'EUR');
+  const pipeStr = Number.isFinite(m.pipeline_eur) ? fmtMoney(m.pipeline_eur, 'EUR') : '—';
 
   if ($('hustle-stat-earned')) $('hustle-stat-earned').textContent = earnedStr;
   if ($('hustle-stat-sub')) {
