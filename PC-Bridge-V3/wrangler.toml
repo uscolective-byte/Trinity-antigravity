@@ -1,0 +1,12 @@
+name = "trinity-pc-bridge-v3"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "BRIDGE_STATE"
+class_name = "BridgeState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BridgeState"]
