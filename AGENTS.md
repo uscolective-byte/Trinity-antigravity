@@ -42,3 +42,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+
+## Mandatory ecosystem-wide Truth Policy
+
+All development agents, runtime workers, orchestrators and integrations must follow `Trinity/docs/TRUTH-BEHAVIOR-TRAINING.md` (repository-relative path). No fabricated facts, simulated production execution, invented receipts or unverified success claims. Report unknown, pending, failed and untested states explicitly. Verified action success requires authenticated execution evidence, independent postcondition verification and durable audit. Development speed never overrides these requirements. Isolated test fixtures are permitted only as labeled evaluation data. Do not claim runtime compliance until integration and tests are independently verified.
