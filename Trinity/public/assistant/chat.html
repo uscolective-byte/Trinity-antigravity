@@ -1,5 +1,5 @@
-<!doctype html><html lang="sk" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="theme-color" content="#f8f5ef"><meta name="description" content="Trinity — Sovereign AI Workspace, Tetrakis ($TTK) Space, @wallet, Encrypted Vault and Connectors for auru.space."><link rel="manifest" href="/manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Trinity"><link rel="apple-touch-icon" href="/mobile-icon-192.png"><title>Trinity · Sovereign AI Workspace</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="/chat.css?v=17.0.0"><link rel="stylesheet" href="/builder.css?v=17.0.0"><link rel="stylesheet" href="/theme.css?v=17.0.0"><script src="/auth-bootstrap.js" defer></script><script src="/chat.js?v=18.0.2" defer></script><script src="/ghost-crypto.js?v=17.3.0" defer></script><link rel="stylesheet" href="/garage.css?v=17.0.0"><link rel="stylesheet" href="/mobile.css?v=18.2.0"><script src="/mobile-device.js?v=2" defer></script><script src="/spotify.js" defer></script></head><body class="studio-ui" data-atelier="v17.0">
-<aside class="sidebar" aria-label="Navigácia pracovného priestoru">
+<!doctype html><html lang="sk" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="theme-color" content="#f8f5ef"><meta name="description" content="Trinity — Sovereign AI Workspace, Tetrakis ($TTK) Space, @wallet, Encrypted Vault and Connectors for auru.space."><link rel="manifest" href="/manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Trinity"><link rel="apple-touch-icon" href="/mobile-icon-192.png"><title>Trinity · Sovereign AI Workspace</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="/chat.css?v=17.0.0"><link rel="stylesheet" href="/builder.css?v=17.0.0"><link rel="stylesheet" href="/theme.css?v=17.0.0"><script src="/auth-bootstrap.js" defer></script><script src="/chat.js?v=19.0.0" defer></script><script src="/ghost-crypto.js?v=17.3.0" defer></script><link rel="stylesheet" href="/garage.css?v=17.0.0"><link rel="stylesheet" href="/mobile.css?v=19.0.0"><script src="/mobile-device.js?v=2" defer></script><script src="/spotify.js" defer></script></head><body class="studio-ui" data-atelier="v17.0">
+<aside id="workspace-launcher" popover class="sidebar" aria-label="Navigácia pracovného priestoru">
   <div class="sidebar-brand-row">
     <a href="#chat" class="brand" data-view-link="chat">
       <span class="brand-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 3 3 19 21 19"/><line x1="12" y1="3" x2="12" y2="19"/></svg></span>
@@ -7,9 +7,7 @@
     </a>
     <button id="cmdk-trigger" class="cmdk-trigger" type="button" aria-label="Otvoriť príkazovú paletu" title="Príkazová paleta (Ctrl+K)">⌘K</button>
   </div>
-  <div class="sidebar-quick-actions">
-    <button id="new-chat" class="new" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="newChatPlain">Nová úloha</span></button>
-  </div>
+  
   <nav class="main-nav" aria-label="Hlavné menu">
     <button data-view="chat" class="active" aria-current="page"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b data-i18n="chat">Chat</b></button>
     <button data-view="studio"><span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 20V10"/></svg></span><b>AI Studio</b></button>
@@ -32,7 +30,7 @@
       </div>
     </details>
   </nav>
-  <div class="side-label" data-i18n="recent">HISTÓRIA</div><div id="sessions"></div>
+  
   <div class="sidebar-legal-bar">
     <div class="shield-badge-row"><span><span class="shield-dot"></span>Truth Policy 2.1</span><strong id="sidebar-license-tier">TRINITY</strong></div>
     <div class="sidebar-legal-links">
@@ -49,13 +47,13 @@
   <div class="sidebar-bottom" hidden><div><span class="signal"></span><span id="engine-state">…</span></div><small data-i18n="boundary">Citlivé zmeny len s tvojím súhlasom.</small><span id="operations" hidden></span></div>
 </aside>
 <main>
-  <header class="atelier-topbar">
+  <header class="atelier-topbar"><button class="workspace-menu" type="button" popovertarget="workspace-launcher" aria-label="Otvoriť aplikácie Trinity">☰ &nbsp; Aplikácie</button>
     <div class="page-heading">
       <span id="page-kicker">TRINITY</span>
       <strong id="page-title">Chat</strong>
       <small id="subtitle" data-i18n="dashboardHere">Inteligentný pracovný priestor.</small>
     </div>
-    <div class="header-actions">
+    <button class="workspace-account" type="button" popovertarget="workspace-account">Účet</button><div class="header-actions" id="workspace-account" popover>
       <span id="environment-badge" class="environment-badge" title="Aktívne prostredie" hidden></span>
       <div class="domain-bridge-switch" hidden><a href="https://auru.dev" class="bridge-link dev-link">auru.dev</a><span class="bridge-sep">⇄</span><a href="https://auru.space" class="bridge-link space-link">auru.space</a><span class="sync-live-badge" id="sync-live-badge">Sync</span></div>
       <span class="fast-model-pill" hidden><span class="fast-dot"></span><b>Turbo AI</b></span>
@@ -709,7 +707,9 @@
       </div>
       <div id="ui-custom-widgets-slot" class="ui-custom-widgets-grid" hidden></div>
     </section>
-    <section id="chat-view" class="view chat-view"><div id="chat-area"><section id="welcome" class="welcome-zen">
+    <section id="chat-view" class="view chat-view"><div class="conversation-controls"><div class="sidebar-quick-actions">
+    <button id="new-chat" class="new" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="newChatPlain">Nová úloha</span></button>
+  </div><button type="button" popovertarget="conversation-history">História</button><section id="conversation-history" popover aria-label="História rozhovorov"><h2>História rozhovorov</h2><div id="sessions"></div></section></div><div id="chat-area"><section id="welcome" class="welcome-zen">
         <div class="atelier-welcome-hero"><span class="workspace-overline">TRINITY / WORKSPACE</span>
           <div class="atelier-welcome-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="12 3 3 19 21 19"/><line x1="12" y1="3" x2="12" y2="19"/><line x1="12" y1="13" x2="3" y2="19"/><line x1="12" y1="13" x2="21" y2="19"/></svg></div>
           <h1 data-i18n="greeting">Na čom pracujeme?</h1>
@@ -3279,7 +3279,7 @@ Payload príklad:
         <article class="settings-status"><span>DATABÁZA</span><b id="settings-database">—</b><small>Indexovaná D1 + KV cache + R2 archív</small></article>
         <article class="settings-status commerce-status-card"><span>OBCHOD A PLATBY</span><b id="settings-commerce-summary">—</b><small id="settings-commerce-detail">Revolut Pro & PayPal odkazy</small></article>
       </div>
-      <div class="settings-commandbar"><label class="settings-search"><span>⌕</span><input id="settings-search" type="search" placeholder="Hľadať nastavenia, moduly a pripojenia…" autocomplete="off"></label><nav id="settings-sections" aria-label="Kategórie nastavení"><button type="button" class="active" data-settings-filter="all">Všetko</button><button type="button" data-settings-filter="governance">Licencie &amp; Anti-Spam</button><button type="button" data-settings-filter="audit">Audit &amp; história</button><button type="button" data-settings-filter="ui-evolution">Živý vzhľad &amp; UI</button><button type="button" data-settings-filter="commerce">Obchod a platby</button><button type="button" data-settings-filter="general">Všeobecné</button><button type="button" data-settings-filter="studio">AI Studio</button><button type="button" data-settings-filter="capabilities">Schopnosti</button><button type="button" data-settings-filter="connections">Pripojenia</button><button type="button" data-settings-filter="data">Dáta a bezpečnosť</button><button type="button" data-settings-filter="developer">Vývojár</button><button type="button" data-settings-filter="admin">Admin</button></nav></div>
+      <div class="settings-commandbar"><label class="settings-search"><span>⌕</span><input id="settings-search" type="search" placeholder="Hľadať nastavenia, moduly a pripojenia…" autocomplete="off"></label><details class="settings-picker"><summary>Kategórie nastavení</summary><nav id="settings-sections" aria-label="Kategórie nastavení"><button type="button" class="active" data-settings-filter="all">Všetko</button><button type="button" data-settings-filter="governance">Licencie &amp; Anti-Spam</button><button type="button" data-settings-filter="audit">Audit &amp; história</button><button type="button" data-settings-filter="ui-evolution">Živý vzhľad &amp; UI</button><button type="button" data-settings-filter="commerce">Obchod a platby</button><button type="button" data-settings-filter="general">Všeobecné</button><button type="button" data-settings-filter="studio">AI Studio</button><button type="button" data-settings-filter="capabilities">Schopnosti</button><button type="button" data-settings-filter="connections">Pripojenia</button><button type="button" data-settings-filter="data">Dáta a bezpečnosť</button><button type="button" data-settings-filter="developer">Vývojár</button><button type="button" data-settings-filter="admin">Admin</button></nav></details></div>
       <div class="settings-grid wide-settings">
         <section class="panel preference-panel" data-settings-section="general" data-settings-keywords="vzhľad jazyk model hustota animácie personalizácia úvodná obrazovka detaily"><div class="panel-head"><div><h2>Základné nastavenia</h2></div><span class="detail-chip">V TOMTO PREHLIADAČI</span></div><div class="preference-grid"><label><span>Farebný režim</span><select id="settings-theme"><option value="dark">Tmavý</option><option value="light">Svetlý</option></select></label><label><span>Predvolený model</span><select id="settings-default-engine"><option value="cloud">Cloudflare</option><option value="openai">OpenAI / ChatGPT API</option><option value="gemini">Google Gemini</option><option value="local">Lokálny model</option></select></label><label><span>Úvodná obrazovka</span><select id="settings-start-view"><option value="dashboard">Prehľad</option><option value="chat">Chat</option><option value="studio">AI Studio</option></select></label><label><span>Hustota rozhrania</span><select id="settings-density"><option value="comfortable">Pohodlná</option><option value="compact">Kompaktná</option></select></label><label><span>Jazyk</span><select id="settings-language"><option value="auto">Automaticky</option><option value="sk">Slovenčina</option><option value="en">English</option></select></label><label class="preference-toggle"><span><b>Otvárať pracovné detaily</b><small>Automaticky ukáže model, nástroje a priebeh</small></span><input id="settings-open-details" type="checkbox"></label><label class="preference-toggle"><span><b>Obmedziť animácie</b><small>Pokojnejšie prechody a pohyb</small></span><input id="settings-reduced-motion" type="checkbox"></label></div></section>
         <section id="settings-password-panel" class="panel preference-panel" data-settings-section="general" data-settings-keywords="heslo password účet zabezpečenie">

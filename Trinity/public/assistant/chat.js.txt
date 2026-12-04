@@ -7197,3 +7197,17 @@ function bindAiStudioBridgeEvents() {
 }
 
 bindAiStudioBridgeEvents();
+
+document.getElementById('workspace-launcher')?.addEventListener('click', event => {
+  if (event.target.closest('button[data-view],a,button#cmdk-trigger')) document.getElementById('workspace-launcher').hidePopover();
+});
+document.getElementById('conversation-history')?.addEventListener('click', event => {
+  if (event.target.closest('#sessions button,#sessions a,#sessions [data-id]')) document.getElementById('conversation-history').hidePopover();
+});
+document.querySelector('.settings-picker')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-settings-filter]');
+  if (!button) return;
+  const picker = event.currentTarget;
+  picker.querySelector('summary').textContent = 'Kategória · ' + button.textContent.trim();
+  picker.open = false;
+});

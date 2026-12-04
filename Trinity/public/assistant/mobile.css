@@ -1682,3 +1682,31 @@ body.studio-ui #login:not([hidden]) {
   .studio-ui #chat-view #welcome .suggestions button { min-height: 70px; }
   .studio-ui .main-nav .nav-more-summary > span { overflow-wrap: anywhere; }
 }
+
+/* Single workspace with on-demand application and account menus. */
+html body.studio-ui:has(#workspace-launcher) {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html body.studio-ui:has(#workspace-launcher)>main {grid-column:1/-1!important;width:100%!important;min-width:0;margin:0!important}
+html body.studio-ui #workspace-launcher:not(:popover-open),
+html body.studio-ui #workspace-account:not(:popover-open),
+html body.studio-ui #conversation-history:not(:popover-open) {display:none!important}
+html body.studio-ui :is(#workspace-launcher,#workspace-account,#conversation-history):popover-open {
+ position:fixed!important;inset:4rem auto auto 1rem!important;margin:0!important;width:min(28rem,calc(100vw - 2rem))!important;
+ height:auto!important;max-height:calc(100dvh - 5rem)!important;overflow:auto!important;padding:1rem!important;display:block!important;
+ background:var(--ws-surface)!important;color:var(--ws-text)!important;border:1px solid var(--ws-border)!important;border-radius:16px!important;box-shadow:0 12px 48px #10192933!important;transform:none!important}
+html body.studio-ui #workspace-launcher .main-nav,html body.studio-ui #workspace-launcher .nav-more-items {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;max-height:none!important;overflow:visible!important}
+html body.studio-ui #workspace-launcher .nav-more-drawer {grid-column:1/-1;position:static!important}
+html body.studio-ui #workspace-launcher .nav-more-items {position:static!important;max-width:none!important;width:auto!important}
+html body.studio-ui #workspace-launcher .main-nav button {width:100%!important;justify-content:flex-start!important;min-height:44px}
+html body.studio-ui #workspace-account:popover-open {inset:4rem 1rem auto auto!important;display:flex!important;flex-wrap:wrap;gap:.6rem}
+html body.studio-ui:has(#workspace-launcher) .atelier-topbar {display:flex;align-items:center;gap:1rem;min-height:54px!important;padding:.5rem clamp(.75rem,3vw,2rem)!important}
+html body.studio-ui .workspace-account {margin-inline-start:auto}
+html body.studio-ui:has(#workspace-launcher) .page-heading :is(#subtitle,#page-kicker){display:none!important}
+html body.studio-ui .conversation-controls {display:flex;align-items:center;justify-content:flex-end;gap:.5rem;padding:.4rem 1rem}
+html body.studio-ui .conversation-controls .sidebar-quick-actions {display:block!important;margin:0!important}
+html body.studio-ui #conversation-history #sessions {display:grid!important;max-height:none!important}
+html body.studio-ui #settings-view .settings-commandbar {position:static!important;inset:auto!important;transform:none!important;display:flex!important;flex-wrap:wrap;gap:.75rem;align-items:flex-start;margin:0 0 1rem!important}
+html body.studio-ui .settings-picker {flex:1 1 16rem;min-width:0}
+html body.studio-ui .settings-picker summary {padding:.6rem;cursor:pointer;font-weight:600}
+html body.studio-ui .settings-picker #settings-sections {position:static!important;flex-wrap:wrap}
+html body.studio-ui #settings-view .settings-search {flex:2 1 18rem}
+html body.studio-ui:has(#login:not([hidden])) :is(.workspace-menu,.workspace-account){display:none!important}
