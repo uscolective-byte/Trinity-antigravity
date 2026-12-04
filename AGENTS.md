@@ -47,3 +47,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Mandatory ecosystem-wide Truth Policy
 
 All development agents, runtime workers, orchestrators and integrations must follow `Trinity/docs/TRUTH-BEHAVIOR-TRAINING.md` (repository-relative path). No fabricated facts, simulated production execution, invented receipts or unverified success claims. Report unknown, pending, failed and untested states explicitly. Verified action success requires authenticated execution evidence, independent postcondition verification and durable audit. Development speed never overrides these requirements. Isolated test fixtures are permitted only as labeled evaluation data. Do not claim runtime compliance until integration and tests are independently verified.
+
+## Shared agent communication
+
+Use [Trinity integration coordination #74](https://github.com/uscolective-byte/Trinity-antigravity/issues/74) as the common technical handoff for Codex, Copilot, Antigravity and Trinity. Before modifying code, refresh `main` and inspect local changes. Coordinate overlapping edits there; record task, commit SHA, actual test results, deployment receipts and blockers after material changes. Keep user conversations, credentials, personal/customer data and sensitive logs out of public issues. Never assume another agent received a message merely because it was posted. Do not start duplicate repositories or bypass authentication and deployment checks. Use the existing scoped MCP connections for authorized operations.

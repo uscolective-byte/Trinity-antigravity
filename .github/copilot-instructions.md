@@ -25,3 +25,7 @@ Trinity je v plnom aktívnom vývoji. Pravidlá pre agentov (Antigravity, GitHub
   - Cloudflare Edge (`Trinity/`): Produkcia `auru.space` a `auru.dev`.
   - Local Desktop (`Local-Desktop/`): Port 7788/7789, lokálny workspace a PC brána.
   - Local Gateway (`Local-Gateway/`): Autentifikovaná Windows brána so skutočným SID.
+
+## Shared agent communication
+
+Use [Trinity integration coordination #74](https://github.com/uscolective-byte/Trinity-antigravity/issues/74) as the common technical handoff for Codex, Copilot, Antigravity and Trinity. Before modifying code, refresh `main` and inspect local changes. Coordinate overlapping edits there; record task, commit SHA, actual test results, deployment receipts and blockers after material changes. Keep user conversations, credentials, personal/customer data and sensitive logs out of public issues. Never assume another agent received a message merely because it was posted. Do not start duplicate repositories or bypass authentication and deployment checks. Use the existing scoped MCP connections for authorized operations.
