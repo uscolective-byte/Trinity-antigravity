@@ -141,6 +141,26 @@ test('Private relay isolates a verified pair and applies read receipts only for 
   assert.equal(await GhostCrypto.decrypt(peerShared,envelopes[0].ciphertext,envelopes[0].iv),content);
   assert.equal((await call('read',bob,{envelope_id:id})).status,200);
   assert.deepEqual(await (await call('inbox?peer='+bob.id,alice)).json(),{envelopes:[]});
+  const delayed = await (await call('envelope',alice,{...payload,expire_after_read:true})).json();
+  assert.equal(delayed.burn_on_read,2);
+  assert.equal(delayed.expires_at - delayed.created_at,86400000);
+  const delayedReceipt = {envelope_id:delayed.id};
+  for (const actor of [alice,eve]) {
+    assert.deepEqual(await (await call('read',actor,delayedReceipt)).json(),{ok:true});
+  }
+  const track = 'inbox?peer='+bob.id+'&tracked='+delayed.id;
+  const before = await (await call(track,alice)).json();
+  assert.equal(before.tracked[0].read_at,null);
+  assert.equal(before.tracked[0].expires_at,delayed.expires_at);
+  const first = await (await call('read',bob,delayedReceipt)).json();
+  assert.equal(first.expires_at - first.read_at,60000);
+  assert.deepEqual(await (await call('read',bob,delayedReceipt)).json(),first);
+  assert.deepEqual((await (await call(track,alice)).json()).tracked,[{id:delayed.id,read_at:first.read_at,expires_at:first.expires_at}]);
+  assert.deepEqual((await (await call('inbox?peer='+bob.id+'&tracked='+delayed.id,eve)).json()).tracked,[]);
+  sqlite.prepare('UPDATE ops_ghost_envelopes SET expires_at=? WHERE id=?').run(Date.now()-1,delayed.id);
+  assert.deepEqual(await (await call(track,alice)).json(),{envelopes:[],tracked:[]});
+  assert.deepEqual(await (await call('inbox?peer='+alice.id,bob)).json(),{envelopes:[]});
+
   const replacement = publicKey(eve.identity);
   assert.equal((await call('profile',bob,{alias:'Bob',public_key:replacement,replace:true})).status,200);
   assert.equal((await call('envelope',alice,payload)).status,409);

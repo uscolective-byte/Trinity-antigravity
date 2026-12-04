@@ -6704,7 +6704,7 @@ function resetPrivateRoom() {
   const chat = privateChat;
   chat.roomGeneration++;
   clearTimeout(chat.poll);
-  for (const timer of chat.expiry.values()) clearTimeout(timer);
+  for (const entry of chat.expiry.values()) clearTimeout(entry.timer);
   chat.expiry.clear();
   chat.contact = chat.key = chat.fingerprint = null;
   $('enc-desk').classList.remove('has-thread');
@@ -6865,10 +6865,22 @@ function renderPrivateMessage(message, text) {
   const thread = $('enc-messages');
   thread.append(bubble);
   thread.scrollTop = thread.scrollHeight;
-  chat.expiry.set(message.id,setTimeout(() => {
-    bubble.remove();
-    chat.expiry.delete(message.id);
-  },remaining));
+  chat.expiry.set(message.id,{bubble,pending:mine && message.burn_on_read === 2 && !message.read_at});
+  updatePrivateMessageExpiry(message.id,message.expires_at);
+}
+
+function updatePrivateMessageExpiry(id, expiresAt) {
+  const expiry = privateChat.expiry;
+  const entry = expiry.get(id);
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  function remove() {
+    entry.bubble.remove();
+    expiry.delete(id);
+  }
+  const remaining = expiresAt - Date.now();
+  if (remaining <= 0) remove();
+  else entry.timer = setTimeout(remove,remaining);
 }
 
 function startPrivateThread() {
@@ -6885,8 +6897,24 @@ function startPrivateThread() {
     try {
       if (document.hidden) return;
       const query = new URLSearchParams({peer,after:String(after),after_id:afterId});
-      const {envelopes} = await privateRequest('inbox?' + query);
+      const tracked = [...chat.expiry].filter(([,entry]) => entry.pending).slice(0,50);
+      for (const [id,entry] of tracked) {
+        chat.expiry.delete(id);
+        chat.expiry.set(id,entry);
+      }
+      if (tracked.length) query.set('tracked',tracked.map(([id]) => id).join(','));
+      const {envelopes,tracked: statuses} = await privateRequest('inbox?' + query);
       if (room !== chat.roomGeneration || document.hidden) return;
+      if (Array.isArray(statuses)) {
+        const byId = new Map(statuses.map(status => [status.id,status]));
+        for (const [id,entry] of tracked) {
+          const status = byId.get(id);
+          if (!status || status.read_at) {
+            entry.pending = false;
+            updatePrivateMessageExpiry(id,status?.expires_at ?? 0);
+          }
+        }
+      }
       for (const entry of envelopes) {
         if (room !== chat.roomGeneration || document.hidden) break;
         const mine = entry.sender_id === chat.me;
@@ -6897,7 +6925,14 @@ function startPrivateThread() {
           if (room !== chat.roomGeneration || document.hidden) break;
           renderPrivateMessage(entry,message.text);
           if (!mine && entry.burn_on_read && entry.expires_at > Date.now()) {
-            await privateRequest('read',{envelope_id:entry.id});
+            try {
+              const receipt = await privateRequest('read',{envelope_id:entry.id});
+              if (room !== chat.roomGeneration) return;
+              if (receipt.read_at) updatePrivateMessageExpiry(entry.id,receipt.expires_at);
+            } catch {
+              if (room === chat.roomGeneration) showPrivateStatus('Potvrdenie zobrazenia sa zopakuje.');
+              break;
+            }
           }
         } catch {
           if (room === chat.roomGeneration) showPrivateStatus('Jednu správu sa nepodarilo potvrdiť alebo prečítať. Skontroluj kľúč kontaktu.');
@@ -6930,7 +6965,9 @@ async function sendPrivateMessage(event) {
     if (payload.ciphertext.length > 26000) throw new Error('Správa je príliš dlhá.');
     const receipt = await privateRequest('envelope',{
       ...payload,recipient_id:contact.peer_id,recipient_key:JSON.parse(contact.public_key),sender_key:chat.identity.publicKey,
-      burn_on_read:$('enc-burn').checked,ttl_seconds:Number($('enc-ttl').value)
+      burn_on_read:$('enc-burn').checked,
+      ...($('enc-burn').checked ? {expire_after_read:true} : {}),
+      ttl_seconds:Number($('enc-ttl').value)
     });
     if (room !== chat.roomGeneration) return;
     renderPrivateMessage({...receipt,sender_id:chat.me},text);

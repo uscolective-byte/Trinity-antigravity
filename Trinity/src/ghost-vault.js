@@ -15,6 +15,7 @@ const envelope = z.object({
   ciphertext:z.string().min(24).max(26000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
   iv:z.string().regex(/^[A-Za-z0-9+/]{16}$/),
   burn_on_read:z.boolean(),
+  expire_after_read:z.literal(true).optional(),
   ttl_seconds:z.union([z.literal(60),z.literal(300),z.literal(3600),z.literal(86400)]),
 }).strict();
 const readReceipt = z.object({envelope_id:z.string().uuid()}).strict();
@@ -112,13 +113,14 @@ export async function handleGhostVaultApi(request, env, ctx) {
         return reply({error:'Kľúč kontaktu sa zmenil alebo nie je dostupný. Otvor konverzáciu znova.'},409);
       }
       const id = crypto.randomUUID();
-      const expiresAt = now + data.ttl_seconds * 1000;
+      const burnMode = data.burn_on_read ? (data.expire_after_read ? 2 : 1) : 0;
+      const expiresAt = now + (burnMode === 2 ? 86400 : data.ttl_seconds) * 1000;
       await db.prepare(`INSERT INTO ops_ghost_envelopes
         (id,room_id,sender_id,recipient_id,ciphertext,iv,ephemeral_pubkey,burn_on_read,burn_timer_seconds,created_at,expires_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
         .bind(id,privateRoomId(me,data.recipient_id),me,data.recipient_id,data.ciphertext,
-          data.iv,sender.public_key,Number(data.burn_on_read),data.ttl_seconds,now,expiresAt).run();
-      return reply({id,created_at:now,expires_at:expiresAt},201);
+          data.iv,sender.public_key,burnMode,data.ttl_seconds,now,expiresAt).run();
+      return reply({id,created_at:now,expires_at:expiresAt,burn_on_read:burnMode},201);
     }
 
     if (request.method === 'GET' && endpoint === 'inbox') {
@@ -127,18 +129,35 @@ export async function handleGhostVaultApi(request, env, ctx) {
       const after = z.coerce.number().int().nonnegative().safeParse(searchParams.get('after') ?? 0);
       const afterId = searchParams.get('after_id') || '';
       if (!after.success || (afterId && !z.string().uuid().safeParse(afterId).success)) return reply({error:'Neplatná pozícia.'},400);
-      const {results} = await db.prepare(`SELECT id,sender_id,ciphertext,iv,ephemeral_pubkey,burn_on_read,created_at,expires_at
+      const {results} = await db.prepare(`SELECT id,sender_id,ciphertext,iv,ephemeral_pubkey,burn_on_read,read_at,created_at,expires_at
         FROM ops_ghost_envelopes WHERE room_id=? AND expires_at > ?
         AND ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?))
         AND (created_at>? OR (created_at=? AND id>?)) ORDER BY created_at,id LIMIT 100`)
         .bind(privateRoomId(me,target),now,me,target,target,me,after.data,after.data,afterId).all();
       if (ctx?.waitUntil) ctx.waitUntil(db.prepare('DELETE FROM ops_ghost_envelopes WHERE expires_at<=?').bind(now).run().catch(()=>{}));
-      return reply({envelopes:results});
+      const tracked = searchParams.get('tracked');
+      if (tracked === null) return reply({envelopes:results});
+      const ids = z.array(z.string().uuid()).max(50).safeParse(tracked.split(','));
+      if (!ids.success) return reply({error:'Invalid tracked messages.'},400);
+      const placeholders = ids.data.map(() => '?').join(',');
+      const status = await db.prepare(
+        'SELECT id,read_at,expires_at FROM ops_ghost_envelopes WHERE room_id=? AND sender_id=? ' +
+        'AND recipient_id=? AND expires_at>? AND id IN (' + placeholders + ')'
+      ).bind(privateRoomId(me,target),me,target,now,...ids.data).all();
+      return reply({envelopes:results,tracked:status.results});
     }
 
     if (request.method === 'POST' && endpoint === 'read') {
       const data = await parse(request,readReceipt);
       if (!data) return reply({error:'Neplatné potvrdenie.'},400);
+      // A repeated receipt must leave the first deadline unchanged.
+      await db.prepare(`UPDATE ops_ghost_envelopes SET read_at=?, expires_at=? + burn_timer_seconds * 1000
+        WHERE id=? AND recipient_id=? AND burn_on_read=2 AND read_at IS NULL AND expires_at>?`)
+        .bind(now,now,data.envelope_id,me,now).run();
+      const scheduled = await db.prepare(`SELECT read_at,expires_at FROM ops_ghost_envelopes
+        WHERE id=? AND recipient_id=? AND burn_on_read=2 AND expires_at>?`)
+        .bind(data.envelope_id,me,now).first();
+      if (scheduled) return reply({ok:true,...scheduled});
       await db.prepare('DELETE FROM ops_ghost_envelopes WHERE id=? AND recipient_id=? AND burn_on_read=1')
         .bind(data.envelope_id,me).run();
       return reply({ok:true});
