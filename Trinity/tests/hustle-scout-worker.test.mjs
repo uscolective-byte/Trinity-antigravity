@@ -20,7 +20,7 @@ test('Hustle routes a bounded directory query to Scout and returns only business
       { type: 'way', id: 2, tags: { name: 'Cafe Two', phone: '555555' } }
     ] });
   });
-  const bindings = { HUSTLE_SCOUT: { fetch: request => scout.fetch(request) } };
+  const bindings = { HUSTLE_SCOUT: { fetch: (url, init) => scout.fetch(new Request(url, init)) } };
   const result = await hustle.fetch(search(input), bindings);
   assert.equal(result.status, 200);
   assert.deepEqual((await result.json()).businesses, [
