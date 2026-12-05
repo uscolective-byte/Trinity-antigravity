@@ -16,6 +16,7 @@ import {
   krakenAdapter,
   codexAdapter,
   pcBridgeAdapter,
+  metaModelApiAdapter,
 } from "./adapters/ecosystem-connectors";
 
 function createRegistry(): AdapterRegistry {
@@ -35,6 +36,7 @@ function createRegistry(): AdapterRegistry {
     .register(copilotAdapter)
     .register(codexAdapter)
     .register(pcBridgeAdapter)
+    .register(metaModelApiAdapter)
     .register(metaAiAdapter);
 }
 
@@ -55,6 +57,7 @@ function secretsStoreMetadata(env: Env): Record<string, boolean> {
     CLOUDFLARE_SECRET: typeof env.CLOUDFLARE_SECRET?.get === "function",
     OLLAMA_SECRET: typeof env.OLLAMA_SECRET?.get === "function",
     TRINITY_SECRET: typeof env.TRINITY_SECRET?.get === "function",
+    META_MODEL_SECRET: typeof env.META_MODEL_SECRET?.get === "function",
   };
 }
 
@@ -80,7 +83,7 @@ export default {
       return Response.json({
         ok: true,
         service: "trinity-omni-bridge",
-        version: "2.0.1",
+        version: "2.1.0",
         environment: env.TRINITY_ENV || "production",
         mcpUrl: env.TRINITY_MCP_URL || "https://auru.space/mcp",
         telegramConnected: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),

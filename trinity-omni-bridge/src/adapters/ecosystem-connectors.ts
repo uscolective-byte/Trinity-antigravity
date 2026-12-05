@@ -263,3 +263,51 @@ export const pcBridgeAdapter: BridgeAdapter = {
     return { ok: res.ok, status: res.status, raw: (await res.text()).slice(0, 1000) };
   },
 };
+
+export const metaModelApiAdapter: BridgeAdapter = {
+  id: "meta-model-api",
+  name: "Meta Model API Adapter (Muse Spark · api.meta.ai)",
+  description: "Direct Meta Model API (https://api.meta.ai/v1) for Muse Spark 1.3 models, chat completions, and Responses API",
+  actions: ["models", "chat", "responses"],
+
+  isConfigured(env: Env): boolean {
+    return hasSecretBinding(env.MODEL_API_KEY, env.META_MODEL_API_KEY, env.META_MODEL_SECRET);
+  },
+
+  async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
+    const apiKey = await resolveSecret(env.MODEL_API_KEY, env.META_MODEL_API_KEY, env.META_MODEL_SECRET);
+    if (!apiKey) throw new Error("Missing MODEL_API_KEY / META_MODEL_API_KEY / META_MODEL_SECRET");
+    const base = "https://api.meta.ai/v1";
+    if (action === "models") {
+      const res = await fetch(`${base}/models`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      });
+      if (!res.ok) throw new Error(`Meta Model API HTTP ${res.status}`);
+      return await res.json();
+    }
+    const model = String(payload.model || "muse-spark-1.3");
+    if (action === "responses") {
+      const res = await fetch(`${base}/responses`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          input: String(payload.input || payload.prompt || payload.text || ""),
+          ...(payload.system ? { instructions: String(payload.system) } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error(`Meta Model API HTTP ${res.status}`);
+      return await res.json();
+    }
+    const messages = Array.isArray(payload.messages)
+      ? payload.messages
+      : [{ role: "user", content: String(payload.prompt || payload.text || "") }];
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, max_tokens: Number(payload.max_tokens) || 1024 }),
+    });
+    if (!res.ok) throw new Error(`Meta Model API HTTP ${res.status}`);
+    return await res.json();
+  },
+};

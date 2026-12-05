@@ -213,7 +213,7 @@ function selectPromptTools(activeTools, task) {
     'list_capabilities','list_skills','execute_skill','copilot_chat','ecosystem_search',
     'delegate_worker','orchestrate_team','fleet_status',
     'open_weather','open_wikipedia','network_dns','crypto_prices','tech_news','macro_data','free_modules_catalog',
-    'domain_list','domain_check','service_status','integration_status','cloudflare_manage','vercel_manage','railway_manage','kraken_manage','google_ai_studio','github_manage','firecrawl_scrape','firebase_manage',
+    'domain_list','domain_check','service_status','integration_status','cloudflare_manage','vercel_manage','railway_manage','kraken_manage','meta_model_manage','google_ai_studio','github_manage','firecrawl_scrape','firebase_manage',
     'sovereign_ledger_v3','sovereign_lock_check','truth_guard_verify','tmac_consensus','state_replay_provenance','omnidev_diagnose',
     'create_file','create_pdf','export_csv','trinity_doc_create','ui_evolve','self_evolve'
   ]);

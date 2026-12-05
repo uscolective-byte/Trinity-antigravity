@@ -44,7 +44,7 @@ import {ownerLearnBehaviorRule,listActiveBehaviorRules} from './self-improvement
 import {analyzeCommodities,getCommodityDeskOverview,executeCommodityTrade,runAutonomousCommodityDesk,commodityAnalyzeSchema,commodityTradeSchema,commodityAutoInvestSchema} from './commodities-engine.js';
 import {createStudioCheckoutOffer} from './studio.js';
 import {generateMusicTrack,generateVideoCreation,generatePresentationDeck,generateCreativePack,generateMusicSchema,generateVideoSchema,generatePresentationSchema,generateCreativePackSchema} from './multimedia-studio.js';
-import {manageCloudflare,manageGitHub,scrapeWithFirecrawl,manageFirebase,manageOneDrive,manageGoogleCloud,manageLocalBridge,manageVercel,manageRailway,manageKraken,listAllIntegrations} from './external-integrations.js';
+import {manageCloudflare,manageGitHub,scrapeWithFirecrawl,manageFirebase,manageOneDrive,manageGoogleCloud,manageLocalBridge,manageVercel,manageRailway,manageKraken,manageMetaModelApi,listAllIntegrations} from './external-integrations.js';
 import {getWalletTerminalOverview,createPaymentTerminalCharge,executeWalletPayout,saveWalletTerminalConfig,createCryptoWallet,terminalConfigSchema,terminalChargeSchema,terminalPayoutSchema} from './wallet-terminals.js';
 import {getMt5Config,fetchMt5AccountSnapshot} from './mt5-connector.js';
 import {getHustleOverview,publishLinkedInPost,linkedInPostSchema,discoverHustleCustomers,hustleProspectDiscoverSchema,pitchHustleCustomer,hustleProspectPitchSchema,addHustleProduct,hustleProductSchema} from './linkedin-hustle.js';
@@ -69,7 +69,7 @@ import {readRemoteMcpCatalog,prepareRemoteMcpCall,remoteMcpCallSchema} from './s
 
 export const INTERNAL_TOOLS=new Set(['diagnostic_ping','request_system_action','system_action_status','request_owner_approval','project_inspect','project_read','improvement_submit','infrastructure_status','hosting_deploy','hosting_list','domain_search','domain_registration_status','domain_subdomain','domain_sync','meta_manage','sovereign_ledger_v3','sovereign_lock_check','truth_guard_verify','tmac_consensus','state_replay_provenance','omnidev_diagnose','cf_d1_query','cf_kv_store','cf_r2_manage','cf_self_deploy','mail_engine','http_fetch_pro','pc_fs_read','pc_fs_write','pc_fs_patch','pc_shell_exec','pc_system_telemetry','apply_self_evolution','triad_subagent_run','triad_deep_research','triad_code_patch','triad_test_matrix','triad_copilot_sync','triad_status','read_file','write_file','edit_file','run_command','manage_task','search_marketplace','execute_gemini_gem','execute_claude','dual_engine_deliberate','multi_agent_dispatch']);
 export const DEVELOPMENT_TOOLS=['project_inspect','project_read','improvement_submit','infrastructure_status','hosting_deploy','hosting_list','domain_search','domain_registration_status','domain_subdomain','domain_sync'];
-export const ACCOUNT_CONNECTOR_TOOLS=new Set(['onedrive_manage','vercel_manage','railway_manage','kraken_manage','google_cloud_manage','google_ai_studio','google_drive_verify','remote_mcp_catalog','remote_mcp_call','remote_mcp_call_status']);
+export const ACCOUNT_CONNECTOR_TOOLS=new Set(['onedrive_manage','vercel_manage','railway_manage','kraken_manage','meta_model_manage','google_cloud_manage','google_ai_studio','google_drive_verify','remote_mcp_catalog','remote_mcp_call','remote_mcp_call_status']);
 export const PC_TOOLS=new Set(['pc_screenshot','pc_run_script','pc_run','pc_file_read','pc_find_files','pc_search_text','pc_file_write','pc_file_append','pc_file_edit','pc_directory_create','pc_open_app','pc_open_url','pc_open_file','pc_app_control','pc_notify','pc_system_info','pc_scrape','pc_web_fetch','pc_download','pc_git_commit','pc_git_pr','pc_fs_read','pc_fs_write','pc_fs_patch','pc_shell_exec','pc_system_telemetry','read_file','write_file','edit_file','run_command']);
 export const OWNER_BUSINESS_TOOLS=new Set(['finance_propose_transfer','finance_confirm_transfer','finance_audit_ledger','prospect_queries','prospect_score','outreach_draft','revenue_model','improvement_plan','commerce_status','commerce_add_offer','monetization_blueprint','ui_evolve','self_evolve','domain_env_provision','domain_env_deploy','commodity_trade','commodity_auto_invest','morpheus_status','cf_self_deploy','apply_self_evolution']);
 export const requiresVerifiedAdminForIntegrationTool=(name,args={})=>
@@ -340,6 +340,16 @@ export const TOOL_SCHEMAS={
     interval:z.number().int().optional(),
     txid:z.string().max(64).optional(),
     orderId:z.string().max(64).optional()
+  }).strict()
+  ,meta_model_manage:z.object({
+    action:z.enum(['status','list_models','chat','responses']).default('status'),
+    model:z.string().max(120).optional(),
+    prompt:z.string().max(24000).optional(),
+    text:z.string().max(24000).optional(),
+    input:z.string().max(24000).optional(),
+    system:z.string().max(12000).optional(),
+    messages:z.array(z.object({role:z.string(),content:z.string()})).max(50).optional(),
+    max_tokens:z.number().int().min(16).max(8192).optional()
   }).strict()
   ,google_drive_verify:z.object({fileId:z.string().min(8).max(160)}).strict()
   ,google_cloud_manage:z.object({
@@ -1127,6 +1137,11 @@ export async function runTool(env, agent, name, input, executionContext={}) {
     const isMut=Boolean(['cancel_order'].includes(args.action));
     return {...res,_evidence:{effect:isMut?'mutation':'read',actions:isMut?['change']:undefined,receipt_id:`kraken:${args.action}:${crypto.randomUUID()}`}};
   }
+  if(name==='meta_model_manage'){
+    const res=await manageMetaModelApi(env,`agent:${agent.id||'trinity'}`,args.action,args);
+    const isInf=Boolean(['chat','responses'].includes(args.action));
+    return {...res,_evidence:{effect:isInf?'inference':'read',receipt_id:`meta_model_api:${args.action}:${crypto.randomUUID()}`}};
+  }
   if(name==='google_cloud_manage'){
     const res=await manageGoogleCloud(env,`agent:${agent.id||'trinity'}`,args.action,args);
     return {...res,_evidence:{effect:'read',receipt_id:`google_cloud:${args.action}:${crypto.randomUUID()}`}};
@@ -1854,6 +1869,7 @@ export const TOOL_HELP={
   vercel_manage:'Plná správa Vercel projektov, nasadení, domén a env metadát (Read & Write): {action:status|list_projects|list_deployments|get_deployment|list_domains|add_domain|list_env|redeploy|cancel_deployment, projectId?:string, deploymentId?:string, domain?:string, name?:string, target?:production|preview, teamId?:string, limit?:number}',
   railway_manage:'Plná správa Railway Cloud projektov, služieb a nasadení cez GraphQL v2 API (Read & Write): {action:status|list_projects|get_project|list_deployments|redeploy|restart_deployment, projectId?:string, serviceId?:string, environmentId?:string, deploymentId?:string, limit?:number}',
   kraken_manage:'Kraken Exchange konektor (verejné trhové dáta + HMAC-SHA512 súkromný účet): {action:status|system_status|ticker|assets|ohlc|balance|trade_balance|open_orders|cancel_order, pair?:string, asset?:string, interval?:number, txid?:string}',
+  meta_model_manage:'Priamy Meta Model API konektor (https://api.meta.ai/v1 · Muse Spark 1.3 · team 1701245438319479 · project 2233981087543924): {action:status|list_models|chat|responses, model?:string, prompt?:string, input?:string, system?:string, max_tokens?:number}',
   google_cloud_manage:'Manage and diagnose Google Cloud Platform (tangential-osprey-dl7cp), Vertex AI, and Gemini models: {action:status|list_models, projectId?:string}',
   google_ai_studio:'Google AI Studio Bridge (Gemini API) for metadata-only status, model discovery, live connection verification, generation, and multi-turn Trinity + AI Studio co-creation: {action:status|list_models|verify|generate|co_create|get_session|list_sessions, prompt?:string, task?:string, mode?:pair|brainstorm|review|build_artifact, session_id?:string, model?:string, context?:string, artifact?:string, reply_language?:sk|en|auto}',
   local_bridge_manage:'Diagnostika a stav lokálneho PC mosta Trinity (Local-Desktop port 8795, Local-Gateway port 7789, pracovné priečinky PC stanice): {action:status|ping}',

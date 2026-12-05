@@ -30,6 +30,7 @@ export function integrationReadiness(_input,env={}) {
     item('firecrawl',{FIRECRAWL_API_KEY:secret('FIRECRAWL_API_KEY')||secret('TRINITY_FIRECRAWL_KEY')||secret('firecrawl')}),
     item('railway',{RAILWAY_API_TOKEN:secret('RAILWAY_API_TOKEN')||secret('RAILWAY_TOKEN')}),
     item('kraken',{KRAKEN_CREDENTIALS:(secret('KRAKEN_API_KEY')&&secret('KRAKEN_API_SECRET'))||secret('KRAKEN_CREDENTIALS')}),
+    item('meta-model-api',{MODEL_API_KEY:secret('MODEL_API_KEY')||secret('META_MODEL_API_KEY')||!!env.META_MODEL_SECRET}),
     item('power-platform',{POWER_PLATFORM_URL:secret('POWER_PLATFORM_URL'),BOT_ID:secret('BOT_ID'),POWER_PLATFORM_TOKEN:secret('POWER_PLATFORM_TOKEN')}),
     item('pc-bridge',{TRINITY_GATEWAY_KEY:secret('TRINITY_GATEWAY_KEY')})
   ],note:'Worker environment only; encrypted-vault credentials, desktop clients, heartbeat and completed tasks need separate live checks.'};

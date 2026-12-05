@@ -1602,10 +1602,145 @@ export async function manageKraken(env, actor = 'trinity', action = 'status', pa
   return { success: false, error: `Unknown Kraken action: ${action}` };
 }
 
+export async function manageMetaModelApi(env, actor = 'trinity', action = 'status', params = {}) {
+  const apiKey = await resolveProviderSecret(env, 'meta_model_api');
+  const teamId = env?.META_MODEL_TEAM_ID || '1701245438319479';
+  const projectId = env?.META_MODEL_PROJECT_ID || '2233981087543924';
+  const baseUrl = 'https://api.meta.ai/v1';
+
+  if (!apiKey) {
+    return {
+      success: false,
+      connected: false,
+      verified: false,
+      source: 'not_configured',
+      base_url: baseUrl,
+      team_id: teamId,
+      project_id: projectId,
+      dashboard_url: `https://dev.meta.ai/platform/models?team_id=${teamId}&project_id=${projectId}`,
+      message: 'Meta Model API kľúč (MODEL_API_KEY) nie je nakonfigurovaný. Vytvor kľúč na dev.meta.ai a ulož ho do Secret Vault (provider meta_model_api).'
+    };
+  }
+
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+    'User-Agent': 'Trinity-AI-Agent-Hub/11.1'
+  };
+
+  if (action === 'status' || action === 'list_models') {
+    try {
+      const resp = await fetch(`${baseUrl}/models`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+        redirect: 'manual'
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && Array.isArray(data?.data)) {
+        const models = data.data.map(m => ({
+          id: m.id,
+          owned_by: m.owned_by || 'meta',
+          created: m.created || null
+        }));
+        return {
+          success: true,
+          connected: true,
+          verified: true,
+          source: 'meta_model_api',
+          base_url: baseUrl,
+          team_id: teamId,
+          project_id: projectId,
+          models_count: models.length,
+          models: models.slice(0, 50)
+        };
+      }
+      return {
+        success: false,
+        connected: false,
+        verified: false,
+        base_url: baseUrl,
+        team_id: teamId,
+        project_id: projectId,
+        error: `Meta Model API vrátilo HTTP ${resp.status}: ${data?.error?.message || 'access denied'}`
+      };
+    } catch (err) {
+      return { success: false, connected: false, verified: false, error: err.message };
+    }
+  }
+
+  if (action === 'chat') {
+    const model = String(params.model || env?.META_MODEL_DEFAULT || 'muse-spark-1.3').trim();
+    const prompt = String(params.prompt || params.text || '').trim();
+    const messages = Array.isArray(params.messages) && params.messages.length
+      ? params.messages
+      : [
+          ...(params.system ? [{ role: 'system', content: String(params.system) }] : []),
+          { role: 'user', content: prompt }
+        ];
+    if (!messages.length || !messages.some(m => String(m?.content || '').trim())) {
+      return { success: false, error: 'Chýba prompt alebo messages pre Meta Model API chat.' };
+    }
+    const resp = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        messages,
+        max_tokens: Math.min(Math.max(Number(params.max_tokens) || 1024, 16), 8192)
+      }),
+      signal: AbortSignal.timeout(30000),
+      redirect: 'manual'
+    });
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok || !data?.choices?.[0]) {
+      return { success: false, error: `Meta Model API chat HTTP ${resp.status}: ${data?.error?.message || 'request failed'}` };
+    }
+    return {
+      success: true,
+      source: 'meta_model_api',
+      model: data.model || model,
+      text: data.choices[0]?.message?.content || '',
+      usage: data.usage || null
+    };
+  }
+
+  if (action === 'responses') {
+    const model = String(params.model || env?.META_MODEL_DEFAULT || 'muse-spark-1.3').trim();
+    const input = String(params.input || params.prompt || params.text || '').trim();
+    if (!input) return { success: false, error: 'Chýba input/prompt pre Meta Model API responses.' };
+    const resp = await fetch(`${baseUrl}/responses`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        input,
+        ...(params.system ? { instructions: String(params.system) } : {})
+      }),
+      signal: AbortSignal.timeout(30000),
+      redirect: 'manual'
+    });
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok || !data) {
+      return { success: false, error: `Meta Model API responses HTTP ${resp.status}: ${data?.error?.message || 'request failed'}` };
+    }
+    return {
+      success: true,
+      source: 'meta_model_api',
+      id: data.id || null,
+      model: data.model || model,
+      output_text: data.output_text || null,
+      output: data.output || null,
+      usage: data.usage || null
+    };
+  }
+
+  return { success: false, error: `Unknown Meta Model API action: ${action}` };
+}
+
 export async function listAllIntegrations(env) {
   const [
     cfToken, ghToken, oneToken, gcToken, fcToken, fbToken, sbToken, vcToken,
-    rwToken, krToken, oaToken, gemToken, antToken, copToken
+    rwToken, krToken, oaToken, gemToken, antToken, copToken, mmToken
   ] = await Promise.all([
     resolveProviderSecret(env, 'cloudflare'),
     resolveProviderSecret(env, 'github'),
@@ -1620,7 +1755,8 @@ export async function listAllIntegrations(env) {
     resolveProviderSecret(env, 'openai'),
     resolveProviderSecret(env, 'gemini'),
     resolveProviderSecret(env, 'anthropic'),
-    resolveProviderSecret(env, 'copilot')
+    resolveProviderSecret(env, 'copilot'),
+    resolveProviderSecret(env, 'meta_model_api')
   ]);
 
   return [
@@ -1695,6 +1831,15 @@ export async function listAllIntegrations(env) {
       access_mode: 'read_write',
       capabilities: ['chat', 'streaming', 'consensus', 'execute_claude', 'models'],
       description: 'Anthropic Messages API connector (Claude Sonnet / Opus / Haiku) integrated into execute_claude, chat streaming, and Multi-Model Consensus.'
+    },
+    {
+      id: 'meta_model_api',
+      name: 'Meta Model API (Muse Spark · dev.meta.ai)',
+      category: 'AI & Reasoning',
+      status: mmToken ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['status', 'list_models', 'chat', 'responses'],
+      description: 'Direct Meta Model API (https://api.meta.ai/v1, team 1701245438319479, project 2233981087543924) supporting Muse Spark 1.3, Responses API, and OpenAI-compatible Chat Completions.'
     },
     {
       id: 'copilot',

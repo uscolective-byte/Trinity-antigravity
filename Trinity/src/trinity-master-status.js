@@ -38,7 +38,8 @@ export function trinityMasterStatus(env,pcBridge=null){
       vercel:{configured:configured('VERCEL_TOKEN'),provider_verified:false},
       firecrawl:{configured:configured('FIRECRAWL_API_KEY')||configured('TRINITY_FIRECRAWL_KEY')||configured('firecrawl'),provider_verified:false},
       railway:{configured:configured('RAILWAY_API_TOKEN')||configured('RAILWAY_TOKEN'),provider_verified:false},
-      kraken:{configured:(configured('KRAKEN_API_KEY')&&configured('KRAKEN_API_SECRET'))||configured('KRAKEN_CREDENTIALS'),public_market_available:true,provider_verified:false}
+      kraken:{configured:(configured('KRAKEN_API_KEY')&&configured('KRAKEN_API_SECRET'))||configured('KRAKEN_CREDENTIALS'),public_market_available:true,provider_verified:false},
+      meta_model_api:{configured:configured('MODEL_API_KEY')||configured('META_MODEL_API_KEY')||typeof env?.META_MODEL_SECRET?.get==='function',base_url:'https://api.meta.ai/v1',team_id:env?.META_MODEL_TEAM_ID||'1701245438319479',project_id:env?.META_MODEL_PROJECT_ID||'2233981087543924',provider_verified:false}
     },
     pc:{
       status:pcBridge==null?'unknown':connectedPC?'bridge-reported-connected':'offline',

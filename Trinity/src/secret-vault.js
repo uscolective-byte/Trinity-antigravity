@@ -12,7 +12,7 @@ import {HttpError} from './security.js';
 
 export const secretInputSchema=z.object({
   provider:z.enum([
-    'github','cloudflare','gemini','google_ai_studio','google_cloud','onedrive','local_bridge','openai','firecrawl','firebase','supabase','vercel','railway','kraken','telegram','slack','discord','notion','linear','stripe','wordpress','resend','webhook','mcp_server','meta','dataverse','microsoft','powerplatform','custom','groq','deepseek','anthropic','claude','mistral','openrouter','revolut','paypal','metatrader5','linkedin','linkedin_oauth'
+    'github','cloudflare','gemini','google_ai_studio','google_cloud','onedrive','local_bridge','openai','firecrawl','firebase','supabase','vercel','railway','kraken','meta_model_api','telegram','slack','discord','notion','linear','stripe','wordpress','resend','webhook','mcp_server','meta','dataverse','microsoft','powerplatform','custom','groq','deepseek','anthropic','claude','mistral','openrouter','revolut','paypal','metatrader5','linkedin','linkedin_oauth'
   ]),
   name:z.string().trim().min(2).max(80),
   secret:z.string().trim().min(8).max(65536)
@@ -686,6 +686,7 @@ export async function resolveProviderSecret(env,provider){
       env?.KRAKEN_API_KEY,
       env?.kraken
     ],
+    meta_model_api:[env?.MODEL_API_KEY,env?.META_MODEL_API_KEY,env?.META_MODEL_SECRET,env?.meta_model_api],
     telegram:[env?.TELEGRAM_BOT_TOKEN],
     slack:[env?.SLACK_WEBHOOK_URL,env?.SLACK_BOT_TOKEN],
     discord:[env?.DISCORD_WEBHOOK_URL,env?.DISCORD_BOT_TOKEN],
@@ -759,6 +760,9 @@ export async function resolveProviderSecret(env,provider){
       if(!row&&provider==='kraken'){
         row=await env.DB.prepare("SELECT * FROM ops_secret_vault WHERE provider='custom' AND status!='revoked' AND lower(name) LIKE '%kraken%' ORDER BY updated_at DESC LIMIT 1").first();
       }
+      if(!row&&provider==='meta_model_api'){
+        row=await env.DB.prepare("SELECT * FROM ops_secret_vault WHERE provider='custom' AND status!='revoked' AND (lower(name) LIKE '%meta model%' OR lower(name) LIKE '%muse%' OR lower(name) LIKE '%model_api%') ORDER BY updated_at DESC LIMIT 1").first();
+      }
       if(row)return await decrypt(env,row);
     }catch{}
   }
@@ -793,6 +797,7 @@ export async function verifySecret(env,ownerId,id){
       :row.provider==='firebase'?await verifyFirebase(secret)
       :row.provider==='railway'?await verifyRailway(secret)
       :row.provider==='kraken'?await verifyKraken(secret)
+      :row.provider==='meta_model_api'?await verifyOpenAICompatible('https://api.meta.ai/v1/models',secret,'meta_model_api')
       :(row.provider==='dataverse'||row.provider==='microsoft'||row.provider==='powerplatform')?await verifyDataverse(secret)
       :(row.provider==='gemini'||row.provider==='google_ai_studio')?await verifyGemini(secret)
       :row.provider==='groq'?await verifyOpenAICompatible('https://api.groq.com/openai/v1/models',secret,'groq')
