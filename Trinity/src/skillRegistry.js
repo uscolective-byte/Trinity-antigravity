@@ -2040,7 +2040,186 @@ export const sovereignAgentSkills = {
       executed_at: new Date().toISOString()
     };
   },
-  'esoteric_knowledge_mapper': async (params, env) => sovereignAgentSkills['esoteric-knowledge-mapper'](params, env)
+  'esoteric_knowledge_mapper': async (params, env) => sovereignAgentSkills['esoteric-knowledge-mapper'](params, env),
+
+  'openLocalFile': async (params = {}, env = {}, options = {}) => {
+    const input = typeof params === 'string' ? { relativePath: params } : (params || {});
+    const rawPath = String(input.relativePath ?? input.path ?? '').trim();
+    const deviceId = String(input.deviceId || 'pc-1').trim();
+    const allowedExt = new Set(['.txt', '.md', '.json', '.csv', '.log', '.pdf']);
+    const blockedExt = new Set(['.exe', '.bat', '.cmd', '.ps1', '.vbs', '.msi', '.scr', '.com', '.pif', '.sh', '.bash', '.zsh', '.js', '.mjs', '.cjs', '.jar', '.app', '.dmg', '.lnk', '.reg', '.dll']);
+
+    if (!rawPath || rawPath.length > 500 || /[\0\r\n]/.test(rawPath) || rawPath.startsWith('/') || rawPath.startsWith('\\') || /^[a-zA-Z]:[\\/]/.test(rawPath)) {
+      return { ok: false, action: 'open_file', deviceId, path: rawPath, error: 'PATH_NOT_ALLOWED_OR_MISSING', executionAvailable: false, verifiedExecution: false };
+    }
+    const segments = rawPath.split(/[\\/]+/);
+    if (segments.some(seg => seg === '..' || seg === '')) {
+      return { ok: false, action: 'open_file', deviceId, path: rawPath, error: 'PATH_NOT_ALLOWED_OR_MISSING', executionAvailable: false, verifiedExecution: false };
+    }
+    const dotIdx = rawPath.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? rawPath.slice(dotIdx).toLowerCase() : '';
+    if (!ext || blockedExt.has(ext) || !allowedExt.has(ext)) {
+      return { ok: false, action: 'open_file', deviceId, path: rawPath, error: 'EXTENSION_NOT_ALLOWED', executionAvailable: false, verifiedExecution: false };
+    }
+
+    const executor = typeof options.executor === 'function' ? options.executor : (typeof input.executor === 'function' ? input.executor : null);
+    if (executor) {
+      try {
+        const res = await executor({ relativePath: rawPath, deviceId });
+        if (res && res.ok === true && res.verifiedExecution === true) {
+          return {
+            ok: true,
+            action: 'open_file',
+            deviceId: res.deviceId || deviceId,
+            resolvedPath: res.resolvedPath || rawPath,
+            executionAvailable: true,
+            verifiedExecution: true,
+            receiptId: res.receiptId || res.receipt_id || `open-file:${crypto.randomUUID()}`
+          };
+        }
+        return {
+          ok: false,
+          action: 'open_file',
+          deviceId,
+          path: rawPath,
+          error: res?.error || 'OPEN_FAILED',
+          executionAvailable: Boolean(res?.executionAvailable),
+          verifiedExecution: false
+        };
+      } catch (err) {
+        return { ok: false, action: 'open_file', deviceId, path: rawPath, error: 'OPEN_FAILED', detail: String(err?.message || err), executionAvailable: true, verifiedExecution: false };
+      }
+    }
+
+    const bridgeService = env?.PC_BRIDGE_SERVICE;
+    if (bridgeService && typeof bridgeService.fetch === 'function') {
+      try {
+        const response = await bridgeService.fetch('https://pc-bridge.internal/v3/open-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'open_file', deviceId, relativePath: rawPath })
+        });
+        const data = await response.json().catch(() => null);
+        if (response.ok && data?.ok === true && data?.verifiedExecution === true && (data?.receiptId || data?.receipt_id)) {
+          return {
+            ok: true,
+            action: 'open_file',
+            deviceId: data.deviceId || deviceId,
+            resolvedPath: data.resolvedPath || rawPath,
+            executionAvailable: true,
+            verifiedExecution: true,
+            receiptId: data.receiptId || data.receipt_id
+          };
+        }
+        return {
+          ok: false,
+          action: 'open_file',
+          deviceId,
+          path: rawPath,
+          error: data?.error || `PC_BRIDGE_HTTP_${response.status}`,
+          executionAvailable: Boolean(data?.executionAvailable),
+          verifiedExecution: false
+        };
+      } catch (err) {
+        return { ok: false, action: 'open_file', deviceId, path: rawPath, error: 'PC_BRIDGE_UNREACHABLE', detail: String(err?.message || err), executionAvailable: false, verifiedExecution: false };
+      }
+    }
+
+    return {
+      ok: false,
+      action: 'open_file',
+      deviceId,
+      path: rawPath,
+      error: 'PC_BRIDGE_OFFLINE_OR_UNAVAILABLE',
+      executionAvailable: false,
+      verifiedExecution: false
+    };
+  },
+  'open_local_file': async (params, env, options) => sovereignAgentSkills['openLocalFile'](params, env, options),
+
+  'openWebPage': async (params = {}, env = {}, options = {}) => {
+    const input = typeof params === 'string' ? { url: params } : (params || {});
+    const rawUrl = String(input.url || '').trim();
+    const mode = input.mode === 'open_browser' ? 'open_browser' : 'fetch';
+    const isSafePublicHttps = (candidate) => {
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== 'https:') return null;
+        if (parsed.username || parsed.password) return null;
+        const host = parsed.hostname.toLowerCase();
+        if (!host || host === 'localhost' || host === '::1' || host === '0.0.0.0' || host.endsWith('.local') || host.endsWith('.internal')) return null;
+        if (/^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    };
+
+    const parsed = isSafePublicHttps(rawUrl);
+    if (!parsed) {
+      return { ok: false, action: 'open_url', mode, url: rawUrl, error: 'URL_NOT_ALLOWED', executionAvailable: true, verifiedExecution: false };
+    }
+
+    if (mode === 'open_browser') {
+      const executor = typeof options.executor === 'function' ? options.executor : (typeof input.executor === 'function' ? input.executor : null);
+      if (executor) {
+        try {
+          const res = await executor({ url: parsed.toString() });
+          if (res && res.ok === true && res.verifiedExecution === true) {
+            return {
+              ok: true,
+              action: 'open_url',
+              mode,
+              url: parsed.toString(),
+              executionAvailable: true,
+              verifiedExecution: true,
+              receiptId: res.receiptId || res.receipt_id || `open-url:${crypto.randomUUID()}`
+            };
+          }
+          return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: res?.error || 'OPEN_URL_FAILED', executionAvailable: Boolean(res?.executionAvailable), verifiedExecution: false };
+        } catch (err) {
+          return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: 'OPEN_URL_FAILED', detail: String(err?.message || err), executionAvailable: true, verifiedExecution: false };
+        }
+      }
+      return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: 'PC_BRIDGE_OFFLINE_OR_UNAVAILABLE', executionAvailable: false, verifiedExecution: false };
+    }
+
+    const fetchImpl = typeof options.fetchImpl === 'function' ? options.fetchImpl : (typeof input.fetchImpl === 'function' ? input.fetchImpl : globalThis.fetch);
+    if (typeof fetchImpl !== 'function') {
+      return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: 'FETCH_UNAVAILABLE', executionAvailable: false, verifiedExecution: false };
+    }
+
+    try {
+      const response = await fetchImpl(parsed.toString(), { method: 'GET', redirect: 'follow', headers: { 'User-Agent': 'Trinity-Web-Verifier/12.0' } });
+      const finalUrl = response.url ? String(response.url) : parsed.toString();
+      if (!isSafePublicHttps(finalUrl)) {
+        return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: 'REDIRECT_NOT_ALLOWED', executionAvailable: true, verifiedExecution: false };
+      }
+      if (!response.ok) {
+        return { ok: false, action: 'open_url', mode, url: parsed.toString(), finalUrl, status: response.status, error: `WEB_HTTP_${response.status}`, executionAvailable: true, verifiedExecution: false };
+      }
+      const rawBody = (await response.text()).slice(0, 8192);
+      const titleMatch = rawBody.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 200) : null;
+      const excerpt = rawBody.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+      return {
+        ok: true,
+        action: 'open_url',
+        mode,
+        url: parsed.toString(),
+        finalUrl,
+        status: response.status,
+        title,
+        excerpt,
+        executionAvailable: true,
+        verifiedExecution: true,
+        receiptId: `web-fetch:${crypto.randomUUID()}`
+      };
+    } catch (err) {
+      return { ok: false, action: 'open_url', mode, url: parsed.toString(), error: 'WEB_FETCH_FAILED', detail: String(err?.message || err), executionAvailable: true, verifiedExecution: false };
+    }
+  },
+  'open_web_page': async (params, env, options) => sovereignAgentSkills['openWebPage'](params, env, options)
 };
 
 export const skills = {

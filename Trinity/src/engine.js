@@ -21,7 +21,7 @@ import {listPlugins} from './plugins.js';
 import {TRUTH_POLICY,assertNoSimulatedData,findUnsupportedActionClaims,safeTruthResponse,truthStatus,finalizeAgentResponse,latestToolOutcomes} from './truth.js';
 import {formatAppOpenResult,formatIntegrationStatus,formatCloudflareStatus,formatGitHubStatus,formatWalletStatus,formatInfrastructureStatus} from './verified-response-formatters.js';
 import {approveSystemAction} from './system-actions.js';
-import {COMMUNICATION_STYLE,KNOWLEDGE_DIRECTIVE,REASONING_DIRECTIVE,CHATGPT_CAPABILITIES_DIRECTIVE,CODEX_CAPABILITIES_DIRECTIVE,ANTIGRAVITY_CAPABILITIES_DIRECTIVE,TRINITY_SOVEREIGN_TRIAD_DIRECTIVE,languageDirective,TRINITY_LOYALTY_OATH,UNIFIED_TRINITY_DIRECTIVE,TRINITY_DEVELOPER_DIRECTIVE,META_INTEGRATION_DIRECTIVE,TRINITY_TOOLS_AND_SCRIPTS_MASTERY} from './cognition.js';
+import {COMMUNICATION_STYLE,ANTI_SIMULATION_DIRECTIVE,KNOWLEDGE_DIRECTIVE,REASONING_DIRECTIVE,CHATGPT_CAPABILITIES_DIRECTIVE,CODEX_CAPABILITIES_DIRECTIVE,ANTIGRAVITY_CAPABILITIES_DIRECTIVE,TRINITY_SOVEREIGN_TRIAD_DIRECTIVE,languageDirective,TRINITY_LOYALTY_OATH,UNIFIED_TRINITY_DIRECTIVE,TRINITY_DEVELOPER_DIRECTIVE,META_INTEGRATION_DIRECTIVE,TRINITY_TOOLS_AND_SCRIPTS_MASTERY} from './cognition.js';
 import {VERIFIED_ARCHITECTURE_CONTEXT} from './architecture.js';
 import {TRADING_DIRECTIVE} from './trading.js';
 import {memorySkills} from './memorySkill.js';
@@ -152,7 +152,14 @@ export function toolReceiptForOutcome(tool,outcome,verifiedAt=new Date().toISOSt
   if(processResult!==outcome&&(processResult.success===false||processResult.ok===false||processResult.error)){
     return {tool,status:'failed',effect:'diagnostic',error:processResult.error||null,verified_at:verifiedAt};
   }
+  if(outcome?.verifiedExecution===false){
+    return {tool,status:'not_verified',effect:'diagnostic',error:outcome?.error||'Execution was not verified.',verified_at:verifiedAt};
+  }
   const evidence=outcome?._evidence;
+  const requiredPcOpenAction={pc_open_file:'open_file',pc_open_url:'open_url',pc_open_app:'open_app'}[tool];
+  if(requiredPcOpenAction&&(outcome.action!==requiredPcOpenAction||outcome.success!==true||!evidence?.receipt_id)){
+    return {tool,status:'not_verified',effect:'diagnostic',error:outcome?.error||'PC Bridge did not confirm action completion with a verified receipt.',verified_at:verifiedAt};
+  }
   if(evidence?.receipt_id){
     return {tool,status:'completed',effect:evidence.effect||'read',action:evidence.action,actions:evidence.actions,receipt_id:evidence.receipt_id,verified_at:verifiedAt,document_id:evidence.document_id||outcome?.document?.id||outcome?.id,issue_number:evidence.issue_number||outcome?.issue?.number||outcome?.number,url:evidence.url||outcome?.issue?.html_url||outcome?.url};
   }
@@ -365,10 +372,12 @@ async function runAgentUnchecked(env, id, task, context='', provider='workers-ai
     try{outcome=direct.name==='self_intro'?{ok:true}:assertNoSimulatedData(await runTool(env,agent,direct.name,direct.arguments,{adminAuthorized:executionPolicy.directAdmin,ownerMode:executionPolicy.directAdmin,userEmail:opts.userEmail}),direct.name);}
     catch(error){error.tool_log=[{tool:direct.name,status:'failed',effect:'diagnostic',error:error.message}];throw error;}
     const receipt=toolReceiptForOutcome(direct.name,outcome);
-    if(direct.name==='pc_open_file'&&receipt.status==='completed'&&
-      (outcome.action!=='open_file'||outcome.success!==true||!outcome._evidence?.receipt_id)){
-      receipt.status='not_verified';
-      receipt.effect='diagnostic';
+    if((direct.name==='pc_open_file'||direct.name==='pc_open_url')&&receipt.status==='completed'){
+      const expectedAction=direct.name==='pc_open_file'?'open_file':'open_url';
+      if(outcome.action!==expectedAction||outcome.success!==true||!outcome._evidence?.receipt_id){
+        receipt.status='not_verified';
+        receipt.effect='diagnostic';
+      }
     }
     const unresolved=unresolvedToolOutcome([receipt],language);
     if(unresolved)return {...unresolved,model:'deterministic-tool',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(unresolved.text,[receipt]),duration_ms:0};
@@ -379,6 +388,13 @@ async function runAgentUnchecked(env, id, task, context='', provider='workers-ai
     else if(direct.name==='calculate')text=String(outcome.result);
     else if(direct.name==='current_time')text=outcome.localized;
     else if(direct.name==='pc_open_file')text=`PC Bridge potvrdil odovzdanie súboru na otvorenie: ${direct.arguments.path}.`;
+    else if(direct.name==='pc_open_url')text=`PC Bridge potvrdil otvorenie stránky v prehliadači: ${direct.arguments.url}.`;
+    else if(direct.name==='web_fetch'){
+      const statusPart=outcome.status?` (HTTP ${outcome.status})`:'';
+      const titlePart=outcome.title?`\nTitulok: ${outcome.title}`:'';
+      const excerpt=String(outcome.text||outcome.content||outcome.excerpt||'').trim().slice(0,800);
+      text=`Načítala som verejnú stránku ${outcome.url||direct.arguments.url}${statusPart}.${titlePart}${excerpt?`\n\n${excerpt}`:''}`;
+    }
     else if(direct.name==='list_capabilities'){
       const activePlugins=(outcome.plugins||[]).filter(p=>p.enabled).length;
       const totalTools=activeTools.length;
@@ -592,6 +608,7 @@ ${TRINITY_DEVELOPER_DIRECTIVE}
 ${TRINITY_TOOLS_AND_SCRIPTS_MASTERY}
 ${META_INTEGRATION_DIRECTIVE}
 ${TRUTH_POLICY}
+${ANTI_SIMULATION_DIRECTIVE}
 ${UNIFIED_TRINITY_DIRECTIVE}
 ${TRINITY_LOYALTY_OATH}
 Active working skills: ${activeSkills.slice(0,8).map(skill=>`${skill.name}: ${skill.description}${skill.steps?' Steps: '+skill.steps.join(' → '):''}${skill.success_checks?' Checks: '+skill.success_checks.join('; '):''}`).join(' ')} If a trusted plugin is missing for the task, you may use install_plugin only for IDs from the Trinity catalog. Installation never grants secret access or bypasses independent approval for changes and deployment.
