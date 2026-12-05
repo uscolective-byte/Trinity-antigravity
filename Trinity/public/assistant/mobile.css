@@ -1710,3 +1710,37 @@ html body.studio-ui .settings-picker summary {padding:.6rem;cursor:pointer;font-
 html body.studio-ui .settings-picker #settings-sections {position:static!important;flex-wrap:wrap}
 html body.studio-ui #settings-view .settings-search {flex:2 1 18rem}
 html body.studio-ui:has(#login:not([hidden])) :is(.workspace-menu,.workspace-account){display:none!important}
+
+/* Metro Tar and Metro Ceramic workspace */
+html body.studio-ui:has(.metro-routes){
+ --ws-bg:#101212;--ws-rail:#101212;--ws-surface:#191c1c;--ws-text:#f2f0e9;--ws-muted:#b8bab6;--ws-border:#343837;--ws-accent:#ffd400;--ws-on-accent:#171704;--ws-selected:#38351d;--ws-shadow:none;
+}
+html[data-theme="light"] body.studio-ui:has(.metro-routes){
+ --ws-bg:#f3f2eb;--ws-rail:#faf9f2;--ws-surface:#fffefa;--ws-text:#191c1b;--ws-muted:#595c56;--ws-border:#c9ccc4;--ws-accent:#ffd400;--ws-on-accent:#171704;--ws-selected:#fff4af;
+}
+html body.studio-ui:has(.metro-routes) main header.atelier-topbar{
+ display:flex!important;align-items:center;gap:12px;padding:0 clamp(10px,2vw,28px)!important;
+ min-height:56px!important;border-top:3px solid #ffd400!important;border-bottom:1px solid var(--ws-border)!important;
+}
+html body.studio-ui:has(.metro-routes) .workspace-menu,
+html body.studio-ui .metro-routes button,
+html body.studio-ui .metro-new button{
+ font:700 17px/1.1 'Barlow Condensed','Arial Narrow',sans-serif!important;letter-spacing:.035em;
+}
+html body.studio-ui .workspace-menu span{margin-left:6px;letter-spacing:.09em}
+html body.studio-ui .metro-routes{display:flex;align-items:stretch;justify-content:center;flex:1;align-self:stretch;gap:clamp(4px,1vw,20px)}
+html body.studio-ui .metro-routes button{position:relative;background:transparent!important;color:var(--ws-muted)!important;border:0!important;border-radius:0!important;white-space:nowrap;min-height:44px}
+html body.studio-ui .metro-routes button:is(.active,[aria-current="page"],:hover){color:var(--ws-text)!important;box-shadow:inset 0 -3px #ffd400!important}
+html body.studio-ui .metro-new button{display:inline-flex!important;align-items:center;gap:6px;background:#ffd400!important;color:#171704!important;border:0!important;border-radius:4px!important;white-space:nowrap;padding:.65rem .85rem!important}
+html body.studio-ui .metro-new svg{width:16px;height:16px}
+html body.studio-ui:has(.metro-routes) .workspace-account{margin:0}
+html body.studio-ui:has(.metro-routes) :is(#chat-form,.panel,.hero-card,.message,.atelier-welcome-hero){border-radius:5px!important;box-shadow:none!important}
+html body.studio-ui:has(.metro-routes) #chat-form{border-top:2px solid var(--ws-border)!important;background:var(--ws-surface)!important}
+html body.studio-ui:has(.metro-routes) .page-heading{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
+html body.studio-ui:has(#login:not([hidden])) :is(.metro-routes,.metro-new){display:none!important}
+@media(max-width:850px){
+ html body.studio-ui:has(.metro-routes) main header.atelier-topbar{flex-wrap:wrap;gap:6px}
+ html body.studio-ui .metro-routes{order:5;flex:1 0 100%;min-width:0;justify-content:flex-start;overflow-x:auto}
+ html body.studio-ui .metro-new{margin-left:auto}
+}
+@media(max-width:460px){html body.studio-ui .metro-routes button{font-size:15px!important;padding:0 6px!important}}
