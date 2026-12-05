@@ -49,6 +49,7 @@ function secretsStoreMetadata(env: Env): Record<string, boolean> {
   return {
     OPENAI_SECRET: typeof env.OPENAI_SECRET?.get === "function",
     GOOGLE_SECRET: typeof env.GOOGLE_SECRET?.get === "function",
+    GOOGLE_SECRET_ALT: typeof env.GOOGLE_SECRET_ALT?.get === "function",
     GITHUB_SECRET: typeof env.GITHUB_SECRET?.get === "function",
     COPILOT_SECRET: typeof env.COPILOT_SECRET?.get === "function",
     CLOUDFLARE_SECRET: typeof env.CLOUDFLARE_SECRET?.get === "function",
@@ -79,7 +80,7 @@ export default {
       return Response.json({
         ok: true,
         service: "trinity-omni-bridge",
-        version: "2.0.0",
+        version: "2.0.1",
         environment: env.TRINITY_ENV || "production",
         mcpUrl: env.TRINITY_MCP_URL || "https://auru.space/mcp",
         telegramConnected: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),

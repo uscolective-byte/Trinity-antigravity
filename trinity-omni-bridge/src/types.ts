@@ -31,6 +31,7 @@ export interface Env {
   // Centralized Cloudflare Account Secrets Store bindings (store 5ba06ba934c343fa8c0dc5454ce67038)
   OPENAI_SECRET?: SecretsStoreSecret;
   GOOGLE_SECRET?: SecretsStoreSecret;
+  GOOGLE_SECRET_ALT?: SecretsStoreSecret;
   GITHUB_SECRET?: SecretsStoreSecret;
   COPILOT_SECRET?: SecretsStoreSecret;
   CLOUDFLARE_SECRET?: SecretsStoreSecret;

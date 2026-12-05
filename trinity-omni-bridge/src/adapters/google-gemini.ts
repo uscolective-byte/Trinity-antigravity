@@ -8,12 +8,12 @@ export const googleGeminiAdapter: BridgeAdapter = {
   actions: ["generate_content", "chat", "models", "embed"],
 
   isConfigured(env: Env): boolean {
-    return hasSecretBinding(env.GOOGLE_API_KEY, env.GOOGLE_SECRET);
+    return hasSecretBinding(env.GOOGLE_API_KEY, env.GOOGLE_SECRET_ALT, env.GOOGLE_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    const apiKey = await resolveSecret(env.GOOGLE_API_KEY, env.GOOGLE_SECRET);
-    if (!apiKey) throw new Error("Missing GOOGLE_API_KEY / GOOGLE_SECRET");
+    const apiKey = await resolveSecret(env.GOOGLE_API_KEY, env.GOOGLE_SECRET_ALT, env.GOOGLE_SECRET);
+    if (!apiKey) throw new Error("Missing GOOGLE_API_KEY / GOOGLE_SECRET_ALT / GOOGLE_SECRET");
 
     if (action === "models") {
       const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=30", {

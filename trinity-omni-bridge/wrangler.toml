@@ -26,6 +26,11 @@ store_id = "5ba06ba934c343fa8c0dc5454ce67038"
 secret_name = "apigoogle"
 
 [[secrets_store_secrets]]
+binding = "GOOGLE_SECRET_ALT"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "APIodgoogle"
+
+[[secrets_store_secrets]]
 binding = "GITHUB_SECRET"
 store_id = "5ba06ba934c343fa8c0dc5454ce67038"
 secret_name = "Githubefine"
