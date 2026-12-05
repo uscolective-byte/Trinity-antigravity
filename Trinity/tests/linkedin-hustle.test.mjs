@@ -126,10 +126,13 @@ function createHustleMockEnv(extraEnv = {}) {
           return { success: true, meta: { changes: 1 } };
         },
         async first() {
-          if (sql.includes('FROM ops_hustle_linkedin_oauth_states')) {
+          if (sql.includes('UPDATE ops_hustle_linkedin_oauth_states') && sql.includes('RETURNING redirect_uri')) {
             const [state_hash, owner_id, now] = this._args;
             const row = oauthStates.get(state_hash);
-            if (row && row.owner_id === owner_id && row.status === 'pending' && row.expires_at > now) return row;
+            if (row && row.owner_id === owner_id && row.status === 'pending' && row.expires_at > now) {
+              row.status = 'exchanging';
+              return { redirect_uri: row.redirect_uri };
+            }
             return null;
           }
           if (sql.includes('FROM ops_hustle_linkedin WHERE owner_id=?')) {
@@ -419,9 +422,11 @@ test('LinkedIn Hustle: real LinkedIn OAuth 2.0 start + callback encrypts secrets
   const validCb = new Request(`https://auru.space/api/assistant/hustle/linkedin/oauth/callback?code=authcode_xyz&state=${state}`, {
     headers: { Cookie: `trinity_li_oauth=${state}` }
   });
-  const finishRes = await finishLinkedInOAuth(env, validCb, 'basterix', {
+  let exchanges = 0;
+  const complete = () => finishLinkedInOAuth(env, validCb, 'basterix', {
     fetchImpl: async (url, init) => {
       if (String(url) === 'https://www.linkedin.com/oauth/v2/accessToken') {
+        exchanges++;
         assert.equal(init.method, 'POST');
         assert.match(String(init.body), /grant_type=authorization_code/);
         assert.match(String(init.body), /code=authcode_xyz/);
@@ -434,6 +439,10 @@ test('LinkedIn Hustle: real LinkedIn OAuth 2.0 start + callback encrypts secrets
       throw new Error(`Unexpected URL: ${url}`);
     }
   });
+  const callbacks = await Promise.allSettled([complete(), complete()]);
+  assert.equal(exchanges, 1);
+  assert.equal(callbacks.filter(result => result.status === 'rejected' && result.reason.status === 401).length, 1);
+  const finishRes = callbacks.find(result => result.status === 'fulfilled').value;
   assert.equal(finishRes.ok, true);
   assert.equal(finishRes.connected, true);
   assert.equal(finishRes.verified, true);

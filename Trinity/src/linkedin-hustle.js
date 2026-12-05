@@ -509,14 +509,13 @@ export async function finishLinkedInOAuth(env, request, ownerId = 'admin', { fet
 
   const stateHash = await hash(state);
   const stateRow = await env.DB.prepare(`
-    SELECT * FROM ops_hustle_linkedin_oauth_states
+    UPDATE ops_hustle_linkedin_oauth_states SET status='exchanging'
     WHERE state_hash=? AND owner_id=? AND status='pending' AND expires_at>?
+    RETURNING redirect_uri
   `).bind(stateHash, ownerId, Date.now()).first();
   if (!stateRow) {
     throw new HttpError(401, 'LinkedIn OAuth relácia vypršala alebo už bola použitá.');
   }
-
-  await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='exchanging' WHERE state_hash=?").bind(stateHash).run();
 
   if (oauthError || !code) {
     await env.DB.prepare("UPDATE ops_hustle_linkedin_oauth_states SET status='failed' WHERE state_hash=?").bind(stateHash).run();
