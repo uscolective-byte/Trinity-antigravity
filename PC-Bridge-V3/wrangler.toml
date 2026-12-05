@@ -7,6 +7,19 @@ workers_dev = false
 name = "BRIDGE_STATE"
 class_name = "BridgeState"
 
+# Option A (Worker secret):
+#   npx wrangler secret put BRIDGE_KEY
+#   Optional zero-downtime rotation fallback:
+#   npx wrangler secret put BRIDGE_KEY_PREVIOUS
+#
+# Option B (Cloudflare Account Secrets Store — canonical Trinity store):
+#   First create secret TRINITY_BRIDGE_KEY with --scopes workers in store 5ba06ba934c343fa8c0dc5454ce67038,
+#   then uncomment the binding below:
+# [[secrets_store_secrets]]
+# binding = "BRIDGE_KEY"
+# store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+# secret_name = "TRINITY_BRIDGE_KEY"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["BridgeState"]
