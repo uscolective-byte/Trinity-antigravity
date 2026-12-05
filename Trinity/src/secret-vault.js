@@ -12,7 +12,7 @@ import {HttpError} from './security.js';
 
 export const secretInputSchema=z.object({
   provider:z.enum([
-    'github','cloudflare','gemini','google_ai_studio','google_cloud','onedrive','local_bridge','openai','firecrawl','firebase','supabase','vercel','telegram','slack','discord','notion','linear','stripe','wordpress','resend','webhook','mcp_server','meta','dataverse','microsoft','powerplatform','custom','groq','deepseek','anthropic','claude','mistral','openrouter','revolut','paypal','metatrader5','linkedin','linkedin_oauth'
+    'github','cloudflare','gemini','google_ai_studio','google_cloud','onedrive','local_bridge','openai','firecrawl','firebase','supabase','vercel','railway','kraken','telegram','slack','discord','notion','linear','stripe','wordpress','resend','webhook','mcp_server','meta','dataverse','microsoft','powerplatform','custom','groq','deepseek','anthropic','claude','mistral','openrouter','revolut','paypal','metatrader5','linkedin','linkedin_oauth'
   ]),
   name:z.string().trim().min(2).max(80),
   secret:z.string().trim().min(8).max(65536)
@@ -140,6 +140,105 @@ export async function verifyAnthropic(secret,{fetcher=fetch}={}){
   if(!data||!Array.isArray(data.data))throw new Error('Anthropic did not return a valid model catalog.');
   const models=data.data.filter(item=>typeof item?.id==='string').map(item=>item.id);
   return {connected:true,provider:'anthropic',models,status:'verified',permission_verified:'models:read'};
+}
+
+export async function verifyRailway(secret,{fetcher=fetch}={}){
+  const clean=String(secret||'').trim();
+  if(!clean)throw new Error('Railway API token chýba.');
+  let response;
+  try{
+    response=await fetcher('https://backboard.railway.com/graphql/v2',{
+      method:'POST',
+      headers:{Authorization:`Bearer ${clean}`,'Content-Type':'application/json'},
+      body:JSON.stringify({query:'query { me { id name email } }'}),
+      signal:AbortSignal.timeout(12000),redirect:'manual'
+    });
+  }catch{throw new Error('Railway GraphQL API nie je dostupné; token ostáva neoverený.');}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||Array.isArray(data?.errors)&&data.errors.length||!data?.data?.me?.id){
+    const msg=data?.errors?.[0]?.message||`HTTP ${response.status}`;
+    throw new Error(`Railway odmietol token (${String(msg).slice(0,160)}).`);
+  }
+  const me=data.data.me;
+  return {
+    connected:true,
+    provider:'railway',
+    status:'verified',
+    permission_verified:'me:read',
+    user:{id:me.id,name:me.name||null,email:me.email||null}
+  };
+}
+
+export function parseKrakenCredential(secret){
+  const clean=String(secret||'').trim();
+  if(!clean)return null;
+  let apiKey='',apiSecret='';
+  if(clean.startsWith('{')){
+    try{
+      const parsed=JSON.parse(clean);
+      apiKey=String(parsed.api_key||parsed.apiKey||parsed.key||'').trim();
+      apiSecret=String(parsed.api_secret||parsed.apiSecret||parsed.secret||parsed.private_key||'').trim();
+    }catch{return null;}
+  }else{
+    const idx=clean.indexOf(':');
+    if(idx>0){
+      apiKey=clean.slice(0,idx).trim();
+      apiSecret=clean.slice(idx+1).trim();
+    }
+  }
+  if(!apiKey||!apiSecret)return null;
+  if(!/^[A-Za-z0-9+/=]+$/.test(apiSecret)||apiSecret.length<16)return null;
+  return {apiKey,apiSecret};
+}
+
+export async function signKrakenPrivateRequest(path,postData,nonce,apiSecretBase64){
+  const encoder=new TextEncoder();
+  const sha256=new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(`${nonce}${postData}`)));
+  const pathBytes=encoder.encode(path);
+  const message=new Uint8Array(pathBytes.length+sha256.length);
+  message.set(pathBytes,0);
+  message.set(sha256,pathBytes.length);
+  const keyBytes=Uint8Array.from(Buffer.from(apiSecretBase64,'base64'));
+  const hmacKey=await crypto.subtle.importKey('raw',keyBytes,{name:'HMAC',hash:'SHA-512'},false,['sign']);
+  const sig=new Uint8Array(await crypto.subtle.sign('HMAC',hmacKey,message));
+  return Buffer.from(sig).toString('base64');
+}
+
+export async function verifyKraken(secret,{fetcher=fetch}={}){
+  const creds=parseKrakenCredential(secret);
+  if(!creds){
+    throw new Error('Kraken poverenie vyžaduje JSON {"api_key":"...","api_secret":"..."} alebo formát api_key:api_secret (base64).');
+  }
+  const path='/0/private/Balance';
+  const nonce=String(Date.now()*1000);
+  const postData=new URLSearchParams({nonce}).toString();
+  const signature=await signKrakenPrivateRequest(path,postData,nonce,creds.apiSecret);
+  let response;
+  try{
+    response=await fetcher(`https://api.kraken.com${path}`,{
+      method:'POST',
+      headers:{
+        'API-Key':creds.apiKey,
+        'API-Sign':signature,
+        'Content-Type':'application/x-www-form-urlencoded',
+        'User-Agent':'Trinity-Integration-Hub/11.1'
+      },
+      body:postData,
+      signal:AbortSignal.timeout(12000),redirect:'manual'
+    });
+  }catch{throw new Error('Kraken API nie je dostupné; poverenie ostáva neoverené.');}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data||(Array.isArray(data.error)&&data.error.length>0)||!data.result||typeof data.result!=='object'){
+    const errText=Array.isArray(data?.error)&&data.error.length?data.error.join(', '):`HTTP ${response.status}`;
+    throw new Error(`Kraken odmietol poverenie (${String(errText).slice(0,160)}).`);
+  }
+  return {
+    connected:true,
+    provider:'kraken',
+    status:'verified',
+    permission_verified:'account:balance',
+    assets_count:Object.keys(data.result).length
+  };
 }
 
 export async function verifyTelegramBot(secret,{fetcher=fetch}={}){
@@ -578,6 +677,15 @@ export async function resolveProviderSecret(env,provider){
     firebase:[env?.FIREBASE_API_KEY,env?.FIREBASE_SERVICE_ACCOUNT,env?.TRINITY_FIREBASE_KEY],
     supabase:[env?.SUPABASE_KEY,env?.SUPABASE_SERVICE_ROLE_KEY],
     vercel:[env?.VERCEL_TOKEN],
+    railway:[env?.RAILWAY_API_TOKEN,env?.RAILWAY_TOKEN,env?.TRINITY_RAILWAY_TOKEN,env?.railway],
+    kraken:[
+      env?.KRAKEN_API_KEY&&env?.KRAKEN_API_SECRET
+        ?JSON.stringify({api_key:env.KRAKEN_API_KEY,api_secret:env.KRAKEN_API_SECRET})
+        :null,
+      env?.KRAKEN_CREDENTIALS,
+      env?.KRAKEN_API_KEY,
+      env?.kraken
+    ],
     telegram:[env?.TELEGRAM_BOT_TOKEN],
     slack:[env?.SLACK_WEBHOOK_URL,env?.SLACK_BOT_TOKEN],
     discord:[env?.DISCORD_WEBHOOK_URL,env?.DISCORD_BOT_TOKEN],
@@ -645,6 +753,12 @@ export async function resolveProviderSecret(env,provider){
       if(!row&&provider==='notion'){
         row=await env.DB.prepare("SELECT * FROM ops_secret_vault WHERE provider='custom' AND status!='revoked' AND lower(name) LIKE '%notion%' ORDER BY updated_at DESC LIMIT 1").first();
       }
+      if(!row&&provider==='railway'){
+        row=await env.DB.prepare("SELECT * FROM ops_secret_vault WHERE provider='custom' AND status!='revoked' AND lower(name) LIKE '%railway%' ORDER BY updated_at DESC LIMIT 1").first();
+      }
+      if(!row&&provider==='kraken'){
+        row=await env.DB.prepare("SELECT * FROM ops_secret_vault WHERE provider='custom' AND status!='revoked' AND lower(name) LIKE '%kraken%' ORDER BY updated_at DESC LIMIT 1").first();
+      }
       if(row)return await decrypt(env,row);
     }catch{}
   }
@@ -677,6 +791,8 @@ export async function verifySecret(env,ownerId,id){
       :row.provider==='openai'?await verifyOpenAI(secret)
       :row.provider==='firecrawl'?await verifyFirecrawl(secret)
       :row.provider==='firebase'?await verifyFirebase(secret)
+      :row.provider==='railway'?await verifyRailway(secret)
+      :row.provider==='kraken'?await verifyKraken(secret)
       :(row.provider==='dataverse'||row.provider==='microsoft'||row.provider==='powerplatform')?await verifyDataverse(secret)
       :(row.provider==='gemini'||row.provider==='google_ai_studio')?await verifyGemini(secret)
       :row.provider==='groq'?await verifyOpenAICompatible('https://api.groq.com/openai/v1/models',secret,'groq')

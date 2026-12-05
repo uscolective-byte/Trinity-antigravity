@@ -7,17 +7,33 @@ import { googleGeminiAdapter } from "./adapters/google-gemini";
 import { githubAdapter } from "./adapters/github";
 import { cloudflareAdapter } from "./adapters/cloudflare";
 import { antigravityAdapter, copilotAdapter, metaAiAdapter } from "./adapters/webhook-connectors";
+import {
+  openaiAdapter,
+  vercelAdapter,
+  firecrawlAdapter,
+  railwayAdapter,
+  krakenAdapter,
+  codexAdapter,
+  pcBridgeAdapter,
+} from "./adapters/ecosystem-connectors";
 
 function createRegistry(): AdapterRegistry {
   return new AdapterRegistry()
     .register(trinityMcpAdapter)
     .register(telegramAdapter)
     .register(anthropicAdapter)
+    .register(openaiAdapter)
     .register(googleGeminiAdapter)
     .register(githubAdapter)
     .register(cloudflareAdapter)
+    .register(vercelAdapter)
+    .register(firecrawlAdapter)
+    .register(railwayAdapter)
+    .register(krakenAdapter)
     .register(antigravityAdapter)
     .register(copilotAdapter)
+    .register(codexAdapter)
+    .register(pcBridgeAdapter)
     .register(metaAiAdapter);
 }
 

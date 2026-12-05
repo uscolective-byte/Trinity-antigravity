@@ -3,10 +3,10 @@
  * @subsystem CLOUD_AND_AI_INTEGRATIONS
  * @author Basterix (Root Architect)
  * @license Sovereign Irrevocable Covenant
- * @description Integrations for Cloudflare Edge, GitHub API, Firecrawl (Markdown RAG scraper), Firebase (Firestore + Hosting + D1 mirror), OneDrive, Google Cloud, Local Bridge, and Vercel.
+ * @description Integrations for Cloudflare Edge, GitHub API, Firecrawl (Markdown RAG scraper), Firebase (Firestore + Hosting + D1 mirror), OneDrive, Google Cloud, Local Bridge, Vercel, Railway, and Kraken.
  */
 import {verifyCloudflareToken} from './cloudflare-token.js';
-import {resolveProviderSecret} from './secret-vault.js';
+import {resolveProviderSecret,parseKrakenCredential,signKrakenPrivateRequest} from './secret-vault.js';
 import {createTrinityDocument} from './trinity-documents.js';
 
 export async function manageCloudflare(env, actor = 'trinity', action = 'status', params = {}) {
@@ -1198,8 +1198,415 @@ export async function manageVercel(env, actor = 'trinity', action = 'status', pa
   return { success: false, error: `Unknown Vercel action: ${action}` };
 }
 
+export async function manageRailway(env, actor = 'trinity', action = 'status', params = {}) {
+  const token = await resolveProviderSecret(env, 'railway');
+  if (!token) {
+    return {
+      success: false,
+      connected: false,
+      verified: false,
+      source: 'not_configured',
+      message: 'Railway API token nie je nakonfigurovaný. Ulož ho do Secret Vault (provider railway) alebo nastav RAILWAY_API_TOKEN.'
+    };
+  }
+
+  const gql = async (query, variables = {}) => {
+    const resp = await fetch('https://backboard.railway.com/graphql/v2', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Trinity-AI-Agent-Hub/11.1'
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(15000),
+      redirect: 'manual'
+    });
+    const data = await resp.json().catch(() => ({}));
+    const errMsg = Array.isArray(data?.errors) && data.errors.length
+      ? data.errors.map(e => e?.message || 'GraphQL error').join('; ')
+      : null;
+    return { ok: resp.ok && !errMsg, status: resp.status, data: data?.data || null, error: errMsg };
+  };
+
+  if (action === 'status') {
+    try {
+      const res = await gql('query { me { id name email } }');
+      if (res.ok && res.data?.me?.id) {
+        return {
+          success: true,
+          connected: true,
+          verified: true,
+          source: 'railway_graphql_v2',
+          user: {
+            id: res.data.me.id,
+            name: res.data.me.name || null,
+            email: res.data.me.email || null
+          }
+        };
+      }
+      return {
+        success: false,
+        connected: false,
+        verified: false,
+        error: `Railway GraphQL API vrátilo HTTP ${res.status}: ${res.error || 'access denied'}`
+      };
+    } catch (err) {
+      return { success: false, connected: false, verified: false, error: err.message };
+    }
+  }
+
+  if (action === 'list_projects') {
+    const limit = Math.min(Math.max(Number(params.limit) || 20, 1), 50);
+    const res = await gql(
+      'query($first: Int) { projects(first: $first) { edges { node { id name description createdAt updatedAt services { edges { node { id name } } } environments { edges { node { id name } } } } } } }',
+      { first: limit }
+    );
+    const projects = (res.data?.projects?.edges || []).map(({ node }) => ({
+      id: node.id,
+      name: node.name,
+      description: node.description || null,
+      created_at: node.createdAt || null,
+      updated_at: node.updatedAt || null,
+      services: (node.services?.edges || []).map(e => ({ id: e.node.id, name: e.node.name })),
+      environments: (node.environments?.edges || []).map(e => ({ id: e.node.id, name: e.node.name }))
+    }));
+    return {
+      success: res.ok,
+      projects,
+      total: projects.length,
+      ...(res.ok ? {} : { error: `Railway HTTP ${res.status}: ${res.error || 'Failed to list projects'}` })
+    };
+  }
+
+  if (action === 'get_project') {
+    const projectId = String(params.projectId || params.id || '').trim();
+    if (!projectId) return { success: false, error: 'Missing projectId to inspect Railway project.' };
+    const res = await gql(
+      'query($id: String!) { project(id: $id) { id name description createdAt updatedAt services { edges { node { id name } } } environments { edges { node { id name } } } } }',
+      { id: projectId }
+    );
+    const node = res.data?.project || null;
+    return {
+      success: res.ok && Boolean(node),
+      project: node ? {
+        id: node.id,
+        name: node.name,
+        description: node.description || null,
+        created_at: node.createdAt || null,
+        updated_at: node.updatedAt || null,
+        services: (node.services?.edges || []).map(e => ({ id: e.node.id, name: e.node.name })),
+        environments: (node.environments?.edges || []).map(e => ({ id: e.node.id, name: e.node.name }))
+      } : null,
+      ...(res.ok && node ? {} : { error: `Railway HTTP ${res.status}: ${res.error || 'Project not found'}` })
+    };
+  }
+
+  if (action === 'list_deployments') {
+    const input = {};
+    if (params.projectId) input.projectId = String(params.projectId).trim();
+    if (params.serviceId) input.serviceId = String(params.serviceId).trim();
+    if (params.environmentId) input.environmentId = String(params.environmentId).trim();
+    const first = Math.min(Math.max(Number(params.limit) || 15, 1), 50);
+    const res = await gql(
+      'query($input: DeploymentListInput!, $first: Int) { deployments(input: $input, first: $first) { edges { node { id status staticUrl createdAt updatedAt } } } }',
+      { input, first }
+    );
+    const deployments = (res.data?.deployments?.edges || []).map(({ node }) => ({
+      id: node.id,
+      status: node.status || null,
+      url: node.staticUrl ? (node.staticUrl.startsWith('http') ? node.staticUrl : `https://${node.staticUrl}`) : null,
+      created_at: node.createdAt || null,
+      updated_at: node.updatedAt || null
+    }));
+    return {
+      success: res.ok,
+      deployments,
+      total: deployments.length,
+      ...(res.ok ? {} : { error: `Railway HTTP ${res.status}: ${res.error || 'Failed to list deployments'}` })
+    };
+  }
+
+  if (action === 'redeploy') {
+    const deploymentId = String(params.deploymentId || params.id || '').trim();
+    if (!deploymentId) return { success: false, error: 'Missing deploymentId for Railway redeploy.' };
+    const res = await gql(
+      'mutation($id: String!) { deploymentRedeploy(id: $id) { id status createdAt } }',
+      { id: deploymentId }
+    );
+    const dep = res.data?.deploymentRedeploy || null;
+    return {
+      success: res.ok && Boolean(dep?.id),
+      deployment: dep ? { id: dep.id, status: dep.status || 'DEPLOYING', created_at: dep.createdAt || null } : null,
+      ...(res.ok && dep?.id ? {} : { error: `Railway HTTP ${res.status}: ${res.error || 'Redeploy failed'}` })
+    };
+  }
+
+  if (action === 'restart_deployment') {
+    const deploymentId = String(params.deploymentId || params.id || '').trim();
+    if (!deploymentId) return { success: false, error: 'Missing deploymentId to restart Railway deployment.' };
+    const res = await gql(
+      'mutation($id: String!) { deploymentRestart(id: $id) }',
+      { id: deploymentId }
+    );
+    return {
+      success: res.ok && res.data?.deploymentRestart === true,
+      restarted: res.ok && res.data?.deploymentRestart === true,
+      deployment_id: deploymentId,
+      ...(res.ok ? {} : { error: `Railway HTTP ${res.status}: ${res.error || 'Restart failed'}` })
+    };
+  }
+
+  return { success: false, error: `Unknown Railway action: ${action}` };
+}
+
+export async function manageKraken(env, actor = 'trinity', action = 'status', params = {}) {
+  const publicGet = async (path, query = '') => {
+    const url = `https://api.kraken.com${path}${query ? `?${query}` : ''}`;
+    const resp = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Trinity-AI-Agent-Hub/11.1' },
+      signal: AbortSignal.timeout(12000),
+      redirect: 'manual'
+    });
+    const data = await resp.json().catch(() => null);
+    const errList = Array.isArray(data?.error) ? data.error : [];
+    return {
+      ok: resp.ok && Boolean(data) && errList.length === 0 && Boolean(data.result),
+      status: resp.status,
+      result: data?.result || null,
+      error: errList.length ? errList.join(', ') : (resp.ok ? null : `HTTP ${resp.status}`)
+    };
+  };
+
+  if (action === 'system_status') {
+    const res = await publicGet('/0/public/SystemStatus');
+    return {
+      success: res.ok,
+      source: 'kraken_public_api',
+      market_status: res.result?.status || null,
+      timestamp: res.result?.timestamp || null,
+      ...(res.ok ? {} : { error: `Kraken public status error: ${res.error}` })
+    };
+  }
+
+  if (action === 'ticker') {
+    const pair = String(params.pair || 'XXBTZEUR,XETHZEUR,SOLUSD').trim();
+    if (!/^[A-Za-z0-9,._-]{2,120}$/.test(pair)) {
+      return { success: false, error: 'Neplatný formát obchodného páru pre Kraken ticker.' };
+    }
+    const res = await publicGet('/0/public/Ticker', `pair=${encodeURIComponent(pair)}`);
+    const tickers = res.ok && res.result
+      ? Object.fromEntries(Object.entries(res.result).map(([k, v]) => [k, {
+          ask: v?.a?.[0] || null,
+          bid: v?.b?.[0] || null,
+          last: v?.c?.[0] || null,
+          volume_24h: v?.v?.[1] || null,
+          high_24h: v?.h?.[1] || null,
+          low_24h: v?.l?.[1] || null
+        }]))
+      : {};
+    return {
+      success: res.ok,
+      source: 'kraken_public_api',
+      pair,
+      tickers,
+      ...(res.ok ? {} : { error: `Kraken ticker error: ${res.error}` })
+    };
+  }
+
+  if (action === 'assets') {
+    const asset = params.asset ? String(params.asset).trim() : '';
+    if (asset && !/^[A-Za-z0-9,._-]{1,120}$/.test(asset)) {
+      return { success: false, error: 'Neplatný parameter asset pre Kraken.' };
+    }
+    const res = await publicGet('/0/public/Assets', asset ? `asset=${encodeURIComponent(asset)}` : '');
+    const entries = res.ok && res.result ? Object.entries(res.result).slice(0, 40) : [];
+    return {
+      success: res.ok,
+      source: 'kraken_public_api',
+      total: res.ok && res.result ? Object.keys(res.result).length : 0,
+      assets: entries.map(([code, info]) => ({
+        code,
+        altname: info?.altname || code,
+        aclass: info?.aclass || null,
+        decimals: info?.decimals ?? null,
+        status: info?.status || null
+      })),
+      ...(res.ok ? {} : { error: `Kraken assets error: ${res.error}` })
+    };
+  }
+
+  if (action === 'ohlc') {
+    const pair = String(params.pair || 'XXBTZEUR').trim();
+    const interval = Number(params.interval) || 60;
+    if (!/^[A-Za-z0-9._-]{2,40}$/.test(pair)) {
+      return { success: false, error: 'Neplatný pár pre Kraken OHLC.' };
+    }
+    if (![1, 5, 15, 30, 60, 240, 1440, 10080, 21600].includes(interval)) {
+      return { success: false, error: 'Neplatný interval pre Kraken OHLC.' };
+    }
+    const res = await publicGet('/0/public/OHLC', `pair=${encodeURIComponent(pair)}&interval=${interval}`);
+    const seriesKey = res.ok && res.result ? Object.keys(res.result).find(k => k !== 'last') : null;
+    const candles = seriesKey && Array.isArray(res.result[seriesKey])
+      ? res.result[seriesKey].slice(-24).map(c => ({
+          time: c[0], open: c[1], high: c[2], low: c[3], close: c[4], vwap: c[5], volume: c[6]
+        }))
+      : [];
+    return {
+      success: res.ok,
+      source: 'kraken_public_api',
+      pair: seriesKey || pair,
+      interval,
+      candles,
+      ...(res.ok ? {} : { error: `Kraken OHLC error: ${res.error}` })
+    };
+  }
+
+  const rawSecret = await resolveProviderSecret(env, 'kraken');
+  const creds = parseKrakenCredential(rawSecret);
+
+  const privatePost = async (path, extraParams = {}) => {
+    if (!creds) {
+      return {
+        ok: false,
+        status: 503,
+        result: null,
+        error: 'Kraken API kľúče nie sú nakonfigurované. Ulož JSON {"api_key":"...","api_secret":"..."} do Secret Vault (provider kraken).'
+      };
+    }
+    const nonce = String(Date.now() * 1000);
+    const bodyParams = new URLSearchParams({ nonce, ...extraParams });
+    const postData = bodyParams.toString();
+    const signature = await signKrakenPrivateRequest(path, postData, nonce, creds.apiSecret);
+    const resp = await fetch(`https://api.kraken.com${path}`, {
+      method: 'POST',
+      headers: {
+        'API-Key': creds.apiKey,
+        'API-Sign': signature,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Trinity-AI-Agent-Hub/11.1'
+      },
+      body: postData,
+      signal: AbortSignal.timeout(15000),
+      redirect: 'manual'
+    });
+    const data = await resp.json().catch(() => null);
+    const errList = Array.isArray(data?.error) ? data.error : [];
+    return {
+      ok: resp.ok && Boolean(data) && errList.length === 0 && Boolean(data.result),
+      status: resp.status,
+      result: data?.result || null,
+      error: errList.length ? errList.join(', ') : (resp.ok ? null : `HTTP ${resp.status}`)
+    };
+  };
+
+  if (action === 'status') {
+    const pub = await publicGet('/0/public/SystemStatus').catch(() => ({ ok: false, result: null, error: 'unreachable' }));
+    if (!creds) {
+      return {
+        success: false,
+        connected: false,
+        verified: false,
+        public_api_reachable: pub.ok,
+        market_status: pub.result?.status || null,
+        source: 'not_configured',
+        message: 'Kraken účet nie je prepojený. Ulož API kľúč a tajný kľúč ako JSON {"api_key":"...","api_secret":"..."} do Secret Vault (provider kraken).'
+      };
+    }
+    const priv = await privatePost('/0/private/Balance');
+    if (priv.ok) {
+      return {
+        success: true,
+        connected: true,
+        verified: true,
+        public_api_reachable: pub.ok,
+        market_status: pub.result?.status || null,
+        source: 'kraken_private_api',
+        assets_count: Object.keys(priv.result || {}).length
+      };
+    }
+    return {
+      success: false,
+      connected: false,
+      verified: false,
+      public_api_reachable: pub.ok,
+      market_status: pub.result?.status || null,
+      error: `Kraken overenie účtu zlyhalo: ${priv.error}`
+    };
+  }
+
+  if (action === 'balance') {
+    const res = await privatePost('/0/private/Balance');
+    return {
+      success: res.ok,
+      source: 'kraken_private_api',
+      balances: res.ok ? res.result : {},
+      assets_count: res.ok ? Object.keys(res.result || {}).length : 0,
+      ...(res.ok ? {} : { error: res.error })
+    };
+  }
+
+  if (action === 'trade_balance') {
+    const asset = String(params.asset || 'ZEUR').trim();
+    if (!/^[A-Za-z0-9._]{2,16}$/.test(asset)) {
+      return { success: false, error: 'Neplatná referenčná mena pre Kraken trade_balance.' };
+    }
+    const res = await privatePost('/0/private/TradeBalance', { asset });
+    return {
+      success: res.ok,
+      source: 'kraken_private_api',
+      asset,
+      trade_balance: res.ok ? res.result : null,
+      ...(res.ok ? {} : { error: res.error })
+    };
+  }
+
+  if (action === 'open_orders') {
+    const res = await privatePost('/0/private/OpenOrders', { trades: 'false' });
+    const orders = res.ok && res.result?.open
+      ? Object.entries(res.result.open).map(([txid, o]) => ({
+          txid,
+          status: o.status || null,
+          pair: o.descr?.pair || null,
+          type: o.descr?.type || null,
+          ordertype: o.descr?.ordertype || null,
+          price: o.descr?.price || null,
+          vol: o.vol || null,
+          vol_exec: o.vol_exec || null
+        }))
+      : [];
+    return {
+      success: res.ok,
+      source: 'kraken_private_api',
+      orders,
+      total: orders.length,
+      ...(res.ok ? {} : { error: res.error })
+    };
+  }
+
+  if (action === 'cancel_order') {
+    const txid = String(params.txid || params.orderId || '').trim();
+    if (!/^[A-Za-z0-9-]{6,64}$/.test(txid)) {
+      return { success: false, error: 'Chýba platné txid objednávky pre zrušenie na Krakene.' };
+    }
+    const res = await privatePost('/0/private/CancelOrder', { txid });
+    return {
+      success: res.ok,
+      source: 'kraken_private_api',
+      txid,
+      cancelled_count: res.ok ? Number(res.result?.count || 0) : 0,
+      ...(res.ok ? {} : { error: res.error })
+    };
+  }
+
+  return { success: false, error: `Unknown Kraken action: ${action}` };
+}
+
 export async function listAllIntegrations(env) {
-  const [cfToken, ghToken, oneToken, gcToken, fcToken, fbToken, sbToken, vcToken] = await Promise.all([
+  const [
+    cfToken, ghToken, oneToken, gcToken, fcToken, fbToken, sbToken, vcToken,
+    rwToken, krToken, oaToken, gemToken, antToken, copToken
+  ] = await Promise.all([
     resolveProviderSecret(env, 'cloudflare'),
     resolveProviderSecret(env, 'github'),
     resolveProviderSecret(env, 'onedrive'),
@@ -1207,7 +1614,13 @@ export async function listAllIntegrations(env) {
     resolveProviderSecret(env, 'firecrawl'),
     resolveProviderSecret(env, 'firebase'),
     resolveProviderSecret(env, 'supabase'),
-    resolveProviderSecret(env, 'vercel')
+    resolveProviderSecret(env, 'vercel'),
+    resolveProviderSecret(env, 'railway'),
+    resolveProviderSecret(env, 'kraken'),
+    resolveProviderSecret(env, 'openai'),
+    resolveProviderSecret(env, 'gemini'),
+    resolveProviderSecret(env, 'anthropic'),
+    resolveProviderSecret(env, 'copilot')
   ]);
 
   return [
@@ -1230,6 +1643,24 @@ export async function listAllIntegrations(env) {
       description: 'Full bidirectional management (Read & Write): Vercel projects, production and preview deployments, domains, and environment variable metadata (without reading secret values).'
     },
     {
+      id: 'railway',
+      name: 'Railway Cloud Deployments & Services',
+      category: 'Cloud & Infrastructure',
+      status: rwToken ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['read', 'write', 'list_projects', 'get_project', 'list_deployments', 'redeploy', 'restart_deployment'],
+      description: 'Official Railway GraphQL v2 API connector: inspect projects, services, environments, deployments, and trigger admin-gated redeploys/restarts.'
+    },
+    {
+      id: 'kraken',
+      name: 'Kraken Exchange (Crypto Market & Account API)',
+      category: 'Financial Services & Exchanges',
+      status: krToken ? 'configured' : 'public-market-ready',
+      access_mode: 'read_write',
+      capabilities: ['system_status', 'ticker', 'assets', 'ohlc', 'balance', 'trade_balance', 'open_orders', 'cancel_order'],
+      description: 'Kraken REST v0 integration: live public market data (ticker, OHLC, assets, system status) plus HMAC-SHA512 signed private account balances and order management.'
+    },
+    {
       id: 'github',
       name: 'GitHub Repository & Actions',
       category: 'Code & CI/CD',
@@ -1237,6 +1668,60 @@ export async function listAllIntegrations(env) {
       access_mode: 'read_write',
       capabilities: ['read', 'write', 'commit', 'pull_request', 'issues', 'workflow_dispatch'],
       description: 'Full bidirectional management (Read & Write): canonical repository uscolective-byte/Trinity-antigravity, file commits, PRs, issues, and Actions.'
+    },
+    {
+      id: 'openai',
+      name: 'OpenAI / ChatGPT API',
+      category: 'AI & Reasoning',
+      status: oaToken ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['chat', 'streaming', 'consensus', 'models'],
+      description: 'Direct OpenAI API bridge (GPT-4.1 / GPT-4o / o-series) integrated into chat routing and Multi-Model Consensus Bus.'
+    },
+    {
+      id: 'gemini',
+      name: 'Google Gemini API',
+      category: 'AI & Reasoning',
+      status: gemToken ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['chat', 'streaming', 'consensus', 'gems', 'models'],
+      description: 'Google Gemini API bridge powering Gemini Gems, Multi-Model Consensus, and Trinity chat inference.'
+    },
+    {
+      id: 'anthropic',
+      name: 'Anthropic Claude API',
+      category: 'AI & Reasoning',
+      status: antToken ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['chat', 'streaming', 'consensus', 'execute_claude', 'models'],
+      description: 'Anthropic Messages API connector (Claude Sonnet / Opus / Haiku) integrated into execute_claude, chat streaming, and Multi-Model Consensus.'
+    },
+    {
+      id: 'copilot',
+      name: 'GitHub Copilot & Copilot Studio',
+      category: 'AI Agents & Co-Development',
+      status: (copToken || env?.COPILOT_STUDIO_SECRET) ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['copilot_chat', 'mcp_bridge', 'skills', 'plugins'],
+      description: 'Trinity Copilot Agent and Copilot Studio / MCP connector with scoped skill boundaries and Secrets Store binding support.'
+    },
+    {
+      id: 'codex',
+      name: 'OpenAI Codex MCP Bridge',
+      category: 'AI Agents & Co-Development',
+      status: (env?.MCP_TOKEN || env?.TRINITY_MCP_TOKEN || env?.TRINITY_OPS_KEY) ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['mcp_http', 'stdio_bridge', 'repo_workflow', '48_tools'],
+      description: 'Scoped MCP JSON-RPC 2.0 bridge (/mcp + Trinity/scripts/trinity-codex-mcp.mjs) connecting Codex agents to all 48 Trinity tools.'
+    },
+    {
+      id: 'antigravity',
+      name: 'Google Antigravity Triad Bridge',
+      category: 'AI Agents & Co-Development',
+      status: (env?.MCP_TOKEN || env?.TRINITY_OPS_KEY || env?.TRINITY_GITHUB_REPO) ? 'configured' : 'ready',
+      access_mode: 'read_write',
+      capabilities: ['mcp_bridge', 'triad_subagents', 'github_sync', 'cloudflare_mcp'],
+      description: 'Antigravity development hub bridge linking canonical repo uscolective-byte/Trinity-antigravity, Cloudflare MCP, Google Drive, and Trinity Triad tools.'
     },
     {
       id: 'onedrive',

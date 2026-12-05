@@ -8,7 +8,7 @@
 import {languageDirective,PRODUCT_RECOMMENDATIONS_DIRECTIVE,CONVERSATION_CONTINUITY_DIRECTIVE} from './cognition.js';
 
 export const FAST_TOOLS=new Set([
-  'diagnostic_ping','pc_file_read','pc_open_file','pc_open_app','pc_open_url','onedrive_manage','vercel_manage','google_cloud_manage','google_ai_studio','google_drive_verify',
+  'diagnostic_ping','pc_file_read','pc_open_file','pc_open_app','pc_open_url','onedrive_manage','vercel_manage','railway_manage','kraken_manage','google_cloud_manage','google_ai_studio','google_drive_verify',
   'calculate','current_time','analyze_text','convert_units','statistics','infrastructure_status','project_snapshot',
   'search_memory','knowledge_search','web_search','web_fetch','browser_scrape','browser_render','github_manage',
   'list_capabilities','list_skills','list_connectors','service_status','integration_status',
@@ -150,6 +150,10 @@ export function directChatTool(task,tools){
  if(tools.includes('vercel_manage')&&/^(?:prosim\s+)?(?:skontroluj|over|stav)\s+vercel[?.!]*$/.test(text))return {name:'vercel_manage',arguments:{action:'status'}};
  if(tools.includes('vercel_manage')&&/^(?:prosim\s+)?(?:vypis|zobraz)\s+(?:mi\s+)?projekty\s+(?:na|vo|v)\s+vercel[iu]?[?.!]*$/.test(text))return {name:'vercel_manage',arguments:{action:'list_projects'}};
  if(tools.includes('vercel_manage')&&/^(?:prosim\s+)?(?:vypis|zobraz)\s+(?:mi\s+)?(?:nasadenia|deploye|deployments)\s+(?:na|vo|v)\s+vercel[iu]?[?.!]*$/.test(text))return {name:'vercel_manage',arguments:{action:'list_deployments'}};
+ if(tools.includes('railway_manage')&&/^(?:prosim\s+)?(?:skontroluj|over|stav)\s+railway[?.!]*$/.test(text))return {name:'railway_manage',arguments:{action:'status'}};
+ if(tools.includes('railway_manage')&&/^(?:prosim\s+)?(?:vypis|zobraz)\s+(?:mi\s+)?projekty\s+(?:na|vo|v)\s+railway[?.!]*$/.test(text))return {name:'railway_manage',arguments:{action:'list_projects'}};
+ if(tools.includes('kraken_manage')&&/^(?:prosim\s+)?(?:skontroluj|over|stav)\s+kraken[?.!]*$/.test(text))return {name:'kraken_manage',arguments:{action:'status'}};
+ if(tools.includes('kraken_manage')&&/^(?:prosim\s+)?(?:zostatok|balance)\s+(?:na|v)\s+kraken[e]?[?.!]*$/.test(text))return {name:'kraken_manage',arguments:{action:'balance'}};
  if(tools.includes('google_cloud_manage')&&/^(?:prosim\s+)?(?:vypis|zobraz)\s+(?:mi\s+)?(?:gemini\s+modely|modely\s+gemini)[?.!]*$/.test(text))return {name:'google_cloud_manage',arguments:{action:'list_models'}};
  if(tools.includes('google_ai_studio')&&/^(?:prosim\s+)?(?:skontroluj|over|stav)\s+(?:google\s+)?ai\s*studio[?.!]*$/.test(text))return {name:'google_ai_studio',arguments:{action:'status'}};
  if(tools.includes('google_ai_studio')&&/^(?:prosim\s+)?(?:vypis|zobraz)\s+(?:mi\s+)?modely\s+(?:v\s+|z\s+)?(?:google\s+)?ai\s*studi[au][?.!]*$/.test(text))return {name:'google_ai_studio',arguments:{action:'list_models'}};

@@ -6,10 +6,16 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   ANTHROPIC_API_KEY?: string;
+  OPENAI_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   GITHUB_TOKEN?: string;
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_ACCOUNT_ID?: string;
+  VERCEL_TOKEN?: string;
+  FIRECRAWL_API_KEY?: string;
+  RAILWAY_API_TOKEN?: string;
+  KRAKEN_API_KEY?: string;
+  KRAKEN_API_SECRET?: string;
   META_APP_ID?: string;
   META_APP_SECRET?: string;
 }

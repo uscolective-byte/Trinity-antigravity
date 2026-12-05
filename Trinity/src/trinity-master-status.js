@@ -27,11 +27,18 @@ export function trinityMasterStatus(env,pcBridge=null){
     },
     credentials:{
       gemini:{binding:store.providers.gemini.binding,configured:store.providers.gemini.configured||configured('GEMINI_API_KEY'),oauth_linked:false,provider_verified:false},
-      copilot:{binding:store.providers.copilot.binding,configured:store.providers.copilot.configured||configured('COPILOT_API_TOKEN'),oauth_linked:false,provider_verified:false},
+      google_ai_studio:{configured:store.providers.gemini.configured||configured('GOOGLE_AI_STUDIO_API_KEY')||configured('GEMINI_API_KEY'),provider_verified:false},
+      google_cloud:{project_id:env?.GOOGLE_PROJECT_ID||null,configured:configured('GOOGLE_CLIENT_SECRET')||configured('GOOGLE_CLOUD_TOKEN'),oauth_linked:false,provider_verified:false},
+      copilot:{binding:store.providers.copilot.binding,configured:store.providers.copilot.configured||configured('COPILOT_API_TOKEN')||configured('copilot'),oauth_linked:false,provider_verified:false},
       chatgpt_openai_api:{configured:configured('OPENAI_API_KEY'),chatgpt_account_linked:false,provider_verified:false},
       claude_anthropic_api:{configured:configured('ANTHROPIC_API_KEY'),claude_account_linked:false,provider_verified:false},
       github:{configured:configured('TRINITY_GITHUB_TOKEN')||configured('GITHUB_TOKEN'),authenticated:false,repository_permissions_verified:false},
-      codex:{github_repository_workflow:true,codex_account_linked:false}
+      codex:{github_repository_workflow:true,mcp_configured:configured('MCP_TOKEN')||configured('TRINITY_MCP_TOKEN')||configured('TRINITY_OPS_KEY'),codex_account_linked:false},
+      antigravity:{github_repository_workflow:true,mcp_configured:configured('MCP_TOKEN')||configured('TRINITY_OPS_KEY'),connected:false},
+      vercel:{configured:configured('VERCEL_TOKEN'),provider_verified:false},
+      firecrawl:{configured:configured('FIRECRAWL_API_KEY')||configured('TRINITY_FIRECRAWL_KEY')||configured('firecrawl'),provider_verified:false},
+      railway:{configured:configured('RAILWAY_API_TOKEN')||configured('RAILWAY_TOKEN'),provider_verified:false},
+      kraken:{configured:(configured('KRAKEN_API_KEY')&&configured('KRAKEN_API_SECRET'))||configured('KRAKEN_CREDENTIALS'),public_market_available:true,provider_verified:false}
     },
     pc:{
       status:pcBridge==null?'unknown':connectedPC?'bridge-reported-connected':'offline',
