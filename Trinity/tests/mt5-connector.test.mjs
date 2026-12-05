@@ -316,8 +316,8 @@ test('MT5 Integration: banking-connectors, wallet-terminals overview, tools.js (
   assert.equal(toolRes.broker, 'IC Markets');
 
   // 4. UI files contain MT5 pane, fixed res.channels lookup, and XSS escaping
-  const chatHtml = await readFile(join(process.cwd(), 'public', 'assistant', 'chat.html'), 'utf8');
-  const chatJs = await readFile(join(process.cwd(), 'public', 'assistant', 'chat.js.txt'), 'utf8');
+  const chatHtml = await readFile(new URL('../public/assistant/chat.html', import.meta.url), 'utf8');
+  const chatJs = await readFile(new URL('../public/assistant/chat.js.txt', import.meta.url), 'utf8');
   assert.match(chatHtml, /id="wallet-pane-mt5"/);
   assert.match(chatHtml, /id="wallet-mt5-form"/);
   assert.match(chatHtml, /id="payout-recipient-name"/);
