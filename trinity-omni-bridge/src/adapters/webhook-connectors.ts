@@ -1,4 +1,5 @@
 import { BridgeAdapter, Env } from "../types";
+import { hasSecretBinding, resolveSecret } from "../secrets";
 
 export const antigravityAdapter: BridgeAdapter = {
   id: "antigravity",
@@ -38,21 +39,22 @@ export const copilotAdapter: BridgeAdapter = {
   description: "Integration with Microsoft Copilot Studio, Azure Foundry Agents, and 365 Bridge",
   actions: ["chat", "azure_invoke", "sync_context"],
 
-  isConfigured(): boolean {
-    return true;
+  isConfigured(env: Env): boolean {
+    return hasSecretBinding(env.COPILOT_API_TOKEN, env.COPILOT_SECRET, env.TRINITY_API_KEY, env.TRINITY_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
     if (action === "azure_invoke" || action === "chat") {
-      // Dispatch to Trinity MCP's azure_foundry_agent_invoke or copilot_chat
-      const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.dev/mcp").replace(/\/+$/, "");
+      const token = await resolveSecret(env.TRINITY_API_KEY, env.TRINITY_SECRET);
+      if (!token) throw new Error("Missing TRINITY_API_KEY / TRINITY_SECRET");
+      const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.space/mcp").replace(/\/+$/, "");
       const res = await fetch(mcpUrl, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${env.TRINITY_API_KEY}`,
+          "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json",
           "Accept": "application/json, text/event-stream",
-          "X-Trinity-Env": env.TRINITY_ENV || "dev",
+          "X-Trinity-Env": env.TRINITY_ENV || "production",
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
@@ -65,7 +67,7 @@ export const copilotAdapter: BridgeAdapter = {
         }),
       });
       const raw = await res.text();
-      return { ok: true, mcp_status: res.status, raw_response: raw.slice(0, 500) };
+      return { ok: res.ok, mcp_status: res.status, raw_response: raw.slice(0, 500) };
     }
     return { ok: true, action, payload };
   },
@@ -78,18 +80,20 @@ export const metaAiAdapter: BridgeAdapter = {
   actions: ["generate", "social_status", "connect_url"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.META_APP_ID || env.TRINITY_API_KEY);
+    return Boolean(env.META_APP_ID) && hasSecretBinding(env.TRINITY_API_KEY, env.TRINITY_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.dev/mcp").replace(/\/+$/, "");
+    const token = await resolveSecret(env.TRINITY_API_KEY, env.TRINITY_SECRET);
+    if (!token) throw new Error("Missing TRINITY_API_KEY / TRINITY_SECRET");
+    const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.space/mcp").replace(/\/+$/, "");
     const res = await fetch(mcpUrl, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${env.TRINITY_API_KEY}`,
+        "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
-        "X-Trinity-Env": env.TRINITY_ENV || "dev",
+        "X-Trinity-Env": env.TRINITY_ENV || "production",
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
@@ -102,6 +106,6 @@ export const metaAiAdapter: BridgeAdapter = {
       }),
     });
     const raw = await res.text();
-    return { ok: true, action, raw: raw.slice(0, 1000) };
+    return { ok: res.ok, action, raw: raw.slice(0, 1000) };
   },
 };

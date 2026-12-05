@@ -1,4 +1,5 @@
 import { BridgeAdapter, Env } from "../types";
+import { hasSecretBinding, resolveSecret } from "../secrets";
 
 export const githubAdapter: BridgeAdapter = {
   id: "github",
@@ -7,15 +8,16 @@ export const githubAdapter: BridgeAdapter = {
   actions: ["get_repo", "list_workflows", "dispatch_workflow", "get_commit"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.GITHUB_TOKEN);
+    return hasSecretBinding(env.GITHUB_TOKEN, env.GITHUB_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.GITHUB_TOKEN) throw new Error("Missing GITHUB_TOKEN");
+    const token = await resolveSecret(env.GITHUB_TOKEN, env.GITHUB_SECRET);
+    if (!token) throw new Error("Missing GITHUB_TOKEN / GITHUB_SECRET");
 
     const repo = String(payload.repo || "uscolective-byte/Trinity-antigravity");
     const headers = {
-      "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+      "Authorization": `Bearer ${token}`,
       "Accept": "application/vnd.github+json",
       "User-Agent": "trinity-omni-bridge",
     };
@@ -45,8 +47,7 @@ export const githubAdapter: BridgeAdapter = {
       );
 
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`GitHub dispatch failed (${res.status}): ${text}`);
+        throw new Error(`GitHub dispatch failed (HTTP ${res.status})`);
       }
       return { ok: true, dispatched: true, workflowId, ref };
     }
@@ -63,7 +64,7 @@ export const githubAdapter: BridgeAdapter = {
   async handleWebhook(req: Request): Promise<Response> {
     try {
       const event = req.headers.get("X-GitHub-Event") || "unknown";
-      const payload = await req.json();
+      await req.json().catch(() => ({}));
       return Response.json({ ok: true, event, processed: true });
     } catch (err) {
       return Response.json({ ok: false, error: (err as Error).message }, { status: 400 });

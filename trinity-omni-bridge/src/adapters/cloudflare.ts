@@ -1,4 +1,5 @@
 import { BridgeAdapter, Env } from "../types";
+import { hasSecretBinding, resolveSecret } from "../secrets";
 
 export const cloudflareAdapter: BridgeAdapter = {
   id: "cloudflare",
@@ -7,15 +8,16 @@ export const cloudflareAdapter: BridgeAdapter = {
   actions: ["list_workers", "query_d1", "verify_token", "list_zones"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.CLOUDFLARE_API_TOKEN);
+    return hasSecretBinding(env.CLOUDFLARE_API_TOKEN, env.CLOUDFLARE_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.CLOUDFLARE_API_TOKEN) throw new Error("Missing CLOUDFLARE_API_TOKEN");
+    const token = await resolveSecret(env.CLOUDFLARE_API_TOKEN, env.CLOUDFLARE_SECRET);
+    if (!token) throw new Error("Missing CLOUDFLARE_API_TOKEN / CLOUDFLARE_SECRET");
 
     const accountId = String(env.CLOUDFLARE_ACCOUNT_ID || "b60342e5e52f5646fbd4e913bb409334");
     const headers = {
-      "Authorization": `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
+      "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json",
     };
 

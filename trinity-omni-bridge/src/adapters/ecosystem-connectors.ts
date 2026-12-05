@@ -1,4 +1,5 @@
 import { BridgeAdapter, Env } from "../types";
+import { hasSecretBinding, resolveSecret } from "../secrets";
 
 async function signKraken(path: string, postData: string, nonce: string, apiSecretBase64: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -24,14 +25,15 @@ export const openaiAdapter: BridgeAdapter = {
   actions: ["chat", "models"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.OPENAI_API_KEY);
+    return hasSecretBinding(env.OPENAI_API_KEY, env.OPENAI_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.OPENAI_API_KEY) throw new Error("Missing OPENAI_API_KEY");
+    const apiKey = await resolveSecret(env.OPENAI_API_KEY, env.OPENAI_SECRET);
+    if (!apiKey) throw new Error("Missing OPENAI_API_KEY / OPENAI_SECRET");
     if (action === "models") {
       const res = await fetch("https://api.openai.com/v1/models", {
-        headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` },
+        headers: { Authorization: `Bearer ${apiKey}` },
       });
       if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
       return await res.json();
@@ -43,7 +45,7 @@ export const openaiAdapter: BridgeAdapter = {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ model, messages, max_tokens: Number(payload.max_tokens) || 1024 }),
@@ -60,12 +62,13 @@ export const vercelAdapter: BridgeAdapter = {
   actions: ["status", "list_projects", "list_deployments"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.VERCEL_TOKEN);
+    return hasSecretBinding(env.VERCEL_TOKEN);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.VERCEL_TOKEN) throw new Error("Missing VERCEL_TOKEN");
-    const headers = { Authorization: `Bearer ${env.VERCEL_TOKEN}`, Accept: "application/json" };
+    const token = await resolveSecret(env.VERCEL_TOKEN);
+    if (!token) throw new Error("Missing VERCEL_TOKEN");
+    const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
     const endpoint =
       action === "list_projects"
         ? "https://api.vercel.com/v9/projects?limit=20"
@@ -85,11 +88,12 @@ export const firecrawlAdapter: BridgeAdapter = {
   actions: ["scrape", "map"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.FIRECRAWL_API_KEY);
+    return hasSecretBinding(env.FIRECRAWL_API_KEY);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.FIRECRAWL_API_KEY) throw new Error("Missing FIRECRAWL_API_KEY");
+    const apiKey = await resolveSecret(env.FIRECRAWL_API_KEY);
+    if (!apiKey) throw new Error("Missing FIRECRAWL_API_KEY");
     const url = String(payload.url || "").trim();
     if (!url.startsWith("https://")) throw new Error("Firecrawl requires a public HTTPS url");
     const endpoint = action === "map" ? "https://api.firecrawl.dev/v1/map" : "https://api.firecrawl.dev/v2/scrape";
@@ -97,7 +101,7 @@ export const firecrawlAdapter: BridgeAdapter = {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.FIRECRAWL_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
@@ -114,11 +118,12 @@ export const railwayAdapter: BridgeAdapter = {
   actions: ["status", "list_projects", "list_deployments"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.RAILWAY_API_TOKEN);
+    return hasSecretBinding(env.RAILWAY_API_TOKEN);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.RAILWAY_API_TOKEN) throw new Error("Missing RAILWAY_API_TOKEN");
+    const token = await resolveSecret(env.RAILWAY_API_TOKEN);
+    if (!token) throw new Error("Missing RAILWAY_API_TOKEN");
     let query = "query { me { id name email } }";
     let variables: Record<string, unknown> = {};
     if (action === "list_projects") {
@@ -134,7 +139,7 @@ export const railwayAdapter: BridgeAdapter = {
     const res = await fetch("https://backboard.railway.com/graphql/v2", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.RAILWAY_API_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query, variables }),
@@ -154,7 +159,7 @@ export const krakenAdapter: BridgeAdapter = {
   actions: ["system_status", "ticker", "balance"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.KRAKEN_API_KEY && env.KRAKEN_API_SECRET);
+    return hasSecretBinding(env.KRAKEN_API_KEY) && hasSecretBinding(env.KRAKEN_API_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
@@ -169,17 +174,19 @@ export const krakenAdapter: BridgeAdapter = {
       if (!res.ok) throw new Error(`Kraken HTTP ${res.status}`);
       return await res.json();
     }
-    if (!env.KRAKEN_API_KEY || !env.KRAKEN_API_SECRET) {
+    const apiKey = await resolveSecret(env.KRAKEN_API_KEY);
+    const apiSecret = await resolveSecret(env.KRAKEN_API_SECRET);
+    if (!apiKey || !apiSecret) {
       throw new Error("Missing KRAKEN_API_KEY or KRAKEN_API_SECRET");
     }
     const path = "/0/private/Balance";
     const nonce = String(Date.now() * 1000);
     const postData = new URLSearchParams({ nonce }).toString();
-    const signature = await signKraken(path, postData, nonce, env.KRAKEN_API_SECRET);
+    const signature = await signKraken(path, postData, nonce, apiSecret);
     const res = await fetch(`https://api.kraken.com${path}`, {
       method: "POST",
       headers: {
-        "API-Key": env.KRAKEN_API_KEY,
+        "API-Key": apiKey,
         "API-Sign": signature,
         "Content-Type": "application/x-www-form-urlencoded",
       },
@@ -197,16 +204,17 @@ export const codexAdapter: BridgeAdapter = {
   actions: ["status", "diagnostic_ping"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.TRINITY_API_KEY);
+    return hasSecretBinding(env.TRINITY_API_KEY, env.TRINITY_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.TRINITY_API_KEY) throw new Error("Missing TRINITY_API_KEY");
+    const token = await resolveSecret(env.TRINITY_API_KEY, env.TRINITY_SECRET);
+    if (!token) throw new Error("Missing TRINITY_API_KEY / TRINITY_SECRET");
     const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.space/mcp").replace(/\/+$/, "");
     const res = await fetch(mcpUrl, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.TRINITY_API_KEY}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
       },
@@ -231,16 +239,17 @@ export const pcBridgeAdapter: BridgeAdapter = {
   actions: ["status"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.TRINITY_API_KEY);
+    return hasSecretBinding(env.TRINITY_API_KEY, env.TRINITY_SECRET);
   },
 
   async execute(_action: string, _payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.TRINITY_API_KEY) throw new Error("Missing TRINITY_API_KEY");
+    const token = await resolveSecret(env.TRINITY_API_KEY, env.TRINITY_SECRET);
+    if (!token) throw new Error("Missing TRINITY_API_KEY / TRINITY_SECRET");
     const mcpUrl = (env.TRINITY_MCP_URL || "https://auru.space/mcp").replace(/\/+$/, "");
     const res = await fetch(mcpUrl, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.TRINITY_API_KEY}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
       },

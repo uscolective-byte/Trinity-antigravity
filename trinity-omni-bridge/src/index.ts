@@ -1,5 +1,6 @@
 import { Env, InvokeRequest, InvokeResponse } from "./types";
 import { AdapterRegistry } from "./registry";
+import { hasSecretBinding } from "./secrets";
 import { trinityMcpAdapter } from "./adapters/trinity-mcp";
 import { telegramAdapter, sendTelegramChunked } from "./adapters/telegram";
 import { anthropicAdapter } from "./adapters/anthropic";
@@ -44,6 +45,18 @@ function isAuthorized(req: Request, env: Env): boolean {
   return auth === `Bearer ${env.BRIDGE_AUTH_TOKEN}` || custom === env.BRIDGE_AUTH_TOKEN;
 }
 
+function secretsStoreMetadata(env: Env): Record<string, boolean> {
+  return {
+    OPENAI_SECRET: typeof env.OPENAI_SECRET?.get === "function",
+    GOOGLE_SECRET: typeof env.GOOGLE_SECRET?.get === "function",
+    GITHUB_SECRET: typeof env.GITHUB_SECRET?.get === "function",
+    COPILOT_SECRET: typeof env.COPILOT_SECRET?.get === "function",
+    CLOUDFLARE_SECRET: typeof env.CLOUDFLARE_SECRET?.get === "function",
+    OLLAMA_SECRET: typeof env.OLLAMA_SECRET?.get === "function",
+    TRINITY_SECRET: typeof env.TRINITY_SECRET?.get === "function",
+  };
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -60,16 +73,22 @@ export default {
       });
     }
 
-    // 1. Health check
+    // 1. Health check (metadata only — never reads or returns secret values)
     if (url.pathname === "/health") {
+      const providers = registry.list(env);
       return Response.json({
         ok: true,
         service: "trinity-omni-bridge",
-        version: "1.2.0",
-        environment: env.TRINITY_ENV || "dev",
-        mcpUrl: env.TRINITY_MCP_URL || "https://auru.dev/mcp",
+        version: "2.0.0",
+        environment: env.TRINITY_ENV || "production",
+        mcpUrl: env.TRINITY_MCP_URL || "https://auru.space/mcp",
         telegramConnected: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
-        registeredProviders: registry.list(env).map(p => p.id),
+        registeredProvidersCount: providers.length,
+        configuredProvidersCount: providers.filter(p => p.configured).length,
+        registeredProviders: providers.map(p => p.id),
+        configuredProviders: providers.filter(p => p.configured).map(p => p.id),
+        secretsStoreBindings: secretsStoreMetadata(env),
+        liveVerified: false,
       });
     }
 
@@ -78,12 +97,15 @@ export default {
       return Response.json({ ok: false, error: "Unauthorized: Invalid or missing BRIDGE_AUTH_TOKEN" }, { status: 401 });
     }
 
-    // 2. List Providers
+    // 2. List Providers (metadata only)
     if (url.pathname === "/providers" && req.method === "GET") {
+      const providers = registry.list(env);
       return Response.json({
         ok: true,
-        count: registry.list(env).length,
-        providers: registry.list(env),
+        count: providers.length,
+        configuredCount: providers.filter(p => p.configured).length,
+        secretsStoreBindings: secretsStoreMetadata(env),
+        providers,
       });
     }
 
@@ -180,18 +202,18 @@ export default {
       return await adapter.handleWebhook(req, env);
     }
 
-    return new Response("Trinity Omni-Bridge Active. Endpoints: /health, /providers, /invoke, /tools, /fleet, /executions", {
+    return new Response("Trinity Omni-Bridge v2.0.0 Active. Endpoints: /health, /providers, /invoke, /tools, /fleet, /executions", {
       status: 200,
       headers: { "Content-Type": "text/plain" },
     });
   },
 
   // 6. Scheduled 15-minute polling cron for Trinity executions
-  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(
       (async () => {
         try {
-          if (!env.TRINITY_API_KEY) return;
+          if (!hasSecretBinding(env.TRINITY_API_KEY, env.TRINITY_SECRET)) return;
           const res = (await trinityMcpAdapter.execute("executions", { limit: 5 }, env)) as any;
           const rawText = res?.content?.[0]?.text;
           const executions = rawText ? JSON.parse(rawText) : Array.isArray(res) ? res : [];

@@ -5,7 +5,7 @@ account_id = "b60342e5e52f5646fbd4e913bb409334"
 workers_dev = true
 
 [vars]
-TRINITY_MCP_URL = "https://auru.dev/mcp"
+TRINITY_MCP_URL = "https://auru.space/mcp"
 TRINITY_ENV = "production"
 TELEGRAM_CHAT_ID = "8358735041"
 CLOUDFLARE_ACCOUNT_ID = "b60342e5e52f5646fbd4e913bb409334"
@@ -13,3 +13,39 @@ META_APP_ID = "1105151122389213"
 
 [triggers]
 crons = ["*/15 * * * *"]
+
+# Centralized Cloudflare Account Secrets Store bindings (metadata only; values stay encrypted in Cloudflare)
+[[secrets_store_secrets]]
+binding = "OPENAI_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "APIopen"
+
+[[secrets_store_secrets]]
+binding = "GOOGLE_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "apigoogle"
+
+[[secrets_store_secrets]]
+binding = "GITHUB_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "Githubefine"
+
+[[secrets_store_secrets]]
+binding = "COPILOT_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "copilot"
+
+[[secrets_store_secrets]]
+binding = "CLOUDFLARE_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "Cloudfalre"
+
+[[secrets_store_secrets]]
+binding = "OLLAMA_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "ollama"
+
+[[secrets_store_secrets]]
+binding = "TRINITY_SECRET"
+store_id = "5ba06ba934c343fa8c0dc5454ce67038"
+secret_name = "trinity_api"

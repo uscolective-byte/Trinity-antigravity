@@ -1,5 +1,12 @@
+export interface SecretsStoreSecret {
+  get(): Promise<string>;
+}
+
+export type SecretBinding = string | SecretsStoreSecret;
+
 export interface Env {
-  TRINITY_API_KEY: string;
+  // Direct Worker secrets (preserved via keep_bindings)
+  TRINITY_API_KEY?: string;
   TRINITY_MCP_URL?: string;
   TRINITY_ENV?: string;
   BRIDGE_AUTH_TOKEN?: string;
@@ -16,8 +23,19 @@ export interface Env {
   RAILWAY_API_TOKEN?: string;
   KRAKEN_API_KEY?: string;
   KRAKEN_API_SECRET?: string;
+  COPILOT_API_TOKEN?: string;
+  OLLAMA_API_KEY?: string;
   META_APP_ID?: string;
   META_APP_SECRET?: string;
+
+  // Centralized Cloudflare Account Secrets Store bindings (store 5ba06ba934c343fa8c0dc5454ce67038)
+  OPENAI_SECRET?: SecretsStoreSecret;
+  GOOGLE_SECRET?: SecretsStoreSecret;
+  GITHUB_SECRET?: SecretsStoreSecret;
+  COPILOT_SECRET?: SecretsStoreSecret;
+  CLOUDFLARE_SECRET?: SecretsStoreSecret;
+  OLLAMA_SECRET?: SecretsStoreSecret;
+  TRINITY_SECRET?: SecretsStoreSecret;
 }
 
 export interface InvokeRequest {

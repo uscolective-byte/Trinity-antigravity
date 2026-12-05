@@ -1,18 +1,21 @@
 import { BridgeAdapter, Env } from "../types";
+import { hasSecretBinding, resolveSecret } from "../secrets";
 
 export class TrinityMcpClient {
   constructor(private env: Env) {}
 
   private get url(): string {
-    return (this.env.TRINITY_MCP_URL || "https://auru.dev/mcp").replace(/\/+$/, "");
+    return (this.env.TRINITY_MCP_URL || "https://auru.space/mcp").replace(/\/+$/, "");
   }
 
-  private get headers(): Record<string, string> {
+  private async headers(): Promise<Record<string, string>> {
+    const token = await resolveSecret(this.env.TRINITY_API_KEY, this.env.TRINITY_SECRET);
+    if (!token) throw new Error("Missing TRINITY_API_KEY / TRINITY_SECRET");
     return {
-      "Authorization": `Bearer ${this.env.TRINITY_API_KEY}`,
+      "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json",
       "Accept": "application/json, text/event-stream",
-      "X-Trinity-Env": this.env.TRINITY_ENV || "dev",
+      "X-Trinity-Env": this.env.TRINITY_ENV || "production",
       "X-Trinity-Client": "trinity-omni-bridge",
     };
   }
@@ -20,7 +23,7 @@ export class TrinityMcpClient {
   async rpc(method: string, params: unknown): Promise<any> {
     const res = await fetch(this.url, {
       method: "POST",
-      headers: this.headers,
+      headers: await this.headers(),
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: crypto.randomUUID(),
@@ -30,8 +33,7 @@ export class TrinityMcpClient {
     });
 
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`Trinity MCP HTTP ${res.status}: ${errText.slice(0, 500)}`);
+      throw new Error(`Trinity MCP HTTP ${res.status}`);
     }
 
     const raw = await res.text();
@@ -48,7 +50,7 @@ export class TrinityMcpClient {
         if (match) {
           data = JSON.parse(match[1]);
         } else {
-          throw new Error(`Invalid RPC response from Trinity: ${raw.slice(0, 200)}`);
+          throw new Error(`Invalid RPC response from Trinity`);
         }
       }
     }
@@ -62,9 +64,9 @@ export class TrinityMcpClient {
 
   async initialize(): Promise<any> {
     return this.rpc("initialize", {
-      protocolVersion: "2024-11-05",
+      protocolVersion: "2025-03-26",
       capabilities: {},
-      clientInfo: { name: "trinity-omni-bridge", version: "1.2.0" },
+      clientInfo: { name: "trinity-omni-bridge", version: "2.0.0" },
     });
   }
 
@@ -83,15 +85,14 @@ export class TrinityMcpClient {
 export const trinityMcpAdapter: BridgeAdapter = {
   id: "trinity-mcp",
   name: "Trinity MCP Core Adapter",
-  description: "Direct connection to Trinity Omni-Core on auru.dev / auru.space",
+  description: "Direct connection to Trinity Omni-Core on auru.space / auru.dev",
   actions: ["tools", "call_tool", "executions", "fleet", "status", "diagnostic_ping"],
 
   isConfigured(env: Env): boolean {
-    return Boolean(env.TRINITY_API_KEY);
+    return hasSecretBinding(env.TRINITY_API_KEY, env.TRINITY_SECRET);
   },
 
   async execute(action: string, payload: Record<string, unknown>, env: Env): Promise<unknown> {
-    if (!env.TRINITY_API_KEY) throw new Error("Missing TRINITY_API_KEY");
     const client = new TrinityMcpClient(env);
 
     switch (action) {
