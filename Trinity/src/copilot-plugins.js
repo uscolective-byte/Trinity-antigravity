@@ -243,8 +243,8 @@ export const BUILTIN_COPILOT_PLUGINS = [
     id: 'antigravity-suite',
     name: 'Google Antigravity Agentic Tool Suite',
     version: '1.0.0',
-    description: 'Full Antigravity agentic tool suite (read_file, write_file, edit_file, run_command, manage_task, search_marketplace).',
-    skills: ['antigravityReadFile', 'antigravityWriteFile', 'antigravityEditFile', 'antigravityRunCommand', 'antigravityManageTask', 'antigravitySearchMarketplace'],
+    description: 'Full Antigravity agentic tool suite (read_file, write_file, edit_file, run_command, manage_task, search_marketplace, openLocalFile, openWebPage).',
+    skills: ['antigravityReadFile', 'antigravityWriteFile', 'antigravityEditFile', 'antigravityRunCommand', 'antigravityManageTask', 'antigravitySearchMarketplace', 'openLocalFile', 'openWebPage'],
     category: 'engineering',
     enabled: true,
     required: false
