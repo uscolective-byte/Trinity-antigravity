@@ -4,6 +4,7 @@ import {pcRetryScope} from './pc-retry-scope.js';
 import {hash} from './security.js';
 import {formatWeather,formatCryptoPrices,formatTechNews} from './external-data-response.js';
 import {formatFleetStatus} from './fleet-response.js';
+import {formatUnifiedSyncSummary} from './unified-sync.js';
 /**
  * @module TRINITY_OMNI_CORE
  * @subsystem COGNITIVE_EXECUTION_ENGINE
@@ -416,6 +417,7 @@ async function runAgentUnchecked(env, id, task, context='', provider='workers-ai
         `\n\n*Dáta načítané priamo z D1 tabuľky \`tasks\`.*`;
     }
     else if(direct.name==='fleet_status')text=formatFleetStatus(outcome);
+    else if(direct.name==='unified_sync')text=formatUnifiedSyncSummary(outcome);
     else text=outcome.localized||JSON.stringify(outcome);
     return {text,model:'deterministic-tool',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:0};
   }

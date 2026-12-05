@@ -83,9 +83,11 @@ export default {
       return Response.json({
         ok: true,
         service: "trinity-omni-bridge",
-        version: "2.1.0",
+        version: "2.2.0",
         environment: env.TRINITY_ENV || "production",
         mcpUrl: env.TRINITY_MCP_URL || "https://auru.space/mcp",
+        metaModelTeamId: env.META_MODEL_TEAM_ID || "1701245438319479",
+        metaModelProjectId: env.META_MODEL_PROJECT_ID || "2233981087543924",
         telegramConnected: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
         registeredProvidersCount: providers.length,
         configuredProvidersCount: providers.filter(p => p.configured).length,
@@ -206,7 +208,99 @@ export default {
       return await adapter.handleWebhook(req, env);
     }
 
-    return new Response("Trinity Omni-Bridge v2.0.0 Active. Endpoints: /health, /providers, /invoke, /tools, /fleet, /executions", {
+    // 5b. Unified Ecosystem Sync: GET/POST /sync (live parity across auru.space, auru.dev, and all 17 providers)
+    if (url.pathname === "/sync" && (req.method === "GET" || req.method === "POST")) {
+      const providers = registry.list(env);
+      const probeJson = async (target: string) => {
+        const t0 = Date.now();
+        try {
+          const res = await fetch(target, { method: "GET" });
+          const data = await res.json().catch(() => null);
+          return { ok: res.ok, status: res.status, latency_ms: Date.now() - t0, data };
+        } catch (err) {
+          return { ok: false, status: 0, latency_ms: Date.now() - t0, error: (err as Error).message };
+        }
+      };
+
+      const [spaceHealth, devHealth, syncState] = await Promise.all([
+        probeJson("https://auru.space/health"),
+        probeJson("https://auru.dev/health"),
+        probeJson("https://auru.space/api/sync/state"),
+      ]);
+
+      const spaceDeploymentId = (spaceHealth.data as any)?.deployment?.id ?? null;
+      const devDeploymentId = (devHealth.data as any)?.deployment?.id ?? null;
+      const domainsInSync = Boolean(spaceHealth.ok && devHealth.ok && spaceDeploymentId && spaceDeploymentId === devDeploymentId);
+      const syncId = `omni-sync:${crypto.randomUUID()}`;
+      const syncedAt = new Date().toISOString();
+
+      let stateWritten = false;
+      let telegramNotified = false;
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { note?: string; notifyTelegram?: boolean };
+        try {
+          const postRes = await fetch("https://auru.space/api/sync/state", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sync_id: syncId,
+              source: "trinity-omni-bridge",
+              domains_in_sync: domainsInSync,
+              deployment_id: spaceDeploymentId,
+              providers_configured: providers.filter(p => p.configured).length,
+              providers_registered: providers.length,
+              note: body?.note || "Unified ecosystem sync from trinity-omni-bridge",
+            }),
+          });
+          stateWritten = postRes.ok;
+        } catch {}
+
+        if (body?.notifyTelegram && env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+          try {
+            await sendTelegramChunked(
+              env,
+              `🔄 *Trinity Unified Sync* (\`${syncId}\`)\n` +
+              `• Domény: \`auru.space\` + \`auru.dev\` → ${domainsInSync ? "SYNCHRONIZOVANÉ" : "NESYNCHRONIZOVANÉ"}\n` +
+              `• Deployment: \`${spaceDeploymentId || "unknown"}\`\n` +
+              `• Agenti: \`${(spaceHealth.data as any)?.agents ?? 46}\`\n` +
+              `• Provideri: \`${providers.filter(p => p.configured).length}/${providers.length}\``
+            );
+            telegramNotified = true;
+          } catch {}
+        }
+      }
+
+      return Response.json({
+        ok: true,
+        sync_id: syncId,
+        synced_at: syncedAt,
+        service: "trinity-omni-bridge",
+        version: "2.2.0",
+        domains_in_sync: domainsInSync,
+        auru_space: {
+          ok: spaceHealth.ok,
+          environment: (spaceHealth.data as any)?.environment ?? null,
+          deployment_id: spaceDeploymentId,
+          agents: (spaceHealth.data as any)?.agents ?? null,
+          latency_ms: spaceHealth.latency_ms,
+        },
+        auru_dev: {
+          ok: devHealth.ok,
+          environment: (devHealth.data as any)?.environment ?? null,
+          deployment_id: devDeploymentId,
+          agents: (devHealth.data as any)?.agents ?? null,
+          latency_ms: devHealth.latency_ms,
+        },
+        shared_state_ok: syncState.ok,
+        state_written: stateWritten,
+        telegram_notified: telegramNotified,
+        providers_registered: providers.length,
+        providers_configured: providers.filter(p => p.configured).length,
+        configured_providers: providers.filter(p => p.configured).map(p => p.id),
+      });
+    }
+
+    return new Response("Trinity Omni-Bridge v2.2.0 Active. Endpoints: /health, /sync, /providers, /invoke, /tools, /fleet, /executions", {
       status: 200,
       headers: { "Content-Type": "text/plain" },
     });

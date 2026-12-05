@@ -9,6 +9,7 @@ import {verifyDriveFile} from './google-drive-reader.js';
  * @description Central tool registry, Zod schemas, permissions, and execution adapters for TRINITY OMNI-CORE (Cloudflare Edge + Local PC Bridge + Sovereign Ledger v3 + Ring 0 Lock).
  */
 import { delegateWorker, orchestratePipeline, inspectFleet } from './orchestrator.js';
+import { collectUnifiedSyncState, synchronizeUnifiedEcosystem } from './unified-sync.js';
 import {fetchPublicWeb} from './web-access.js';
 import {inspectProject,readProjectSource} from './project-evolution.js';
 import {createSelfImprovementProposal,approveSelfImprovementProposal,applySelfImprovementProposal} from './self-improvement.js';
@@ -350,6 +351,11 @@ export const TOOL_SCHEMAS={
     system:z.string().max(12000).optional(),
     messages:z.array(z.object({role:z.string(),content:z.string()})).max(50).optional(),
     max_tokens:z.number().int().min(16).max(8192).optional()
+  }).strict()
+  ,unified_sync:z.object({
+    action:z.enum(['status','sync']).default('sync'),
+    note:z.string().max(500).optional(),
+    broadcastTelegram:z.boolean().optional()
   }).strict()
   ,google_drive_verify:z.object({fileId:z.string().min(8).max(160)}).strict()
   ,google_cloud_manage:z.object({
@@ -1142,6 +1148,18 @@ export async function runTool(env, agent, name, input, executionContext={}) {
     const isInf=Boolean(['chat','responses'].includes(args.action));
     return {...res,_evidence:{effect:isInf?'inference':'read',receipt_id:`meta_model_api:${args.action}:${crypto.randomUUID()}`}};
   }
+  if(name==='unified_sync'){
+    if(args.action==='status'){
+      const res=await collectUnifiedSyncState(env,{host:'auru.space'});
+      return {...res,_evidence:{effect:'read',receipt_id:`unified_sync:status:${crypto.randomUUID()}`}};
+    }
+    return await synchronizeUnifiedEcosystem(env,{
+      host:'auru.space',
+      trigger:`agent:${agent.id||'trinity'}`,
+      note:args.note||'',
+      broadcastTelegram:Boolean(args.broadcastTelegram)
+    });
+  }
   if(name==='google_cloud_manage'){
     const res=await manageGoogleCloud(env,`agent:${agent.id||'trinity'}`,args.action,args);
     return {...res,_evidence:{effect:'read',receipt_id:`google_cloud:${args.action}:${crypto.randomUUID()}`}};
@@ -1870,6 +1888,7 @@ export const TOOL_HELP={
   railway_manage:'Plná správa Railway Cloud projektov, služieb a nasadení cez GraphQL v2 API (Read & Write): {action:status|list_projects|get_project|list_deployments|redeploy|restart_deployment, projectId?:string, serviceId?:string, environmentId?:string, deploymentId?:string, limit?:number}',
   kraken_manage:'Kraken Exchange konektor (verejné trhové dáta + HMAC-SHA512 súkromný účet): {action:status|system_status|ticker|assets|ohlc|balance|trade_balance|open_orders|cancel_order, pair?:string, asset?:string, interval?:number, txid?:string}',
   meta_model_manage:'Priamy Meta Model API konektor (https://api.meta.ai/v1 · Muse Spark 1.3 · team 1701245438319479 · project 2233981087543924): {action:status|list_models|chat|responses, model?:string, prompt?:string, input?:string, system?:string, max_tokens?:number}',
+  unified_sync:'Jednotná synchronizácia celého ekosystému Trinity (auru.space + auru.dev, 46 agentov, 42 service workerov, trinity-omni-bridge, Telegram, PC Bridge a zdieľaný stav v KV/D1): {action:status|sync, note?:string, broadcastTelegram?:boolean}',
   google_cloud_manage:'Manage and diagnose Google Cloud Platform (tangential-osprey-dl7cp), Vertex AI, and Gemini models: {action:status|list_models, projectId?:string}',
   google_ai_studio:'Google AI Studio Bridge (Gemini API) for metadata-only status, model discovery, live connection verification, generation, and multi-turn Trinity + AI Studio co-creation: {action:status|list_models|verify|generate|co_create|get_session|list_sessions, prompt?:string, task?:string, mode?:pair|brainstorm|review|build_artifact, session_id?:string, model?:string, context?:string, artifact?:string, reply_language?:sk|en|auto}',
   local_bridge_manage:'Diagnostika a stav lokálneho PC mosta Trinity (Local-Desktop port 8795, Local-Gateway port 7789, pracovné priečinky PC stanice): {action:status|ping}',

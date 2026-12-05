@@ -12,7 +12,7 @@ export const FAST_TOOLS=new Set([
   'calculate','current_time','analyze_text','convert_units','statistics','infrastructure_status','project_snapshot',
   'search_memory','knowledge_search','web_search','web_fetch','browser_scrape','browser_render','github_manage',
   'list_capabilities','list_skills','list_connectors','service_status','integration_status',
-  'fleet_status','delegate_worker','orchestrate_team','execute_skill','copilot_chat','ecosystem_search',
+  'fleet_status','unified_sync','delegate_worker','orchestrate_team','execute_skill','copilot_chat','ecosystem_search',
   'domain_list','domain_check','wallet_terminals_status','portfolio_summary',
   'json_tool','hash_text','extract_entities','format_text','date_math','timezone_convert','uuid_tool',
   'open_weather','open_wikipedia','network_dns','crypto_prices','tech_news','macro_data','free_modules_catalog'
@@ -199,6 +199,8 @@ export function directChatTool(task,tools){
  if(/^(?:prosim\s+)?(?:(?:aky je |over |skontroluj |zobraz )?(?:stav|status)\s+(?:githubu|github|repa|repozitara)|(?:github|repo|repozitar)|kde mas repo)\s*[?.!]*$/.test(text)&&tools.includes('github_manage'))return {name:'github_manage',arguments:{action:'status'}};
  if(/^(?:prosim\s+)?(?:ake mam domeny|vypis (?:moje )?domeny|zoznam domen)\s*[?.!]*$/.test(text)&&tools.includes('domain_list'))return {name:'domain_list',arguments:{}};
  if(/^(?:prosim\s+)?(?:stav workerov|skontroluj workery|kolko mas workerov|ake mas workery|stav flotily|vypis workery|ake mas bindingy|skontroluj bindingy)\s*[?.!]*$/.test(text)&&tools.includes('fleet_status'))return {name:'fleet_status',arguments:{}};
+ if(/^(?:prosim\s+)?(?:(?:zo)?sinhronizuj|(?:zo)?synchronizuj|sync)\s+(?:vsetko|vsetkych\s+agentov|agentov|komunikaciu|komunikacie|ekosystem|all)\s*[?.!]*$/.test(text)&&tools.includes('unified_sync'))return {name:'unified_sync',arguments:{action:'sync'}};
+ if(/^(?:prosim\s+)?(?:stav\s+(?:synchronizacie|sinhronizacie)|sync\s+status)\s*[?.!]*$/.test(text)&&tools.includes('unified_sync'))return {name:'unified_sync',arguments:{action:'status'}};
  const memMatch=String(task).trim().match(/^(?:pros[ií]m\s+)?(?:h[lľ]adaj v pam[aä]ti|n[aá]jdi v pam[aä]ti)\s+(.+?)\s*[?.!]*$/iu);
  if(memMatch&&memMatch[1].length<=200&&tools.includes('search_memory'))return {name:'search_memory',arguments:{query:memMatch[1]}};
  const weatherMatch=String(task).trim().match(/^(?:pros[ií]m\s+)?(?:ak[eé] je po[cč]asie|po[cč]asie)\s+(?:v|vo|pre)\s+([\p{L}\p{N} '-]{2,80})\s*[?.!]*$/iu);

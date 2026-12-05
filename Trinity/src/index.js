@@ -25,6 +25,7 @@ import {analyzeCommodities,getCommodityDeskOverview,executeCommodityTrade,runAut
 import {manageCloudflare,manageGitHub,scrapeWithFirecrawl,manageFirebase,manageOneDrive,manageGoogleCloud,manageLocalBridge,listAllIntegrations} from './external-integrations.js';
 import {getAiStudioBridgeStatus,listAiStudioModels,verifyAiStudioConnection,generateAiStudioContent,coCreateWithAiStudio,getAiStudioSession,listAiStudioSessions} from './google-ai-studio-bridge.js';
 import {trinityMasterStatus} from './trinity-master-status.js';
+import {collectUnifiedSyncState,synchronizeUnifiedEcosystem} from './unified-sync.js';
 import {adviseTrinityMaster} from './trinity-master-agent.js';
 import {scanForImprovements} from './maintenance-scan.js';
 import {inspectProject,readProjectSource} from './project-evolution.js';
@@ -1204,6 +1205,21 @@ async function route(request,env,ctx,authContext=null){
         await env.Mastermind.put('cross_domain:state', payload, { expirationTtl: 86400 * 30 });
       }
       return json({ ok: true, synchronized: true, at: Date.now() });
+    }
+  }
+  if(path==='/api/sync/unified'){
+    const activeHost = request.headers.get('Host') || 'auru.space';
+    if(request.method==='GET'){
+      return json(await collectUnifiedSyncState(env, { host: activeHost }));
+    }
+    if(request.method==='POST'){
+      const body = await readJSON(request, 32000).catch(() => ({}));
+      return json(await synchronizeUnifiedEcosystem(env, {
+        host: activeHost,
+        trigger: String(body?.trigger || 'api'),
+        note: String(body?.note || ''),
+        broadcastTelegram: Boolean(body?.broadcastTelegram)
+      }));
     }
   }
   if(['/api/skills/matrix', '/api/assistant/skills/matrix'].includes(path)&&request.method==='GET'){

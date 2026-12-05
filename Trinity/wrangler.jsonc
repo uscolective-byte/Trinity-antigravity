@@ -20,6 +20,10 @@
     {
       "pattern": "auru.space",
       "custom_domain": true
+    },
+    {
+      "pattern": "auru.dev",
+      "custom_domain": true
     }
   ],
   "triggers": {
@@ -243,6 +247,10 @@
       "service": "trinity-pc-bridge"
     },
     {
+      "binding": "OMNI_BRIDGE_SERVICE",
+      "service": "trinity-omni-bridge"
+    },
+    {
       "binding": "CORE",
       "service": "trinity-core"
     },
@@ -400,6 +408,10 @@
       "routes": [
         {
           "pattern": "auru.space",
+          "custom_domain": true
+        },
+        {
+          "pattern": "auru.dev",
           "custom_domain": true
         }
       ],
@@ -568,6 +580,10 @@
         {
           "binding": "PC_BRIDGE_SERVICE",
           "service": "trinity-pc-bridge"
+        },
+        {
+          "binding": "OMNI_BRIDGE_SERVICE",
+          "service": "trinity-omni-bridge"
         },
         {
           "binding": "CORE",
