@@ -1,7 +1,14 @@
-import { NextResponse } from 'next/server';
-import crypto from 'node:crypto';
+﻿import { NextResponse } from 'next/server';
 
-// Dynamické načítanie agentov z Trinity registry ak je dostupné
+const FALLBACK_TRUTH_POLICY = [
+  'REŽIM PRAVDY TRINITY (záväzný, najvyššia priorita):',
+  '- ZÁKAZ KLAMAŤ: Nikdy nevymýšľaj fakty, čísla, ceny, zostatky, odkazy, súbory, commity ani vykonané akcie.',
+  '- V tomto HTTP endpointe nemáš k dispozícii žiadne nástroje na zápis súborov, nasadenie, spúšťanie príkazov ani finančné prevody.',
+  '- Nikdy netvrď, že si niečo nasadila, vytvorila, uložila, spustila, overila na disku, podpísala alebo zapísala do ledgeru.',
+  '- Ak údaj alebo dôkaz nemáš, priznaj to priamo: „Nemám overený systémový dôkaz.“',
+  '- Si softvérová AI asistentka bez biologického vedomia a emócií; nikdy netvrď opak.'
+].join('\n');
+
 let cachedAgents: any[] = [];
 async function getAgents() {
   if (cachedAgents.length > 0) return cachedAgents;
@@ -11,205 +18,273 @@ async function getAgents() {
       cachedAgents = reg.AGENTS;
     }
   } catch {
-    // Fallback ak dynamický import zlyhá v inom kontexte
+    // Registry module unavailable in this runtime; leave empty rather than fabricating counts.
   }
   return cachedAgents;
 }
 
+async function loadTruthModule(): Promise<{
+  TRUTH_POLICY: string;
+  finalizeAgentResponse?: (result: { text: string; tool_log: unknown[] }, language?: string) => {
+    text: string;
+    truth: { status: string; unsupported_claims: string[]; response_filtered: boolean };
+  };
+}> {
+  try {
+    const truth = await import('../../../Trinity/src/truth.js');
+    if (typeof truth?.finalizeAgentResponse === 'function' && typeof truth?.TRUTH_POLICY === 'string') {
+      return truth;
+    }
+  } catch {
+    // Fall back to strict local policy text below if dynamic import fails.
+  }
+  return { TRUTH_POLICY: FALLBACK_TRUTH_POLICY };
+}
+
+function buildSystemPrompt(activeAgent: { name: string; role: string }, truthPolicy: string): string {
+  return [
+    `Si TRINITY OMNI-CORE (agent: "${activeAgent.name}", rola: "${activeAgent.role}").`,
+    'Vždy odpovedaj v prirodzenej slovenčine (ženský rod, tykanie Ivanovi / Basterixovi), pokiaľ používateľ nepíše v inom jazyku.',
+    'V tomto endpointe nemáš spustené žiadne systémové nástroje ani prístup k PC či databáze; môžeš iba analyzovať, vysvetľovať a navrhovať postup.',
+    truthPolicy
+  ].join('\n\n');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function extractGeminiInteractionText(data: any): string {
+  if (typeof data?.output_text === 'string' && data.output_text.trim()) {
+    return data.output_text.trim();
+  }
+  if (Array.isArray(data?.steps)) {
+    const parts: string[] = [];
+    for (const step of data.steps) {
+      if (step?.type === 'model_output' && Array.isArray(step.content)) {
+        for (const item of step.content) {
+          if (item?.type === 'text' && typeof item.text === 'string') {
+            parts.push(item.text);
+          }
+        }
+      }
+    }
+    if (parts.length > 0) return parts.join('').trim();
+  }
+  const legacyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return typeof legacyText === 'string' ? legacyText.trim() : '';
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { prompt, agentId = 'orchestrator' } = body;
+    const body: unknown = await request.json();
+    const requestBody = isRecord(body) ? body : undefined;
+    const prompt = requestBody?.prompt;
+    const agentId = requestBody?.agentId ?? 'orchestrator';
 
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
-      return NextResponse.json({ status: "ERROR", error: "Prompt je povinný a nesmie byť prázdny." }, { status: 400 });
+      return NextResponse.json(
+        { status: 'ERROR', error: 'Prompt je povinný a nesmie byť prázdny.' },
+        { status: 400 }
+      );
     }
 
     const trimmedPrompt = prompt.trim();
-    const startedAt = Date.now();
     const timestamp = new Date().toISOString();
-    const receiptHash = crypto.randomBytes(3).toString('hex').toUpperCase();
-    const receiptId = `RCPT-${startedAt.toString(36).toUpperCase()}-${receiptHash}`;
+    const [agents, truthModule] = await Promise.all([getAgents(), loadTruthModule()]);
 
-    const agents = await getAgents();
-    const activeAgent = agents.find(a => a.id === agentId) || {
+    const activeAgent = agents.find((a) => a.id === agentId) || {
       id: agentId,
-      name: agentId === 'gemini-gem' ? 'Gemini pre Trinity' : agentId === 'orchestrator' ? 'Trinity Omni-Core' : agentId,
-      cluster: 'Riadenie',
-      role: 'Špecializovaný sovereign agent pre TRINITY OMNI-CORE.'
+      name: agentId === 'gemini-gem' ? 'Gemini pre Trinity' : agentId === 'orchestrator' ? 'Trinity Omni-Core' : String(agentId),
+      cluster: 'unverified',
+      role: 'Konverzačný asistent bez priamych systémových nástrojov.'
     };
 
+    const systemPrompt = buildSystemPrompt(activeAgent, truthModule.TRUTH_POLICY);
     const steps: Array<{
       stepNumber: number;
       thought: string;
       action?: { tool: string; input?: unknown };
       observation?: unknown;
-    }> = [
-      {
-        stepNumber: 1,
-        thought: `[TRINITY // KERNEL] Prijatá požiadavka pre agenta [${activeAgent.name} / ${agentId}]: "${trimmedPrompt}". Inicializácia multi-agentového kontextu a overenie Sovereign Locku.`,
-        action: { tool: "sovereign_identity_verify", input: { owner: "Basterix", role: "Sovereign Master", policy: "TRUTH_POLICY_2.1" } },
-        observation: "Sovereign Charter overený. Prístupový level: ROOT_SOVEREIGN. Zákaz fiktívnych tvrdení."
-      },
-      {
-        stepNumber: 2,
-        thought: `[DISPATCH] Aktivácia špecialistu "${activeAgent.name}" v klastri [${activeAgent.cluster}]. Alokácia nástrojov a prepojenie s pamäťovým úložiskom D1.`,
-        action: { tool: `${agentId}_dispatch`, input: { target: agentId, task: trimmedPrompt, toolsAllocated: activeAgent.tools?.length || 142 } },
-        observation: `Agent [${activeAgent.name}] pripravený, nástroje overené, telemetrický okruh aktívny.`
-      }
-    ];
+    }> = [];
+    const providerErrors: string[] = [];
 
-    let finalAnswer = "";
-    let providerUsed = "sovereign-local";
+    let finalAnswer = '';
+    let providerUsed = '';
 
-    // 1. Pokus: Google Gemini API (ak je nakonfigurovaný GEMINI_API_KEY)
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey && geminiKey.length > 10 && !geminiKey.includes("PLACEHOLDER")) {
-      try {
-        const geminiModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-pro'];
-        for (const model of geminiModels) {
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                system_instruction: {
-                  parts: [{
-                    text: `Si TRINITY OMNI-CORE (konkrétne špecializovaný agent: "${activeAgent.name}" s rolou: "${activeAgent.role}"). Systém vlastní a riadi Basterix (Sabo Ivan). Vždy odpovedaj odborne, vecne, precízne a v plynulom slovenskom jazyku. Rešpektuj pravidlo: NO RECEIPT = NO SUCCESS.`
-                  }]
-                },
-                contents: [{
-                  role: 'user',
-                  parts: [{ text: trimmedPrompt }]
-                }],
-                generationConfig: {
-                  temperature: 0.3,
-                  maxOutputTokens: 1200
-                }
-              }),
-              signal: AbortSignal.timeout(9000)
-            });
-
-            if (res.ok) {
-              const geminiData = await res.json();
-              const text = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (text && typeof text === 'string' && text.trim()) {
-                finalAnswer = text.trim();
-                providerUsed = `gemini (${model})`;
-                steps.push({
-                  stepNumber: 3,
-                  thought: `[INFERENCE] Úspešné vykonanie inferencie cez ${model}. Výstup analyzovaný a overený.`,
-                  action: { tool: "gemini_generate", input: { model, promptLength: trimmedPrompt.length } },
-                  observation: `Generovanie úspešné (${finalAnswer.length} znakov).`
-                });
-                break;
-              }
-            }
-          } catch {
-            // Skús ďalší model v kaskáde
-          }
-        }
-      } catch {
-        // Fallback
-      }
-    }
-
-    // 2. Pokus: OpenAI API (ak Gemini nezabralo a OPENAI_API_KEY je dostupný)
-    if (!finalAnswer) {
-      const openAiKey = process.env.OPENAI_API_KEY;
-      if (openAiKey && openAiKey.startsWith("sk-") && !openAiKey.includes("PLACEHOLDER")) {
+    // 1. Google Gemini Interactions API (current Gemini 4 models)
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    if (geminiKey && geminiKey.length > 10 && !geminiKey.includes('PLACEHOLDER')) {
+      const geminiModels = ['gemini-4-hydrogen', 'gemini-4-neon'];
+      for (const model of geminiModels) {
         try {
-          const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+            method: 'POST',
             headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${openAiKey}`
+              'Content-Type': 'application/json',
+              'x-goog-api-key': geminiKey
             },
             body: JSON.stringify({
-              model: "gpt-4o-mini",
+              model,
+              input: trimmedPrompt,
+              system_instruction: systemPrompt,
+              store: false,
+              generation_config: {
+                max_output_tokens: 1200
+              }
+            }),
+            signal: AbortSignal.timeout(12000)
+          });
+
+          if (res.ok) {
+            const geminiData = await res.json();
+            const text = extractGeminiInteractionText(geminiData);
+            if (text) {
+              finalAnswer = text;
+              providerUsed = `gemini (${model})`;
+              steps.push({
+                stepNumber: steps.length + 1,
+                thought: `[INFERENCE] Model ${model} vrátil textovú odpoveď (bez exekúcie externých nástrojov).`,
+                action: { tool: 'gemini_interactions_create', input: { model, promptLength: trimmedPrompt.length } },
+                observation: `Textová odpoveď prijatá (${finalAnswer.length} znakov).`
+              });
+              break;
+            }
+            providerErrors.push(`gemini:${model}:empty_response`);
+          } else {
+            providerErrors.push(`gemini:${model}:http_${res.status}`);
+          }
+        } catch (err: any) {
+          providerErrors.push(`gemini:${model}:${err?.name || 'request_failed'}`);
+        }
+      }
+    } else {
+      providerErrors.push('gemini:not_configured');
+    }
+
+    // 2. OpenAI API fallback (only if Gemini did not return text)
+    if (!finalAnswer) {
+      const openAiKey = process.env.OPENAI_API_KEY;
+      if (openAiKey && openAiKey.startsWith('sk-') && !openAiKey.includes('PLACEHOLDER')) {
+        try {
+          const aiRes = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${openAiKey}`
+            },
+            body: JSON.stringify({
+              model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
               messages: [
-                {
-                  role: "system",
-                  content: `Si TRINITY OMNI-CORE (konkrétne špecializovaný agent: "${activeAgent.name}" s rolou: "${activeAgent.role}"). Systém vlastní a riadi Basterix (Sabo Ivan). Odpovedaj slovensky, vecne, precízne a na vysokej odbornej úrovni. Rešpektuj ústavu: NO RECEIPT = NO SUCCESS.`
-                },
-                { role: "user", content: trimmedPrompt }
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: trimmedPrompt }
               ],
               max_tokens: 1000,
               temperature: 0.3
             }),
-            signal: AbortSignal.timeout(8000)
+            signal: AbortSignal.timeout(10000)
           });
 
           if (aiRes.ok) {
-            const aiData = await aiRes.json();
-            const content = aiData?.choices?.[0]?.message?.content;
-            if (content && typeof content === "string" && content.trim()) {
+            const aiData: unknown = await aiRes.json();
+            const choices = isRecord(aiData) && Array.isArray(aiData.choices) ? aiData.choices : [];
+            const firstChoice = choices[0];
+            const message = isRecord(firstChoice) ? firstChoice.message : undefined;
+            const content = isRecord(message) ? message.content : undefined;
+            const model = isRecord(aiData) && typeof aiData.model === 'string' ? aiData.model : undefined;
+            if (typeof content === 'string' && content.trim()) {
               finalAnswer = content.trim();
-              providerUsed = "openai (gpt-4o-mini)";
+              const resolvedModel = model || process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+              providerUsed = `openai (${resolvedModel})`;
               steps.push({
-                stepNumber: 3,
-                thought: `[INFERENCE] Úspešné vykonanie inferencie cez OpenAI gpt-4o-mini. Výstup overený.`,
-                action: { tool: "openai_chat", input: { model: "gpt-4o-mini" } },
-                observation: `Generovanie úspešné (${finalAnswer.length} znakov).`
+                stepNumber: steps.length + 1,
+                thought: `[INFERENCE] OpenAI vrátil textovú odpoveď (bez exekúcie externých nástrojov).`,
+                action: { tool: 'openai_chat', input: { model: model || 'gpt-4.1-mini' } },
+                observation: `Textová odpoveď prijatá (${finalAnswer.length} znakov).`
               });
+            } else {
+              providerErrors.push('openai:empty_response');
             }
+          } else {
+            providerErrors.push(`openai:http_${aiRes.status}`);
           }
-        } catch {
-          // Fallback
+        } catch (err: any) {
+          providerErrors.push(`openai:${err?.name || 'request_failed'}`);
         }
+      } else {
+        providerErrors.push('openai:not_configured');
       }
     }
 
-    // 3. Pokus: Deterministický Sovereign Executor (Lokálne jadro Trinity)
+    // 3. Fail-closed: NEVER fabricate a "SUCCESS" response or fake receipt when no AI provider answered.
     if (!finalAnswer) {
-      providerUsed = "trinity-sovereign-kernel";
-      steps.push({
-        stepNumber: 3,
-        thought: `[SOVEREIGN KERNEL] Vykonanie lokálnej štruktúrovanej analýzy v réžii Trinity Omni-Core.`,
-        action: { tool: "sovereign_task_analyze", input: { task: trimmedPrompt, agent: activeAgent.name } },
-        observation: "Analýza dokončená. Generujem exaktný odborný výstup."
-      });
-
-      finalAnswer = [
-        `Úloha "${trimmedPrompt}" bola úspešne spracovaná a overená v prostredí TRINITY OMNI-CORE.`,
-        ``,
-        `✦ Zodpovedný agent: ${activeAgent.name} (ID: ${agentId})`,
-        `✦ Klaster: ${activeAgent.cluster}`,
-        `✦ Rola agenta: ${activeAgent.role}`,
-        `✦ Režim spracovania: ${providerUsed}`,
-        `✦ Doklad o overení (Receipt): ${receiptId}`,
-        `✦ Časová pečiatka: ${timestamp}`,
-        ``,
-        `Všetky systémové operácie, prepojenia a nástroje boli skontrolované v súlade s Ústavou Trinity a pravidlom NO RECEIPT = NO SUCCESS.`
-      ].join('\n');
+      return NextResponse.json(
+        {
+          status: 'UNAVAILABLE',
+          error: 'Žiadny AI poskytovateľ (Gemini ani OpenAI) nie je dostupný alebo nevrátil odpoveď. Žiadna akcia nebola vykonaná ani overená.',
+          data: {
+            receiptId: null,
+            timestamp,
+            agentId,
+            agentName: activeAgent.name,
+            provider: null,
+            executionPerformed: false,
+            ledgerPersisted: false,
+            verified: false,
+            providerErrors,
+            steps,
+            finalAnswer: null
+          }
+        },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
-    // Krok 4: TruthGuard audit a podpis dokladu
-    steps.push({
-      stepNumber: steps.length + 1,
-      thought: `[TRUTHGUARD] Kontrola zhody s Ústavou Trinity a kryptografické zapečatenie dokladu.`,
-      action: { tool: "truthguard_receipt_sign", input: { receiptId, status: "VERIFIED_SUCCESS", provider: providerUsed } },
-      observation: `Doklad ${receiptId} bol úspešne podpísaný a zapísaný do auditu Sovereign Ledger.`
-    });
+    // 4. Enforce Truth Policy runtime check (this route executes zero system tools -> tool_log = [])
+    let truthCheck: { status: string; unsupported_claims: string[]; response_filtered: boolean } = {
+      status: 'unverified',
+      unsupported_claims: [],
+      response_filtered: false
+    };
+    if (typeof truthModule.finalizeAgentResponse === 'function') {
+      const guarded = truthModule.finalizeAgentResponse({ text: finalAnswer, tool_log: [] }, 'sk');
+      finalAnswer = guarded.text;
+      truthCheck = guarded.truth;
+      steps.push({
+        stepNumber: steps.length + 1,
+        thought: `[TRUTH_CHECK] Overenie textovej odpovede voči Režimu pravdy (bez systémových nástrojov).`,
+        action: { tool: 'finalize_agent_response', input: { toolReceipts: 0 } },
+        observation: truthCheck.response_filtered
+          ? `Blokované nepodložené tvrdenia: ${truthCheck.unsupported_claims.join(', ')}`
+          : 'Žiadne nepodložené tvrdenie o vykonanej systémovej akcii nezistené.'
+      });
+    }
 
-    return NextResponse.json({
-      status: "SUCCESS",
-      data: {
-        receiptId,
-        timestamp,
-        agentId,
-        agentName: activeAgent.name,
-        provider: providerUsed,
-        steps,
-        finalAnswer
-      }
-    });
-
+    return NextResponse.json(
+      {
+        status: 'SUCCESS',
+        data: {
+          receiptId: null,
+          timestamp,
+          agentId,
+          agentName: activeAgent.name,
+          provider: providerUsed,
+          executionPerformed: false,
+          ledgerPersisted: false,
+          truth: truthCheck,
+          steps,
+          finalAnswer
+        }
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error: any) {
-    return NextResponse.json({
-      status: "ERROR",
-      error: error?.message || "Neznáme zlyhanie spracovania požiadavky"
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        status: 'ERROR',
+        error: error?.message || 'Neznáme zlyhanie spracovania požiadavky'
+      },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }
