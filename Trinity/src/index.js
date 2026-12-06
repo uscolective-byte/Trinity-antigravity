@@ -125,7 +125,7 @@ import {getDevHubStatus,executeDevHubCommand} from './developer-hub.js';
 import {getWallet,transactWallet} from './wallet.js';
 import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminalCharge,executeWalletPayout,createCryptoWallet,cancelWalletPayout,verifyTerminalCharge,confirmTerminalEntry} from './wallet-terminals.js';
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
-import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask} from './linkedin-hustle.js';
+import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask,exportHustleProposalPdf,createHustleProspectDemo,handlePublicHustleDemoRoute,sendHustleOutreachEmail} from './linkedin-hustle.js';
 import {callPrivateHustleJson} from './hustle-service-client.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
@@ -223,6 +223,7 @@ async function route(request,env,ctx,authContext=null){
   const proPayment=await handleCommercePublic(request,env);if(proPayment)return proPayment;
   const ppCheckout=await handlePayPalCheckoutApi(request,env);if(ppCheckout)return ppCheckout;
   const publicSite=await handlePublicSiteRoute(request,env);if(publicSite)return publicSite;
+  const hustleDemo=await handlePublicHustleDemoRoute(request,env);if(hustleDemo)return hustleDemo;
   const brokerMatch=path.match(/^\/broker\/([a-z0-9.-]+\.[a-z]{2,})$/i);
   if(brokerMatch&&request.method==='GET'){
     const domain=await getDomain(env,brokerMatch[1]);
@@ -2096,7 +2097,17 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/api/assistant/hustle/linkedin/oauth/start'&&request.method==='GET'){
     requireAdmin(user);
     await rateLimit(env,`hustle-li-oauth:${user.id}`,10,3600);
-    return beginLinkedInOAuth(env,request,ownerId);
+    try{
+      return await beginLinkedInOAuth(env,request,ownerId);
+    }catch(error){
+      const status=error instanceof HttpError?error.status:400;
+      const accept=request.headers.get('Accept')||'';
+      if(accept.includes('text/html')){
+        const safeMsg=String(error?.message||'LinkedIn OAuth zatiaľ nie je nakonfigurované.').replace(/[<>&"]/g,'');
+        return new Response(`<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>LinkedIn — chýba konfigurácia</title><main style="font-family:system-ui,sans-serif;max-width:560px;margin:48px auto;padding:24px"><h1>LinkedIn OAuth nie je pripravené</h1><p>${safeMsg}</p><p><a href="/#hustle">Späť do Trinity Hustle</a></p></main></html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+      }
+      throw error;
+    }
   }
   if(path==='/api/assistant/hustle/linkedin/oauth/callback'&&request.method==='GET'){
     requireAdmin(user);
@@ -2175,6 +2186,21 @@ async function route(request,env,ctx,authContext=null){
     requireAdmin(user);
     await rateLimit(env,`hustle-run:${user.id}`,25,300);
     return json(await runHustleTrinityTask(env,ownerId,await readJSON(request,16000)));
+  }
+  if(path==='/api/assistant/hustle/proposal/pdf'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-pdf:${user.id}`,20,300);
+    return json(await exportHustleProposalPdf(env,ownerId,await readJSON(request,32000)),201);
+  }
+  if(path==='/api/assistant/hustle/prospects/demo'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-demo:${user.id}`,20,300);
+    return json(await createHustleProspectDemo(env,ownerId,await readJSON(request,8000)),201);
+  }
+  if(path==='/api/assistant/hustle/outreach/email'&&request.method==='POST'){
+    requireAdmin(user);
+    await rateLimit(env,`hustle-email:${user.id}`,15,300);
+    return json(await sendHustleOutreachEmail(env,ownerId,await readJSON(request,12000)));
   }
   if(path==='/api/assistant/wallet/connectors'&&request.method==='GET'){
     requireAdmin(user);

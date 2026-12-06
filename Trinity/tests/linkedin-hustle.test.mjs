@@ -18,7 +18,11 @@ import {
   updateHustleLeadStage,
   deleteHustleLead,
   getHustleOverview,
-  runHustleTrinityTask
+  runHustleTrinityTask,
+  exportHustleProposalPdf,
+  createHustleProspectDemo,
+  handlePublicHustleDemoRoute,
+  sendHustleOutreachEmail
 } from '../src/linkedin-hustle.js';
 import { runTool } from '../src/tools.js';
 
@@ -566,4 +570,216 @@ test('LinkedIn Hustle: custom products, city customer discovery, product pitchin
   const deleted = await deleteHustleProduct(env, 'basterix', createdProd.product.id);
   assert.equal(deleted.deleted, true);
 });
+
+test('LinkedIn Hustle: catalog and pitch enrich real PayPal/Revolut payment links from Mastermind KV', async () => {
+  const kvStore = new Map([
+    ['payments:commerce:accounts:v1', JSON.stringify({
+      business_name: 'Ivan Sabo (Basterix)',
+      account_type: 'personal',
+      paypal_identifier: 'saboivan2008@gmail.com',
+      revolut_url: 'https://revolut.me/isabo91',
+      paypal_url: 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=saboivan2008%40gmail.com&currency_code=EUR',
+      default_currency: 'EUR',
+      note: 'Revolut'
+    })],
+    ['payments:paypal:products:v1', JSON.stringify({ products: [] })],
+    ['payments:revolut-pro:products:v1', JSON.stringify({ products: [] })]
+  ]);
+  const Mastermind = {
+    async get(key) { return kvStore.get(key) ?? null; },
+    async put(key, val) { kvStore.set(key, val); }
+  };
+  const { env } = createHustleMockEnv({ Mastermind });
+  const catalog = await getHustleProductCatalog(env, 'basterix');
+  const webOffer = catalog.find((o) => o.id === 'hustle-web-fullstack');
+  assert.ok(webOffer);
+  assert.match(webOffer.paypal_url, /business=saboivan2008%40gmail\.com/);
+  assert.match(webOffer.paypal_url, /amount=490\.00/);
+  assert.equal(webOffer.revolut_url, 'https://revolut.me/isabo91');
+  assert.equal(webOffer.hosted_checkout_url, 'https://auru.space/pay/checkout/web-na-kluc');
+  assert.equal(webOffer.checkout_url, webOffer.paypal_url);
+
+  const pitched = await pitchHustleCustomer(env, 'basterix', {
+    client_name: 'Kaviareň Devín',
+    city: 'Bratislava',
+    website_listed: false,
+    add_to_pipeline: false
+  });
+  assert.equal(pitched.ok, true);
+  assert.match(pitched.payment_links.paypal, /saboivan2008%40gmail\.com/);
+  assert.equal(pitched.payment_links.revolut, 'https://revolut.me/isabo91');
+  assert.equal(pitched.payment_links.hosted_checkout, 'https://auru.space/pay/checkout/web-na-kluc');
+  assert.equal(pitched.checkout_url, pitched.payment_links.paypal);
+});
+
+test('LinkedIn Hustle: runHustleTrinityTask forwards offer_snapshot and retries on AI fallback model', async () => {
+  const { env } = createHustleMockEnv();
+  const createdProd = await addHustleProduct(env, 'basterix', {
+    name: 'AI Recepcia 24/7',
+    category: 'ai_product',
+    price_eur: 550,
+    delivery_days: 5,
+    description: 'Automatická AI recepcia pre kliniky a salóny.',
+    checkout_url: 'https://auru.space/pay/checkout/ai-recepcia'
+  });
+
+  let forwardedPayload = null;
+  const workerRes = await runHustleTrinityTask({
+    ...env,
+    HUSTLE_SERVICE: {
+      async fetch(_url, init) {
+        forwardedPayload = JSON.parse(init.body);
+        return Response.json({ ok: true, mode: 'proposal', ai_generated: true, output: 'Ponuka pre AI Recepcia 24/7' });
+      }
+    }
+  }, 'basterix', {
+    mode: 'proposal',
+    offer_id: createdProd.product.id,
+    prompt: 'Priprav cenovú ponuku pre kliniku'
+  });
+  assert.equal(workerRes.ok, true);
+  assert.equal(forwardedPayload.offer_snapshot.id, createdProd.product.id);
+  assert.equal(forwardedPayload.offer_snapshot.price_eur, 550);
+  assert.equal(forwardedPayload.checkout_url, 'https://auru.space/pay/checkout/ai-recepcia');
+
+  // Fallback AI model retry on primary failure
+  const triedModels = [];
+  const fallbackRes = await runHustleTrinityTask({
+    AI_MODEL: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    AI_FALLBACK_MODEL: '@cf/meta/llama-3.1-8b-instruct-fp8-fast',
+    AI: {
+      async run(model) {
+        triedModels.push(model);
+        if (triedModels.length === 1) throw new Error('Primary rate limited');
+        return { response: 'Fallback model vygeneroval návrh.' };
+      }
+    }
+  }, 'basterix', { mode: 'linkedin_post', prompt: 'Príspevok o novom webe pre firmy' });
+  assert.deepEqual(triedModels, ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fp8-fast']);
+  assert.equal(fallbackRes.ai_generated, true);
+  assert.equal(fallbackRes.model, '@cf/meta/llama-3.1-8b-instruct-fp8-fast');
+});
+
+test('LinkedIn Hustle: exportHustleProposalPdf and createHustleProspectDemo create real R2 artifacts and public strict-CSP demo route', async () => {
+  const r2Objects = new Map();
+  const ARTIFACTS = {
+    async put(key, body, opts) {
+      const buf = typeof body === 'string' ? new TextEncoder().encode(body) : body;
+      r2Objects.set(key, { key, body: buf, httpMetadata: opts?.httpMetadata, customMetadata: opts?.customMetadata, size: buf.byteLength });
+    },
+    async get(key) {
+      return r2Objects.get(key) || null;
+    }
+  };
+  const { env } = createHustleMockEnv({ ARTIFACTS });
+
+  const pdfRes = await exportHustleProposalPdf(env, 'basterix', {
+    title: 'Ponuka webu pre Bistro Dunaj',
+    client_name: 'Bistro Dunaj',
+    offer_name: 'Full-Stack Web na kľúč',
+    price_eur: 490,
+    checkout_url: 'https://auru.space/pay/checkout/web-na-kluc',
+    content: 'Kompletný návrh moderného responzívneho webu s online rezerváciami a kontaktom.'
+  });
+  assert.equal(pdfRes.ok, true);
+  assert.match(pdfRes.download_url, /^\/api\/assistant\/files\/.+\.pdf\?download=1$/);
+  const storedPdf = r2Objects.get(pdfRes.artifact.path);
+  assert.ok(storedPdf);
+  assert.ok(new TextDecoder().decode(storedPdf.body.slice(0, 8)).startsWith('%PDF-1.4'));
+
+  const demoRes = await createHustleProspectDemo(env, 'basterix', {
+    client_name: 'Salón <script>alert(1)</script> Krása',
+    category: 'salons',
+    city: 'Bratislava',
+    address: 'Hlavná 12',
+    phone: '+421900123456',
+    email: 'info@salon.sk'
+  });
+  assert.equal(demoRes.ok, true);
+  assert.match(demoRes.public_url, /^https:\/\/auru\.space\/hustle-demo\/[a-z0-9-]+$/);
+
+  // Public route serves escaped HTML with strict CSP and blocks XSS
+  const publicReq = new Request(demoRes.public_url);
+  const publicRes = await handlePublicHustleDemoRoute(publicReq, env);
+  assert.equal(publicRes.status, 200);
+  assert.match(publicRes.headers.get('Content-Security-Policy') || '', /default-src 'none'/);
+  const html = await publicRes.text();
+  assert.equal(html.includes('<script>'), false);
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('Bratislava'));
+
+  // Missing demo ID and traversal return 404 or null
+  assert.equal((await handlePublicHustleDemoRoute(new Request('https://auru.space/hustle-demo/missing-demo-1234'), env)).status, 404);
+  assert.equal(await handlePublicHustleDemoRoute(new Request('https://auru.space/hustle-demo/..%2Fsecret'), env), null);
+
+  // Also works via tools.js hustle_create_demo
+  const toolRes = await runTool(env, { id: 'business', tools: ['hustle_create_demo'] }, 'hustle_create_demo', {
+    client_name: 'Kaviareň Mlyn',
+    city: 'Košice'
+  }, { ownerMode: true, ownerId: 'basterix' });
+  assert.equal(toolRes.ok, true);
+  assert.match(toolRes.public_url, /^https:\/\/auru\.space\/hustle-demo\//);
+});
+
+test('LinkedIn Hustle: sendHustleOutreachEmail respects Truth Policy 2.1 when unconfigured and updates lead stage on verified Resend receipt', async (t) => {
+  const { env, leads } = createHustleMockEnv();
+  const createdLead = await addHustleLead(env, 'basterix', {
+    client_name: 'Autoservis Plus',
+    service_id: 'hustle-web-fullstack',
+    value_eur: 490
+  });
+
+  // 1. Missing RESEND_API_KEY fails honestly and keeps lead in 'lead' stage
+  const unconfigured = await sendHustleOutreachEmail(env, 'basterix', {
+    to: 'servis@example.sk',
+    subject: 'Návrh nového webu pre Autoservis Plus',
+    body: 'Dobrý deň, pripravili sme pre vás návrh moderného webu.',
+    lead_id: createdLead.lead.id
+  });
+  assert.equal(unconfigured.ok, false);
+  assert.equal(unconfigured.sent, false);
+  assert.equal(unconfigured.status, 'not_configured');
+  assert.match(unconfigured.mailto_url, /^mailto:servis%40example\.sk/);
+  assert.equal(leads.get(createdLead.lead.id).stage, 'lead');
+
+  // 2. With RESEND_API_KEY + verified 200 response from api.resend.com, returns receipt and moves stage to 'contacted'
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(String(url), 'https://api.resend.com/emails');
+    assert.equal(init.headers.Authorization, 'Bearer re_test_key_123456');
+    return Response.json({ id: 're_msg_998877' }, { status: 200 });
+  });
+  const sent = await sendHustleOutreachEmail({ ...env, RESEND_API_KEY: 're_test_key_123456' }, 'basterix', {
+    to: 'servis@example.sk',
+    subject: 'Návrh nového webu pre Autoservis Plus',
+    body: 'Dobrý deň, pripravili sme pre vás návrh moderného webu.',
+    lead_id: createdLead.lead.id
+  });
+  assert.equal(sent.ok, true);
+  assert.equal(sent.sent, true);
+  assert.equal(sent.receipt_id, 're_msg_998877');
+  assert.equal(sent.lead_updated, true);
+  assert.equal(leads.get(createdLead.lead.id).stage, 'contacted');
+});
+
+test('LinkedIn Hustle: discoverHustleCustomers turns timeouts/aborts into clean 503 HttpError and UI has new controls', async () => {
+  const { env } = createHustleMockEnv();
+  await assert.rejects(
+    discoverHustleCustomers(env, 'basterix', { city: 'Bratislava', category: 'cafes', radiusMeters: 2000 }, {
+      fetchImpl: async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); }
+    }),
+    (err) => err.status === 503
+  );
+
+  const chatHtml = await readFile(new URL('../public/assistant/chat.html', import.meta.url), 'utf8');
+  const chatJs = await readFile(new URL('../public/assistant/chat.js.txt', import.meta.url), 'utf8');
+  assert.match(chatHtml, /id="hustle-export-pdf-btn"/);
+  assert.match(chatHtml, /id="hustle-pitch-send-email"/);
+  assert.match(chatHtml, /id="hustle-pitch-build-demo"/);
+  assert.match(chatHtml, /id="hustle-pitch-export-pdf"/);
+  assert.match(chatHtml, /id="hustle-pitch-pay-links"/);
+  assert.match(chatJs, /\/hustle\/prospects\/demo/);
+  assert.match(chatJs, /\/hustle\/outreach\/email/);
+  assert.match(chatJs, /\/hustle\/proposal\/pdf/);
+});
+
 

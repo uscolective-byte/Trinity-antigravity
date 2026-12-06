@@ -3445,8 +3445,11 @@ async function loadHustleView() {
   }
 }
 
+let lastHustleOverview = null;
+
 function renderHustleView(data) {
   if (!data) return;
+  lastHustleOverview = data;
   renderHustleRuntime(data.runtime);
   const m = data.metrics || {};
   const li = data.linkedin || {};
@@ -3508,6 +3511,10 @@ function renderHustleView(data) {
     });
     if (prevVal && [...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
   });
+  const selectedAiOffer = offersList.find(o => o.id === $('hustle-ai-offer')?.value);
+  if (selectedAiOffer?.checkout_url && $('hustle-ai-checkout') && !$('hustle-ai-checkout').value.trim()) {
+    $('hustle-ai-checkout').value = selectedAiOffer.checkout_url;
+  }
 
   // Render LinkedIn posts history
   const postsEl = $('hustle-posts-list');
@@ -3690,9 +3697,70 @@ function renderHustleView(data) {
 
 let activePitchState = null;
 
+function renderPitchPayLinks(res) {
+  const wrap = $('hustle-pitch-pay-links');
+  if (!wrap) return;
+  wrap.replaceChildren();
+  const links = res?.payment_links || {};
+  const priceLabel = res?.offer?.price_eur ? ` (${res.offer.price_eur} €)` : '';
+  const items = [
+    links.paypal ? { label: `💙 PayPal${priceLabel} ↗`, href: links.paypal } : null,
+    links.revolut ? { label: '💳 Revolut ↗', href: links.revolut } : null,
+    links.hosted_checkout ? { label: '🧾 Checkout stránka ↗', href: links.hosted_checkout } : null
+  ].filter(Boolean);
+  for (const item of items) {
+    const a = node('a', item.label, 'secondary');
+    a.href = item.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.textDecoration = 'none';
+    a.style.display = 'inline-flex';
+    a.style.alignItems = 'center';
+    wrap.append(a);
+  }
+}
+
+function renderPitchDemoResult(res) {
+  const box = $('hustle-pitch-demo-result');
+  if (!box) return;
+  box.replaceChildren();
+  if (!res?.public_url) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const label = node('span', '🌐 Demo web pripravený: ');
+  const link = node('a', res.public_url);
+  link.href = res.public_url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const copyBtn = node('button', '📋 Kopírovať URL', 'button-link');
+  copyBtn.type = 'button';
+  copyBtn.style.marginLeft = '8px';
+  copyBtn.onclick = safe(async () => {
+    await navigator.clipboard?.writeText(res.public_url);
+    notice('Odkaz na demo web skopírovaný do schránky.');
+  });
+  const insertBtn = node('button', '➕ Vložiť do DM & e-mailu', 'button-link');
+  insertBtn.type = 'button';
+  insertBtn.style.marginLeft = '6px';
+  insertBtn.onclick = () => {
+    const line = `\nUkážka návrhu webu pre vás: ${res.public_url}`;
+    if ($('hustle-pitch-dm') && !$('hustle-pitch-dm').value.includes(res.public_url)) {
+      $('hustle-pitch-dm').value = ($('hustle-pitch-dm').value + line).trim();
+    }
+    if ($('hustle-pitch-email') && !$('hustle-pitch-email').value.includes(res.public_url)) {
+      $('hustle-pitch-email').value = ($('hustle-pitch-email').value + line).trim();
+    }
+    notice('Odkaz na demo web bol pridaný do správ.');
+  };
+  box.append(label, link, copyBtn, insertBtn);
+}
+
 async function runProspectPitch(payload) {
   notice(`Pripravujem personalizovanú ponuku pre ${payload.client_name}…`);
   const res = await api('/hustle/prospects/pitch', payload);
+  res._payload = payload;
   activePitchState = res;
   const box = $('hustle-pitch-box');
   if (box) box.hidden = false;
@@ -3701,10 +3769,13 @@ async function runProspectPitch(payload) {
     $('hustle-pitch-meta').textContent = `${res.lead ? (res.lead.existing ? 'Už v zákazkách' : 'Automaticky pridané do zákaziek (' + res.lead.id + ')') + ' · ' : ''}${res.ai_generated ? 'Vygenerované cez AI' : 'Štruktúrovaná šablóna'} · ${res.outreach?.delivery_honesty || ''}`;
   }
   if ($('hustle-pitch-dm')) $('hustle-pitch-dm').value = res.outreach?.linkedin_dm || '';
+  if ($('hustle-pitch-email-to')) $('hustle-pitch-email-to').value = res.customer?.email || '';
   if ($('hustle-pitch-email')) $('hustle-pitch-email').value = `Predmet: ${res.outreach?.email_subject || ''}\n\n${res.outreach?.email_body || ''}`;
   if ($('hustle-pitch-post')) $('hustle-pitch-post').value = res.outreach?.linkedin_post || '';
   if ($('hustle-pitch-li-company') && res.customer?.linkedin_search_url) $('hustle-pitch-li-company').href = res.customer.linkedin_search_url;
   if ($('hustle-pitch-li-people') && res.customer?.linkedin_people_search_url) $('hustle-pitch-li-people').href = res.customer.linkedin_people_search_url;
+  renderPitchPayLinks(res);
+  renderPitchDemoResult(null);
   const mailtoEl = $('hustle-pitch-mailto');
   if (mailtoEl) {
     if (res.outreach?.mailto_url) {
@@ -3728,6 +3799,103 @@ $('hustle-pitch-copy-dm')?.addEventListener('click', safe(async () => {
   notice('LinkedIn DM správa skopírovaná — stačí vložiť na LinkedIn.');
 }));
 
+$('hustle-pitch-copy-email')?.addEventListener('click', safe(async () => {
+  const txt = $('hustle-pitch-email')?.value || '';
+  await navigator.clipboard?.writeText(txt);
+  notice('Text e-mailovej ponuky skopírovaný do schránky.');
+}));
+
+$('hustle-pitch-send-email')?.addEventListener('click', safe(async () => {
+  const to = $('hustle-pitch-email-to')?.value.trim() || '';
+  if (!to || !to.includes('@')) {
+    notice('Zadaj platnú e-mailovú adresu príjemcu.');
+    $('hustle-pitch-email-to')?.focus();
+    return;
+  }
+  const rawEmail = $('hustle-pitch-email')?.value || '';
+  let subject = activePitchState?.outreach?.email_subject || $('hustle-pitch-title')?.textContent || 'Ponuka spolupráce';
+  let body = rawEmail.trim();
+  const subjMatch = rawEmail.match(/^Predmet:\s*(.+)\r?\n+([\s\S]*)$/i);
+  if (subjMatch) {
+    subject = subjMatch[1].trim() || subject;
+    body = subjMatch[2].trim();
+  }
+  if (body.length < 10) {
+    notice('Text e-mailu musí mať aspoň 10 znakov.');
+    return;
+  }
+  const btn = $('hustle-pitch-send-email');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api('/hustle/outreach/email', {
+      to,
+      subject,
+      body,
+      lead_id: activePitchState?.lead?.id || undefined
+    });
+    if (res.sent) {
+      notice(`E-mail odoslaný na ${res.to} (ID: ${res.receipt_id}).`);
+      await loadHustleView();
+    } else {
+      if (res.mailto_url && $('hustle-pitch-mailto')) {
+        $('hustle-pitch-mailto').href = res.mailto_url;
+        $('hustle-pitch-mailto').hidden = false;
+      }
+      notice(res.error || 'Resend nie je nakonfigurovaný — použi „Otvoriť E-mail ↗“ alebo pridaj Resend API kľúč v Nastaveniach.');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}));
+
+$('hustle-pitch-build-demo')?.addEventListener('click', safe(async () => {
+  const c = activePitchState?.customer || {};
+  const p = activePitchState?._payload || {};
+  const clientName = c.client_name || p.client_name;
+  if (!clientName) {
+    notice('Najprv vyber zákazníka.');
+    return;
+  }
+  const btn = $('hustle-pitch-build-demo');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api('/hustle/prospects/demo', {
+      client_name: clientName,
+      company: c.company || p.company || '',
+      category: p.category || 'offices',
+      city: c.city || p.city || '',
+      address: p.address || '',
+      phone: c.phone || p.phone || '',
+      email: $('hustle-pitch-email-to')?.value.trim() || c.email || p.email || '',
+      website: c.website || p.website || '',
+      offer_id: activePitchState?.offer?.id || p.offer_id || undefined,
+      checkout_url: activePitchState?.checkout_url || ''
+    });
+    renderPitchDemoResult(res);
+    notice(`Verejný demo web bol vytvorený: ${res.public_url}`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}));
+
+$('hustle-pitch-export-pdf')?.addEventListener('click', safe(async () => {
+  const content = $('hustle-pitch-email')?.value.trim() || '';
+  if (content.length < 20) {
+    notice('Najprv priprav text ponuky pre PDF export.');
+    return;
+  }
+  const res = await api('/hustle/proposal/pdf', {
+    title: $('hustle-pitch-title')?.textContent || 'Cenová ponuka',
+    client_name: activePitchState?.customer?.client_name || '',
+    offer_name: activePitchState?.offer?.name || '',
+    price_eur: activePitchState?.offer?.price_eur || undefined,
+    checkout_url: activePitchState?.checkout_url || '',
+    content
+  });
+  if (res.download_url) window.open(res.download_url, '_blank', 'noopener');
+  notice(`PDF ponuka vytvorená: ${res.artifact?.filename || 'ponuka.pdf'}`);
+}));
+
 $('hustle-pitch-publish-li')?.addEventListener('click', safe(async () => {
   const text = $('hustle-pitch-post')?.value.trim() || '';
   if (text.length < 10) {
@@ -3748,6 +3916,14 @@ $('hustle-pitch-publish-li')?.addEventListener('click', safe(async () => {
 }));
 
 $('hustle-refresh-btn')?.addEventListener('click', safe(loadHustleView));
+
+$('hustle-ai-offer')?.addEventListener('change', () => {
+  const offersList = Array.isArray(lastHustleOverview?.offers) ? lastHustleOverview.offers : [];
+  const off = offersList.find(o => o.id === $('hustle-ai-offer')?.value);
+  if (off?.checkout_url && $('hustle-ai-checkout')) {
+    $('hustle-ai-checkout').value = off.checkout_url;
+  }
+});
 
 $('hustle-ai-form')?.addEventListener('submit', safe(async e => {
   e.preventDefault();
@@ -3777,6 +3953,26 @@ $('hustle-copy-out-btn')?.addEventListener('click', safe(async () => {
   notice('Výstup Hustle Trinity skopírovaný do schránky.');
 }));
 
+$('hustle-export-pdf-btn')?.addEventListener('click', safe(async () => {
+  const content = $('hustle-ai-output')?.textContent?.trim() || '';
+  if (content.length < 20) {
+    notice('Najprv vygeneruj návrh alebo cenovú ponuku.');
+    return;
+  }
+  const offersList = Array.isArray(lastHustleOverview?.offers) ? lastHustleOverview.offers : [];
+  const off = offersList.find(o => o.id === $('hustle-ai-offer')?.value);
+  const res = await api('/hustle/proposal/pdf', {
+    title: $('hustle-ai-out-title')?.textContent || 'Cenová ponuka Hustle Trinity',
+    client_name: $('hustle-ai-client')?.value.trim() || '',
+    offer_name: off?.name || '',
+    price_eur: off?.price_eur || undefined,
+    checkout_url: $('hustle-ai-checkout')?.value.trim() || off?.checkout_url || '',
+    content
+  });
+  if (res.download_url) window.open(res.download_url, '_blank', 'noopener');
+  notice(`PDF ponuka vytvorená: ${res.artifact?.filename || 'ponuka.pdf'}`);
+}));
+
 $('hustle-send-to-li-btn')?.addEventListener('click', () => {
   const txt = $('hustle-ai-output')?.textContent || '';
   if ($('hustle-li-post-text')) $('hustle-li-post-text').value = txt.slice(0, 3000);
@@ -3793,6 +3989,11 @@ $('hustle-li-copy-redirect-btn')?.addEventListener('click', safe(async () => {
 }));
 
 $('hustle-li-oauth-btn')?.addEventListener('click', () => {
+  if (!lastHustleOverview?.linkedin?.oauth_ready) {
+    notice('Najprv zadaj a ulož LinkedIn Client ID a Client Secret (alebo vlož priamy Access Token) nižšie.');
+    $('hustle-li-client-id')?.focus();
+    return;
+  }
   window.location.assign('/api/assistant/hustle/linkedin/oauth/start');
 });
 
@@ -3952,6 +4153,33 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
         });
       });
 
+      const demoBtn = node('button', '🌐 Demo web', 'button-link');
+      demoBtn.type = 'button';
+      demoBtn.onclick = safe(async () => {
+        demoBtn.disabled = true;
+        try {
+          const demoRes = await api('/hustle/prospects/demo', {
+            client_name: business.name,
+            company: business.name,
+            category: business.category || payload.category,
+            city: business.city || result.location?.label || '',
+            address: business.address || '',
+            phone: business.phone || '',
+            email: business.email || '',
+            website: business.website || '',
+            offer_id: business.recommended_offer?.id || undefined
+          });
+          if ($('hustle-pitch-box') && !$('hustle-pitch-box').hidden) {
+            renderPitchDemoResult(demoRes);
+          }
+          await navigator.clipboard?.writeText(demoRes.public_url).catch(() => {});
+          window.open(demoRes.public_url, '_blank', 'noopener');
+          notice(`Demo web vytvorený a skopírovaný: ${demoRes.public_url}`);
+        } finally {
+          demoBtn.disabled = false;
+        }
+      });
+
       const liLink = node('a', '💼 LinkedIn ↗', 'button-link');
       liLink.href = business.linkedin_search_url || 'https://www.linkedin.com';
       liLink.target = '_blank';
@@ -3970,7 +4198,7 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
 
       top.append(source, webBadge);
       if (offerBadge) top.append(offerBadge);
-      top.append(pitchBtn, liLink, select);
+      top.append(pitchBtn, demoBtn, liLink, select);
       const details = [
         business.city,
         business.address,

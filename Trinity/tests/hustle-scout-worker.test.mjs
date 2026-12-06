@@ -36,3 +36,73 @@ test('Scout reports provider failures and Hustle reports a missing binding', asy
   assert.equal((await scout.fetch(search(input))).status, 503);
   assert.equal((await hustle.fetch(search(input), {})).status, 503);
 });
+
+test('Scout fails over across Overpass mirrors and falls back to Nominatim bounded viewbox when mirrors fail', async (t) => {
+  const seenUrls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const sUrl = String(url);
+    seenUrls.push(sUrl);
+    if (sUrl === 'https://overpass-api.de/api/interpreter') {
+      return new Response(null, { status: 504 });
+    }
+    if (sUrl === 'https://overpass.kumi.systems/api/interpreter') {
+      return Response.json({
+        elements: [{ type: 'node', id: 42, tags: { name: 'Mirror Cafe', 'addr:city': 'Bratislava' } }]
+      });
+    }
+    return new Response(null, { status: 503 });
+  });
+
+  const mirrorRes = await scout.fetch(new Request('https://scout.internal/discover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, includeDetails: true })
+  }));
+  assert.equal(mirrorRes.status, 200);
+  const mirrorBody = await mirrorRes.json();
+  assert.equal(mirrorBody.provider, 'https://overpass.kumi.systems/api/interpreter');
+  assert.equal(mirrorBody.businesses[0].name, 'Mirror Cafe');
+  assert.equal(mirrorBody.businesses[0].city, 'Bratislava');
+  assert.equal(seenUrls.length, 2);
+
+  // Now fail all 3 Overpass mirrors and verify Nominatim fallback succeeds
+  const nomUrls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const sUrl = String(url);
+    nomUrls.push(sUrl);
+    if (sUrl.startsWith('https://nominatim.openstreetmap.org/search')) {
+      return Response.json([
+        {
+          osm_type: 'node',
+          osm_id: 909,
+          name: 'Nominatim Espresso',
+          extratags: { email: 'hi@espresso.sk', phone: '+421900222333' },
+          address: { city: 'Bratislava', road: 'Obchodná', house_number: '5' }
+        }
+      ]);
+    }
+    return new Response(null, { status: 503 });
+  });
+
+  const nomRes = await scout.fetch(new Request('https://scout.internal/discover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, includeDetails: true })
+  }));
+  assert.equal(nomRes.status, 200);
+  const nomBody = await nomRes.json();
+  assert.equal(nomBody.provider, 'nominatim-bounded');
+  assert.deepEqual(nomBody.businesses, [
+    {
+      name: 'Nominatim Espresso',
+      websiteListed: false,
+      sourceUrl: 'https://www.openstreetmap.org/node/909',
+      website: null,
+      email: 'hi@espresso.sk',
+      phone: '+421900222333',
+      city: 'Bratislava',
+      address: 'Obchodná 5'
+    }
+  ]);
+  assert.equal(nomUrls.length, 4);
+});

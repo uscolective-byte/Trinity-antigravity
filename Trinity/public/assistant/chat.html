@@ -2150,6 +2150,7 @@
             <pre id="hustle-ai-output" style="white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono, monospace);font-size:12.5px;line-height:1.55;background:rgba(0,0,0,0.28);padding:14px;border-radius:12px;min-height:220px;max-height:460px;overflow:auto;margin:0">Zadaj úlohu vľavo — Hustle Trinity vygeneruje hotový kód, etický bezpečnostný audit, cenovú ponuku alebo príspevok na LinkedIn.</pre>
             <div class="commerce-form-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" id="hustle-copy-out-btn" class="secondary">📋 Kopírovať výstup</button>
+              <button type="button" id="hustle-export-pdf-btn" class="secondary">📄 Stiahnuť PDF ponuku</button>
               <button type="button" id="hustle-send-to-li-btn" class="primary">💼 Preniesť do LinkedIn príspevku →</button>
             </div>
           </section>
@@ -2303,13 +2304,20 @@
               <button type="button" id="hustle-pitch-close-btn" class="button-link">✕ Zavrieť</button>
             </div>
             <p id="hustle-pitch-meta" class="settings-help" style="margin-bottom:10px"></p>
+            <div id="hustle-pitch-pay-links" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+            <div id="hustle-pitch-demo-result" class="settings-help" style="margin-bottom:10px" hidden></div>
             <div class="commerce-form-grid">
-              <label style="grid-column:1/-1"><span>💼 LinkedIn DM správa (pripravená na odoslanie)</span><textarea id="hustle-pitch-dm" rows="4" readonly></textarea></label>
-              <label style="grid-column:1/-1"><span>📧 E-mailová ponuka</span><textarea id="hustle-pitch-email" rows="6" readonly></textarea></label>
+              <label style="grid-column:1/-1"><span>💼 LinkedIn DM správa (pripravená na odoslanie)</span><textarea id="hustle-pitch-dm" rows="4"></textarea></label>
+              <label style="grid-column:1/-1"><span>✉️ E-mail príjemcu (voliteľné pre priame odoslanie)</span><input id="hustle-pitch-email-to" type="email" maxlength="160" placeholder="napr. info@firma.sk"></label>
+              <label style="grid-column:1/-1"><span>📧 E-mailová ponuka</span><textarea id="hustle-pitch-email" rows="6"></textarea></label>
               <label style="grid-column:1/-1"><span>📢 LinkedIn produktový príspevok</span><textarea id="hustle-pitch-post" rows="5"></textarea></label>
             </div>
             <div class="commerce-form-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               <button type="button" id="hustle-pitch-copy-dm" class="secondary">📋 Kopírovať LinkedIn DM</button>
+              <button type="button" id="hustle-pitch-copy-email" class="secondary">📋 Kopírovať e-mail</button>
+              <button type="button" id="hustle-pitch-send-email" class="secondary">📧 Odoslať e-mail (Resend)</button>
+              <button type="button" id="hustle-pitch-build-demo" class="secondary">🌐 Vytvoriť demo web</button>
+              <button type="button" id="hustle-pitch-export-pdf" class="secondary">📄 Stiahnuť PDF ponuku</button>
               <a id="hustle-pitch-li-company" href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center">💼 Firma na LinkedIn ↗</a>
               <a id="hustle-pitch-li-people" href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center">👤 Majiteľ na LinkedIn ↗</a>
               <a id="hustle-pitch-mailto" href="#" class="secondary" style="text-decoration:none;display:inline-flex;align-items:center" hidden>✉️ Otvoriť E-mail ↗</a>

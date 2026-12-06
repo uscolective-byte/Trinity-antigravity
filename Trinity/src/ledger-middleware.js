@@ -22,7 +22,8 @@ const AUDITED_PATHS = [
   '/api/assistant/wallet/terminal/confirm',
   '/api/assistant/wallet/mt5/order',
   '/api/assistant/hustle/linkedin/post',
-  '/api/assistant/hustle/leads'
+  '/api/assistant/hustle/leads',
+  '/api/assistant/hustle/outreach/email'
 ];
 
 export function shouldAuditRequest(pathname, method) {
