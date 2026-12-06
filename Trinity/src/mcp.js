@@ -1,4 +1,4 @@
-import {sourceFileResult} from './pc-source-receipt.js';
+import {sourceFileResult,SourceFileReceiptError} from './pc-source-receipt.js';
 import {pcRunPayload} from './pc-run-payload.js';
 /**
  * @module TRINITY_OMNI_CORE
@@ -155,7 +155,11 @@ export function handleMcp(request,env,ctx,access={}){
         const action=await createSystemAction(env,{action:'read',payload:{path},rationale:'MCP klient: čítanie zdrojového súboru'},'mcp:client');
         const current=await waitForSystemAction(env,action,{attempts:60,intervalMs:1000});
         if(current.status!=='completed')return result({id:action.id,status:current.status,verified:false,note:'Čítanie zatiaľ nie je dokončené. Stav over cez get_project_action.'});
-        return result(await sourceFileResult(current,path));
+        try{return result(await sourceFileResult(current,path));}
+        catch(error){
+          if(!(error instanceof SourceFileReceiptError))throw error;
+          return {...result({error:error.message}),isError:true};
+        }
       });
 
     server.registerTool('edit_source_file',{description:'Navrhne úpravu zdrojového súboru Trinity projektu. Zápis vyžaduje samostatné schválenie.',
@@ -167,7 +171,11 @@ export function handleMcp(request,env,ctx,access={}){
           const read=await createSystemAction(env,{action:'read',payload:{path},rationale:'MCP klient: overenie súboru pred úpravou'},'mcp:client');
           const current=await waitForSystemAction(env,read,{attempts:60,intervalMs:1000});
           if(current.status!=='completed')return result({id:read.id,status:current.status,verified:false,note:'Úprava nebola navrhnutá; čaká sa na čítanie pôvodného súboru.'});
-          expected_sha256=(await sourceFileResult(current,path)).sha256;
+          try{expected_sha256=(await sourceFileResult(current,path)).sha256;}
+          catch(error){
+            if(!(error instanceof SourceFileReceiptError))throw error;
+            return {...result({error:error.message}),isError:true};
+          }
         }
         const action=await createSystemAction(env,{action:'selfwrite',payload:{path,content,expected_sha256},rationale:`MCP klient: ${rationale}`},'mcp:client');
         return result({id:action.id,status:action.status,approval_required:true,

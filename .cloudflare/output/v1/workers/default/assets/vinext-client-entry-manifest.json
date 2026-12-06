@@ -1,0 +1,23 @@
+{
+  "appBrowserRuntime": "_next/static/chunks/Cs9dgbh4.js",
+  "appBrowserEntry": "_next/static/chunks/Cs9dgbh4.js",
+  "appRouteManifest": "_next/static/chunks/MKOo3fsk.js",
+  "appClientReferenceChunks": {
+    "references": {
+      "6efdf509a785": 0,
+      "15c18cfaeeff": 1
+    },
+    "modules": [
+      {
+        "file": "_next/static/chunks/CNYkosHn.js",
+        "imports": [],
+        "css": []
+      },
+      {
+        "file": "_next/static/chunks/CiKXfRj3.js",
+        "imports": [],
+        "css": []
+      }
+    ]
+  }
+}

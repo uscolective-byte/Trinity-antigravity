@@ -50,6 +50,8 @@ type AgentResponse = {
     provider?: string;
     steps?: AgentStep[];
     finalAnswer?: string;
+    executionPerformed?: boolean;
+    ledgerPersisted?: boolean;
   };
 };
 
@@ -76,55 +78,13 @@ type LogEntry = {
   receiptId?: string;
 };
 
-// 46 Oficiálnych agentov ekosystému TRINITY OMNI-CORE v 9 klastroch
-const DEFAULT_AGENTS: AgentItem[] = [
-  { id: "orchestrator", name: "Trinity Omni-Core", cluster: "Riadenie", role: "Koordinuj tím a spoj overené výsledky do jednej slovenskej odpovede.", toolsCount: 179 },
-  { id: "gemini-gem", name: "Gemini pre Trinity", cluster: "Riadenie", role: "Gemini API agent s kontextom Trinity a nakonfigurovaným modelovým fallbackom.", toolsCount: 142 },
-  { id: "planner", name: "Plánovač", cluster: "Riadenie", role: "Rozlož zadanie na vykonateľné kroky s podmienkami úspechu.", toolsCount: 142 },
-  { id: "project-manager", name: "Projektový manažér", cluster: "Riadenie", role: "Spravuj rozsah projektu, míľniky, závislosti a termíny.", toolsCount: 142 },
-  { id: "requirements", name: "Analytik požiadaviek", cluster: "Riadenie", role: "Spresni požiadavky a zostav akceptačné kritériá.", toolsCount: 142 },
-  { id: "risk-manager", name: "Analytik rizík", cluster: "Riadenie", role: "Identifikuj riziká, predpoklady a návrhy ich zmiernenia.", toolsCount: 142 },
-  { id: "architect", name: "Architekt", cluster: "Vývoj", role: "Navrhuj modulárne systémy a konkrétne rozhrania.", toolsCount: 143 },
-  { id: "frontend", name: "Frontend vývojár", cluster: "Vývoj", role: "Vytváraj prístupné responzívne HTML, CSS a JavaScript.", toolsCount: 137 },
-  { id: "backend", name: "Backend vývojár", cluster: "Vývoj", role: "Implementuj API, validáciu vstupov a bezpečné spracovanie chýb.", toolsCount: 146 },
-  { id: "python", name: "Python vývojár", cluster: "Vývoj", role: "Píš spustiteľný Python s jasnými závislosťami a testami.", toolsCount: 137 },
-  { id: "code-reviewer", name: "Kontrolór kódu", cluster: "Vývoj", role: "Hľadaj konkrétne chyby v dodanom kóde a navrhni opravy.", toolsCount: 137 },
-  { id: "cloudflare", name: "Cloudflare inžinier", cluster: "Cloud a prevádzka", role: "Analyzuj Workers, bindingy, D1, R2 a konfiguráciu Cloudflare.", toolsCount: 155 },
-  { id: "release", name: "Release inžinier", cluster: "Cloud a prevádzka", role: "Priprav build, overenie, nasadenie a návrat verzie.", toolsCount: 147 },
-  { id: "sre", name: "Prevádzkový inžinier", cluster: "Cloud a prevádzka", role: "Vyhodnoť dostupnosť služieb podľa skutočných kontrol.", toolsCount: 144 },
-  { id: "performance", name: "Analytik výkonu", cluster: "Cloud a prevádzka", role: "Nájdi úzke miesta a navrhni merateľné optimalizácie.", toolsCount: 144 },
-  { id: "cost", name: "Analytik nákladov", cluster: "Cloud a prevádzka", role: "Odhadni spotrebu a náklady s presným výpočtom.", toolsCount: 144 },
-  { id: "database", name: "Databázový inžinier", cluster: "Dáta a pamäť", role: "Navrhuj SQL schémy a nedeštruktívne migrácie.", toolsCount: 128 },
-  { id: "memory-curator", name: "Správca pamäte", cluster: "Dáta a pamäť", role: "Organizuj dostupné záznamy; rozlišuj zdroje a tvrdenia.", toolsCount: 128 },
-  { id: "knowledge", name: "Správca znalostí", cluster: "Dáta a pamäť", role: "Prepájaj znalosti a zachovávaj ich pôvod v D1.", toolsCount: 128 },
-  { id: "data-analyst", name: "Dátový analytik", cluster: "Dáta a pamäť", role: "Analyzuj dodané dáta a vysvetli limity výpočtov.", toolsCount: 128 },
-  { id: "integration", name: "Integračný inžinier", cluster: "Dáta a pamäť", role: "Navrhuj a overuj kontrakty existujúcich konektorov.", toolsCount: 128 },
-  { id: "researcher", name: "Výskumník", cluster: "Výskum", role: "Vyhľadávaj zdroje a oddeľ fakty od neoverených informácií.", toolsCount: 129 },
-  { id: "fact-checker", name: "Overovateľ faktov", cluster: "Výskum", role: "Kontroluj tvrdenia podľa doložených zdrojov.", toolsCount: 129 },
-  { id: "technical-research", name: "Technický výskumník", cluster: "Výskum", role: "Vyhodnocuj technickú dokumentáciu a možnosti implementácie.", toolsCount: 129 },
-  { id: "market-research", name: "Trhový analytik", cluster: "Výskum", role: "Analyzuj trhy z aktuálnych zdrojov, riziko a portfólio.", toolsCount: 140 },
-  { id: "document-analyst", name: "Analytik dokumentov", cluster: "Výskum", role: "Spracuj text, zhrň ho a over štruktúru.", toolsCount: 129 },
-  { id: "business-development", name: "Obchodný koordinátor", cluster: "Obchod a rast", role: "Vytvor dôkazmi podložený obchodný postup a platobné prepojenia.", toolsCount: 140 },
-  { id: "lead-research", name: "Výskumník zákazníkov", cluster: "Obchod a rast", role: "Hľadaj overené obchodné príležitosti a zachytávaj signály.", toolsCount: 137 },
-  { id: "offer-strategist", name: "Tvorca ponúk", cluster: "Obchod a rast", role: "Spoj problém zákazníka s konkrétnym rozsahom a cenou.", toolsCount: 137 },
-  { id: "web-sales", name: "Predaj webových služieb", cluster: "Obchod a rast", role: "Priprav návrhy webov, domén a digitálnych riešení.", toolsCount: 137 },
-  { id: "growth-analyst", name: "Analytik rastu", cluster: "Obchod a rast", role: "Meraj konverzie, dopyty a výkonnosť kampaní.", toolsCount: 140 },
-  { id: "ux", name: "UX dizajnér", cluster: "Tvorba", role: "Navrhuj jednoduché používateľské postupy a architektúru.", toolsCount: 127 },
-  { id: "ui", name: "UI dizajnér", cluster: "Tvorba", role: "Navrhuj konzistentné moderné kybernetické rozhrania.", toolsCount: 128 },
-  { id: "writer", name: "Autor textov", cluster: "Tvorba", role: "Vytváraj použiteľné slovenské texty a dokumentáciu.", toolsCount: 128 },
-  { id: "editor", name: "Redaktor", cluster: "Tvorba", role: "Upravuj texty na jasnosť, presnosť a konzistentnosť.", toolsCount: 127 },
-  { id: "translator", name: "Prekladateľ", cluster: "Tvorba", role: "Prekladaj technické aj obchodné zadania.", toolsCount: 127 },
-  { id: "qa", name: "QA inžinier", cluster: "Kvalita a bezpečnosť", role: "Skontroluj výstupy tímu proti zadaniu a zachovaj 100% testy.", toolsCount: 128 },
-  { id: "test-designer", name: "Testovací inžinier", cluster: "Kvalita a bezpečnosť", role: "Píš testovacie scenáre a hraničné stavy.", toolsCount: 128 },
-  { id: "security", name: "Bezpečnostný analytik", cluster: "Kvalita a bezpečnosť", role: "Analyzuj oprávnenia, secrets a obranu Sovereign Locku.", toolsCount: 128 },
-  { id: "privacy", name: "Správca súkromia", cluster: "Kvalita a bezpečnosť", role: "Minimalizuj osobné údaje a chráň súkromie majiteľa.", toolsCount: 128 },
-  { id: "accessibility", name: "Špecialista prístupnosti", cluster: "Kvalita a bezpečnosť", role: "Kontroluj prístupnosť a ergonómiu rozhrania.", toolsCount: 128 },
-  { id: "workflow", name: "Workflow inžinier", cluster: "Podpora a automatizácia", role: "Navrhuj spoľahlivé postupy, opakovania a obnovu.", toolsCount: 128 },
-  { id: "support", name: "Technická podpora", cluster: "Podpora a automatizácia", role: "Diagnostikuj problém z dôkazov a navrhni najkratší postup.", toolsCount: 128 },
-  { id: "incident", name: "Koordinátor incidentov", cluster: "Podpora a automatizácia", role: "Vyhodnoť incident a obnov služby s overením.", toolsCount: 128 },
-  { id: "documentation", name: "Dokumentarista", cluster: "Podpora a automatizácia", role: "Vytváraj presnú dokumentáciu skutočného správania.", toolsCount: 128 },
-  { id: "reporter", name: "Spravodajca výsledkov", cluster: "Podpora a automatizácia", role: "Priprav prehľad vykonaného, dôkazov a telemetrie.", toolsCount: 128 }
-];
+const DEFAULT_AGENT: AgentItem = {
+  id: "orchestrator",
+  name: "Trinity Omni-Core",
+  cluster: "Neoverené",
+  role: "Katalóg agentov sa ešte nenačítal. Táto obrazovka poskytuje iba textovú AI inferenciu.",
+  toolsCount: 0
+};
 
 const CLUSTER_COLORS: Record<string, string> = {
   "Riadenie": "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
@@ -139,11 +99,11 @@ const CLUSTER_COLORS: Record<string, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { label: "⚡ Diagnostika flotily", prompt: "Spusti komplexnú diagnostiku Trinity Omni-Core, over stav všetkých 46 agentov a skontroluj pripojenie k D1 a Cloudflare." },
-  { label: "🔒 Bezpečnostný audit", prompt: "Vykonaj bezpečnostný audit Sovereign Locku, over ochranu kľúčov v .env a súlad s TruthGuard ústavou." },
-  { label: "☁️ Cloudflare Edge Probe", prompt: "Otestuj routing na doménach auru.space a auru.dev a over pripravenosť Workerov." },
-  { label: "🧬 Gemini GEM Tool Loop", prompt: "Aktivuj autonómny Gemini GEM cyklus pre kontrolu projektu a generovanie Sovereign dokladov." },
-  { label: "💾 Synchronizácia pamäte", prompt: "Vytvor snapshot spoločnej pamäte agentov a zosynchronizuj nedávne zápisy do Sovereign Ledger." }
+  { label: "⚡ Diagnostický postup", prompt: "Navrhni kontrolný zoznam na overenie dostupnosti Trinity, jej agentov a databázy. Neuvádzaj, že si kontroly vykonala." },
+  { label: "🔒 Bezpečnostný postup", prompt: "Navrhni bezpečný postup na audit ochrany tajomstiev a prístupových kontrol. Nežiadaj ani nevypisuj žiadne tajomstvá." },
+  { label: "☁️ Kontrola Cloudflare", prompt: "Vysvetli kroky na overenie routingu a pripravenosti Cloudflare Workerov. Neuvádzaj, že si ich vykonala." },
+  { label: "🧬 Gemini konfigurácia", prompt: "Vysvetli, ako bezpečne overiť konfiguráciu Gemini poskytovateľa bez zobrazenia API kľúča." },
+  { label: "💾 Zálohovanie pamäte", prompt: "Navrhni bezpečný postup na zálohovanie a overenie pamäte systému. Neuvádzaj, že si vytvorila snapshot." }
 ];
 
 export default function TrinityDashboard() {
@@ -158,45 +118,41 @@ export default function TrinityDashboard() {
   const [currentPipelineStep, setCurrentPipelineStep] = useState<number>(0);
   const [copiedReceipt, setCopiedReceipt] = useState<string | null>(null);
 
-  const [agentsList, setAgentsList] = useState<AgentItem[]>(DEFAULT_AGENTS);
+  const [agentsList, setAgentsList] = useState<AgentItem[]>([]);
   const [skillsList, setSkillsList] = useState<SkillItem[]>([]);
-  const [skillsTotal, setSkillsTotal] = useState(152);
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [catalogError, setCatalogError] = useState("");
 
-  const [receipts, setReceipts] = useState<Array<{ id: string; agent: string; time: string; summary: string; provider?: string }>>([
-    { id: "RCPT-INIT-001", agent: "Trinity Omni-Core", time: "Pred chvíľou", summary: "TRINITY OMNI-CORE inicializovaný pre Basterix (Sabo Ivan).", provider: "sovereign-kernel" }
-  ]);
+  const [receipts, setReceipts] = useState<Array<{ id: string; agent: string; time: string; summary: string; provider?: string }>>([]);
 
   const [logs, setLogs] = useState<LogEntry[]>([
-    { id: "1", timestamp: "14:30:00", type: "system", text: "TRINITY // QUANTUM SOVEREIGN COCKPIT INITIALIZED" },
-    { id: "2", timestamp: "14:30:01", type: "system", text: "Overený majiteľ & Sovereign Architect: Basterix (saboivan2008@gmail.com)" },
-    { id: "3", timestamp: "14:30:02", type: "system", text: "TruthGuard Ústava aktívna: NO RECEIPT = NO SUCCESS. 46 špecialistov pripravených." }
+    { id: "1", timestamp: new Date().toLocaleTimeString("sk-SK"), type: "system", text: "Konzola pripravená. Tento panel vykonáva iba textovú AI inferenciu; systémové nástroje a ledger receipts tu nie sú pripojené." }
   ]);
 
-  // Dynamické načítanie skillov a agentov z API
   useEffect(() => {
     async function loadSkillsAndAgents() {
       try {
         const res = await fetch("/api/skills");
-        if (res.ok) {
-          const data = await res.json();
-          if (data.total) setSkillsTotal(data.total);
-          if (data.skills && Array.isArray(data.skills)) {
-            setSkillsList(data.skills);
-          }
-          if (data.agents && Array.isArray(data.agents) && data.agents.length > 0) {
-            setAgentsList(data.agents);
-          }
+        const data = await res.json();
+        if (!res.ok || data.status !== "SUCCESS" || !Array.isArray(data.skills) || !Array.isArray(data.agents)) {
+          throw new Error(data.error || `Katalóg nedostupný (HTTP ${res.status}).`);
         }
-      } catch {
-        // Fallback na predvolený zoznam
+
+        setSkillsList(data.skills);
+        setAgentsList(data.agents);
+        setCatalogStatus("ready");
+      } catch (error: unknown) {
+        setCatalogStatus("unavailable");
+        setCatalogError(error instanceof Error ? error.message : "Nepodarilo sa načítať katalóg.");
       }
     }
     void loadSkillsAndAgents();
   }, []);
 
   const activeAgent = useMemo(() => {
-    return agentsList.find(a => a.id === selectedAgentId) || agentsList[0];
+    return agentsList.find(a => a.id === selectedAgentId) || agentsList[0] || DEFAULT_AGENT;
   }, [agentsList, selectedAgentId]);
+  const skillsTotal = skillsList.length;
 
   const appendLog = (type: LogEntry["type"], text: string, receiptId?: string) => {
     const newEntry: LogEntry = {
@@ -233,15 +189,13 @@ export default function TrinityDashboard() {
 
     if (!taskText) setPrompt("");
     setIsLoading(true);
-    setCurrentPipelineStep(1); // 1. Auth & verification
+    setCurrentPipelineStep(1);
 
     appendLog("prompt", `[Target: ${activeAgent.name} // ${activeAgent.id}] > "${currentPrompt}"`);
-    appendLog("system", `[ORCHESTRATOR] Zahajujem autorizovanú multi-agentovú pipeline pre [${activeAgent.name}]...`);
+    appendLog("system", "Odosielam požiadavku na textovú AI inferenciu. Systémové nástroje sa nevykonávajú.");
 
     try {
-      setTimeout(() => setCurrentPipelineStep(2), 300); // 2. Dispatch
-      setTimeout(() => setCurrentPipelineStep(3), 700); // 3. Tool execution
-
+      setCurrentPipelineStep(2);
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -251,12 +205,11 @@ export default function TrinityDashboard() {
         })
       });
 
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
       const data: AgentResponse = await res.json();
-      setCurrentPipelineStep(4); // 4. Receipt sealed
+      setCurrentPipelineStep(3);
+      if (!res.ok) {
+        throw new Error(data.error || `Požiadavka zlyhala (HTTP ${res.status}).`);
+      }
 
       if (data.status === "SUCCESS" && data.data) {
         const steps = data.data.steps || [];
@@ -266,15 +219,15 @@ export default function TrinityDashboard() {
             appendLog("step", `[Krok ${step.stepNumber ?? 1}] ${step.thought}`);
           }
           if (step.action?.tool) {
-            appendLog("tool", `-> EXEKÚCIA NÁSTROJA: ${step.action.tool}`);
+            appendLog("step", `Požiadavka poskytovateľovi modelu: ${step.action.tool}`);
           }
           if (step.observation) {
-            appendLog("result", `<- VÝSLEDOK: ${typeof step.observation === "object" ? JSON.stringify(step.observation) : String(step.observation)}`);
+            appendLog("result", `Odpoveď poskytovateľa: ${typeof step.observation === "object" ? JSON.stringify(step.observation) : String(step.observation)}`);
           }
         }
 
         if (data.data.finalAnswer) {
-          appendLog("success", `✦ ODPOVEĎ AGENTA [${data.data.agentName || activeAgent.name}] (${data.data.provider || "Trinity"}):\n\n${data.data.finalAnswer}`);
+          appendLog("result", `Textová odpoveď [${data.data.agentName || activeAgent.name}] (${data.data.provider || "Trinity"}); systémová akcia: ${data.data.executionPerformed ? "vykonaná" : "nevykonaná"}, ledger: ${data.data.ledgerPersisted ? "zapísaný" : "bez zápisu"}.\n\n${data.data.finalAnswer}`);
         }
 
         if (data.data.receiptId) {
@@ -291,10 +244,10 @@ export default function TrinityDashboard() {
           ]);
         }
       } else {
-        appendLog("error", `✗ CHYBA PIPELINE: ${data.error || "Neznáme zlyhanie spracovania"}`);
+        appendLog("error", `✗ Odpoveď nie je úspešná: ${data.error || "Neznáme zlyhanie spracovania"}`);
       }
-    } catch (err: any) {
-      appendLog("error", `✗ CHYBA SPOJENIA: ${err?.message || "Server neodpovedá"}`);
+    } catch (error: unknown) {
+      appendLog("error", `✗ CHYBA POŽIADAVKY: ${error instanceof Error ? error.message : "Server neodpovedá"}`);
     } finally {
       setIsLoading(false);
       setTimeout(() => setCurrentPipelineStep(0), 1500);
@@ -303,7 +256,7 @@ export default function TrinityDashboard() {
 
   const handleClearLogs = () => {
     setLogs([
-      { id: "cleared", timestamp: new Date().toLocaleTimeString("sk-SK"), type: "system", text: "Konzola bola vyčistená operátorom. Telemetrický okruh aktívny." }
+      { id: "cleared", timestamp: new Date().toLocaleTimeString("sk-SK"), type: "system", text: "Lokálny záznam konzoly bol vyčistený." }
     ]);
   };
 
@@ -341,8 +294,8 @@ export default function TrinityDashboard() {
               <span className="badge-chip badge-cyan text-xs">v11.1 QUANTUM HUD</span>
             </div>
             <div className="text-xs text-slate-400 flex items-center gap-3 mt-1 font-mono">
-              <span className="flex items-center gap-1.5 text-emerald-400">
-                <Lock className="w-3.5 h-3.5" /> ROOT_SOVEREIGN: Basterix (Sabo Ivan)
+              <span className="flex items-center gap-1.5 text-slate-400">
+                <Lock className="w-3.5 h-3.5" /> IDENTITA: NEOVERENÁ V TOMTO ROZHRANÍ
               </span>
               <span className="text-slate-600">|</span>
               <span className="text-cyan-300 flex items-center gap-1">
@@ -364,23 +317,22 @@ export default function TrinityDashboard() {
               <span className="wave-bar"></span>
             </div>
             <span className="text-[11px] font-mono text-cyan-300 uppercase tracking-wider font-semibold">
-              {isLoading ? "PROCESUJEM..." : "KVANTOVÁ REZONANCIA"}
+              {isLoading ? "SPRACÚVAM POŽIADAVKU..." : "TEXTOVÝ AI CHAT"}
             </span>
           </div>
 
-          <div className="badge-chip badge-emerald">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 pulse-indicator"></span>
-            <span>46 AGENTOV</span>
+          <div className={`badge-chip ${catalogStatus === "ready" ? "badge-emerald" : "badge-amber"}`}>
+            <span>{catalogStatus === "ready" ? `${agentsList.length} AGENTOV` : "AGENTI: NEOVERENÍ"}</span>
           </div>
 
           <div className="badge-chip badge-violet">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{skillsTotal} SKILLOV</span>
+            <span>{catalogStatus === "ready" ? `${skillsTotal} SKILLOV` : "SKILLY: NEOVERENÉ"}</span>
           </div>
 
           <div className="badge-chip badge-amber">
             <Radio className="w-3.5 h-3.5" />
-            <span>CLOUDFLARE EDGE ONLINE</span>
+            <span>TEXTOVÝ REŽIM · BEZ NÁSTROJOV</span>
           </div>
         </div>
       </header>
@@ -401,7 +353,7 @@ export default function TrinityDashboard() {
             className={`btn-secondary ${activeTab === "agents" ? "active" : ""}`}
           >
             <Layers className="w-4 h-4" />
-            <span>Tím 46 Agentov</span>
+            <span>Agenti ({catalogStatus === "ready" ? agentsList.length : "—"})</span>
           </button>
 
           <button
@@ -430,27 +382,28 @@ export default function TrinityDashboard() {
         </div>
       </nav>
 
-      {/* LIVE 4-STAGE PIPELINE PROGRESS INDICATOR */}
+      {catalogStatus === "unavailable" && (
+        <div role="alert" className="glass-panel p-3 border border-rose-500/40 text-sm text-rose-300">
+          Katalóg agentov a skillov sa nepodarilo načítať: {catalogError}
+        </div>
+      )}
+
+      {/* Request progress reflects only the text-inference endpoint. */}
       {isLoading && (
         <div className="glass-panel p-3.5 flex items-center justify-between gap-2 border border-cyan-500/40 bg-cyan-950/20 text-xs font-mono">
           <div className={`flex items-center gap-2 ${currentPipelineStep >= 1 ? "text-emerald-400 font-bold" : "text-slate-500"}`}>
             <span className="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] border-current">1</span>
-            <span>Sovereign Auth</span>
+            <span>Odoslanie požiadavky</span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-600" />
           <div className={`flex items-center gap-2 ${currentPipelineStep >= 2 ? "text-cyan-400 font-bold" : "text-slate-500"}`}>
             <span className="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] border-current">2</span>
-            <span>Multi-Agent Dispatch</span>
+            <span>Textová AI inferencia</span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-600" />
           <div className={`flex items-center gap-2 ${currentPipelineStep >= 3 ? "text-purple-400 font-bold" : "text-slate-500"}`}>
             <span className="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] border-current">3</span>
-            <span>Inferencia & Nástroje</span>
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-600" />
-          <div className={`flex items-center gap-2 ${currentPipelineStep >= 4 ? "text-amber-400 font-bold" : "text-slate-500"}`}>
-            <span className="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] border-current">4</span>
-            <span>Sovereign Receipt Zapečatený</span>
+            <span>Odpoveď prijatá</span>
           </div>
         </div>
       )}
@@ -723,14 +676,19 @@ export default function TrinityDashboard() {
                   </p>
 
                   <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/10 pt-2.5 font-mono">
-                    <span>Nástroje: <b className="text-cyan-300">{agent.toolsCount}</b></span>
+                    <span>Priradené nástroje: <b className="text-cyan-300">{agent.toolsCount}</b></span>
                     <span className="text-cyan-400 font-semibold group-hover:underline flex items-center gap-1">
-                      Poveriť agenta →
+                      Odoslať otázku →
                     </span>
                   </div>
                 </div>
               );
             })}
+            {filteredAgents.length === 0 && (
+              <div className="col-span-full py-12 text-center text-slate-500 text-xs font-mono">
+                {catalogStatus === "loading" ? "Načítavam register agentov..." : catalogStatus === "unavailable" ? "Register agentov je nedostupný." : "Register neobsahuje agentov zodpovedajúcich filtru."}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -745,7 +703,7 @@ export default function TrinityDashboard() {
                 Oficiálny Katalóg Skillov ({skillsTotal})
               </h2>
               <p className="text-xs text-slate-400">
-                152 plnohodnotných schopností a nástrojov prístupných všetkým agentom ekosystému TRINITY.
+                Zobrazené položky pochádzajú z registra Trinity; samotné zobrazenie neznamená, že je ich vykonávanie pripojené.
               </p>
             </div>
 
@@ -782,19 +740,19 @@ export default function TrinityDashboard() {
                     </div>
                     <button
                       onClick={() => {
-                        setPrompt(`Spusti skill [${skill.id}]: ${skill.name} a analyzuj výstup.`);
+                        setPrompt(`Vysvetli skill [${skill.id}]: ${skill.name}. Nevykonávaj žiadnu externú akciu.`);
                         setActiveTab("console");
                       }}
                       className="text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold"
                     >
-                      Otestovať →
+                      Opýtať sa →
                     </button>
                   </div>
                 </div>
               ))
             ) : (
               <div className="col-span-full py-16 text-center text-slate-500 text-xs font-mono">
-                Katalóg skillov sa dynamicky synchronizuje ({skillsTotal} skillov pripravených).
+                {catalogStatus === "loading" ? "Načítavam register skillov..." : catalogStatus === "unavailable" ? "Register skillov je nedostupný." : skillSearch ? "Nenašli sa žiadne zodpovedajúce skilly." : "Register neobsahuje žiadne skilly."}
               </div>
             )}
           </div>
@@ -808,15 +766,15 @@ export default function TrinityDashboard() {
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Shield className="w-5 h-5 text-amber-400" />
-                Sovereign Ledger & TruthGuard Explorer
+                Doklady vytvorené v tejto relácii
               </h2>
               <p className="text-xs text-slate-400 font-mono">
-                Ústavné pravidlo: NO RECEIPT = NO SUCCESS. Každý záznam nesie SHA-256 kryptografický odtlačok.
+                Tento panel nie je pripojený k D1 ani Sovereign Ledgeru. Odpovede textového AI endpointu sa tu neukladajú.
               </p>
             </div>
 
             <span className="badge-chip badge-amber text-xs">
-              Sovereign Master: Basterix
+              Ledger: NEPRIPOJENÝ
             </span>
           </div>
 
@@ -831,7 +789,7 @@ export default function TrinityDashboard() {
                     <div className="flex items-center gap-2.5">
                       <span className="font-mono text-xs font-bold text-amber-400">{r.id}</span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-800 font-mono">
-                        VERIFIED_BLOCK
+                        RECEIPT_ID_RETURNED
                       </span>
                       {r.provider && (
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono">
@@ -858,6 +816,11 @@ export default function TrinityDashboard() {
                 </div>
               </div>
             ))}
+            {receipts.length === 0 && (
+              <p className="py-12 text-center text-slate-500 text-xs font-mono">
+                V tejto relácii nebol vytvorený ani overený žiadny doklad.
+              </p>
+            )}
           </div>
         </section>
       )}

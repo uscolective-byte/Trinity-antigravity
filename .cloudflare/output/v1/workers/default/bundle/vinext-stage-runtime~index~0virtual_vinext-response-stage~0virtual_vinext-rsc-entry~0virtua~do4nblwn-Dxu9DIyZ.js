@@ -1,0 +1,2 @@
+var e=`X-Vinext-Build-Id`;function t(){return`317844f953f29b4988955125a8bb0fa5`}function n(e){return e!==void 0&&!(typeof e.expire==`number`&&e.expire<=0)}function r(e,t){return e!==null&&(typeof e==`object`||typeof e==`function`)&&t in e&&typeof Reflect.get(e,t)==`function`}function i(e,t){return r(e,`invalidate`)?e.invalidate(t):r(e,`purge`)?e.purge(t):void 0}export{t as a,e as i,i as n,n as r,r as t};
+//# sourceMappingURL=vinext-stage-runtime~index~0virtual_vinext-response-stage~0virtual_vinext-rsc-entry~0virtua~do4nblwn-Dxu9DIyZ.js.map

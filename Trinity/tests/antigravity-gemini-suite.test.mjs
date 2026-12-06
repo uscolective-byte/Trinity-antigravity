@@ -100,13 +100,13 @@ test('Antigravity Suite 3: write_file and edit_file lifecycle with verification'
 test('Antigravity Suite 4: run_command execution and destructive pattern blocking', () => {
   // Bezpečný príkaz
   const safeCmd = antigravityRunCommand(workspaceRoot, {
-    CommandLine: 'node -v',
+    CommandLine: "Write-Output 'command-ok'",
     WaitMsBeforeAsync: 5000,
-    toolSummary: 'Check Node version'
+    toolSummary: 'Check command output'
   });
   assert.equal(safeCmd.success, true);
   assert.equal(safeCmd.exitCode, 0);
-  assert.match(safeCmd.stdout, /^v\d+\.\d+\.\d+/);
+  assert.equal(safeCmd.stdout, 'command-ok');
 
   // Blokovanie nebezpečného príkazu
   assert.throws(() => {

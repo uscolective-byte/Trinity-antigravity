@@ -1,0 +1,2 @@
+import{P as e}from"../../vinext-stage-runtime~0virtual_vinext-response-stage-IP1DH395.js";var t=e(()=>{throw Error(`Unexpectedly client reference export 'default' is called on server`)},`6efdf509a785`,`default`);export{t as default};
+//# sourceMappingURL=page-B_XcpNwn.js.map

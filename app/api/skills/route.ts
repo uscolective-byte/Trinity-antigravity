@@ -28,14 +28,14 @@ export async function GET() {
         toolsCount: a.tools ? a.tools.length : 0
       }))
     });
-  } catch (err: any) {
-    // Fallback if import is constrained
-    return NextResponse.json({
-      status: "SUCCESS",
-      total: 152,
-      agentsTotal: 46,
-      fallback: true,
-      error: err.message
-    });
+  } catch (error: unknown) {
+    console.error("Agent and skill registry unavailable:", error);
+    return NextResponse.json(
+      {
+        status: "UNAVAILABLE",
+        error: "Agent and skill registry is unavailable."
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

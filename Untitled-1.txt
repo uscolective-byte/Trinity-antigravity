@@ -1,0 +1,77 @@
+---
+description: Operational rules and best practices for Pinia (javascript)
+globs:
+  - **/*.ts
+  - **/*.tsx
+  - **/*.js
+  - **/*.jsx
+  - **/*.mjs
+  - **/*.cjs
+alwaysApply: false
+---
+
+# SkillForge Agent Directive: Pinia
+
+> **Mission**: Automated agent directive for using `Pinia` (state-management / javascript). Follow this protocol whenever inspecting, authoring, refactoring, or testing code integrating with this technology.
+
+## 1. Technology Overview & Rationale
+- **Package / Tool**: `pinia`
+- **Ecosystem**: `javascript`
+- **Category**: `state-management`
+- **Why Choose It**: The official state management library for Vue 3, replacing Vuex with seamless TypeScript support.
+- **Official Documentation**: [https://pinia.vuejs.org](https://pinia.vuejs.org)
+- **Stack Synergy**: `vue`, `nuxt`
+- **Alternatives to Consider**: `vuex`, `redux-toolkit`, `ngrx`
+- **Prerequisites**: vue
+
+## 2. Operational Rules & Coding Disciplines
+As an AI coding agent, adhere to the following four non-negotiable disciplines:
+
+1. **Think Before Coding**:
+   - Inspect existing architecture, configuration files, and types before proposing changes.
+   - Formulate a clear hypothesis and plan rather than writing speculative code.
+   - Verify library version constraints in project manifests prior to importing methods.
+
+2. **Simplicity & Minimal Surface Area**:
+   - Choose the most direct, minimal solution that satisfies the requirement.
+   - Do not introduce premature abstractions, unnecessary wrapper classes, or speculative helpers.
+   - Keep diffs tight, focused, and reviewable.
+
+3. **Surgical Precision**:
+   - Make targeted, localized modifications; do not rewrite unrelated working code.
+   - Respect and match the surrounding codebase's indentation, naming conventions, and style.
+   - Preserve comments, docstrings, and existing test cases.
+
+4. **Verification Rigor**:
+   - Every change must be validated using deterministic commands before claiming completion.
+   - Run type checks and test suites; never assume code works without empirical proof.
+
+## 3. Best Practices & Idiomatic Patterns
+When writing code with `Pinia`, follow these idiomatic guidelines:
+
+- Keep state minimal and normalized; derive computed values rather than syncing duplicated state.
+- Colocate state with the components or submodules that own it; avoid globalizing transient state.
+- Maintain immutability for state transitions to ensure predictable change detection and undoability.
+- Define explicit action/mutation types or slice selectors to prevent tight coupling across modules.
+
+## 4. Common Anti-Patterns & Pitfalls
+Avoid the following failure modes when implementing changes:
+
+- Hallucinating nonexistent API methods or configuration options not present in https://pinia.vuejs.org.
+- Blindly upgrading or mixing incompatible major versions of Pinia without checking breaking changes.
+- Silently swallowing exceptions or catch-all try/catch blocks that hide errors from developer logs.
+- Bypassing static typing with untyped dictionaries, 'any' casts, or '@ts-ignore' suppressions.
+- Leaking resources by failing to clean up subscriptions, connections, timers, or child processes.
+
+## 5. Verification Protocol
+Validate your implementation using the following deterministic commands:
+
+```bash
+# Primary Verification
+pnpm test && pnpm typecheck
+
+# Secondary / Fallback
+npm run test || npx vitest run
+```
+
+> **Verification Standard**: Run typecheck (tsc -b or npx tsc --noEmit) and test runner to ensure zero regressions. Do not report a task as complete if any tests fail or compiler errors are present.

@@ -24,8 +24,8 @@ async function call(worker, secret, args, name='diagnostic_ping') {
   });
 }
 async function rpc(response) {
-  assert.equal(response.status, 200, await response.clone().text());
   const text = await response.text();
+  assert.equal(response.status, 200, text);
   const payload = text.trimStart().startsWith('{') ? JSON.parse(text)
     : text.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5).trim())).find(item => item.id === 1);
   assert.ok(payload); assert.equal(payload.error, undefined);
@@ -133,7 +133,7 @@ test('MCP development tools send executable gateway payloads and bind edits to v
   assert.equal((await call(host,readKey,{},'run_build')).status,403);
 
   async function completeRead(name,args,receipt){
-    const pending=call(host,writeKey,args,name);
+    const pending=call(host,writeKey,args,name).then(rpc);
     let row;
     for(let i=0;i<100;i++){
       row=await db.prepare("SELECT id,payload_json FROM ops_system_actions WHERE action='read' AND status='approved' LIMIT 1").first();
@@ -142,7 +142,7 @@ test('MCP development tools send executable gateway payloads and bind edits to v
     }
     assert.ok(row,'MCP tool must enqueue a real read request');
     await db.prepare("UPDATE ops_system_actions SET status='completed',receipt_json=? WHERE id=?").bind(JSON.stringify(receipt),row.id).run();
-    return {payload:JSON.parse(row.payload_json),result:await rpc(await pending)};
+    return {payload:JSON.parse(row.payload_json),result:await pending};
   }
   const directory=await completeRead('list_project_files',{path:'Trinity'}, {path:'Trinity',is_directory:true,files:[{name:'package.json',isDirectory:false}]});
   assert.equal(directory.payload.mode,'browse');
