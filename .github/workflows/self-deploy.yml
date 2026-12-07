@@ -148,6 +148,8 @@ jobs:
           DIFF_HASH=$(git diff HEAD~1 HEAD | sha256sum | awk '{print $1}')
           echo "Verified Git Diff SHA-256: $DIFF_HASH for commit $GIT_COMMIT_SHA by $GITHUB_ACTOR_NAME"
           echo "DIFF_HASH=$DIFF_HASH" >> "$GITHUB_ENV"
+      - name: Enforce exclusive Trinity domain ownership
+        run: node ../scripts/check-trinity-domain-ownership.mjs
       - name: Check production D1 migration status (read-only, fail if pending)
         if: ${{ steps.credentials.outputs.available == 'true' }}
         env:

@@ -52,7 +52,7 @@
   "limits": {
     "cpu_ms": 30000
   },
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "vars": {
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -166,12 +166,20 @@
     }
   ],
   "services": [
-    { "binding": "HUSTLE_SERVICE", "service": "trinity-hustle-staging" }
+    {
+      "binding": "HUSTLE_SERVICE",
+      "service": "trinity-hustle-staging"
+    },
+    {
+      "binding": "HUSTLE_OS",
+      "service": "trinity-hustle-os-staging"
+    }
   ],
   "routes": [
     {
       "pattern": "auru.dev",
       "custom_domain": true
     }
-  ]
+  ],
+  "keep_vars": true
 }

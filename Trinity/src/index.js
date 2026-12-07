@@ -127,6 +127,8 @@ import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminal
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
 import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask,exportHustleProposalPdf,createHustleProspectDemo,handlePublicHustleDemoRoute,sendHustleOutreachEmail} from './linkedin-hustle.js';
 import {callPrivateHustleJson} from './hustle-service-client.js';
+import {handleHustlePilot} from './hustle-os-pilot.js';
+import {resolveStagingAccessOwner} from './staging-access-owner.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
 import {TRINITY2_CAPABILITIES,rolePermissions,requireCapability,updateRolePermission,analyzeImage,transcribeAudio,synthesizeSpeech,listVisualWorkflows,saveVisualWorkflow,listIncidents,resolveIncident,recordHealthIncident,exportAudit} from './trinity2.js';
@@ -1272,7 +1274,7 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/mcp'&&bearer.startsWith('trn_live_'))return handleScopedMcp(request,env,ctx);
   let user;
   try {
-    user=await authenticate(request,env);
+    user=await resolveStagingAccessOwner(request,env,ctx) || await authenticate(request,env);
     if(authContext)authContext.user=user;
   } catch(err) {
     if(['/api/assistant/status','/api/assistant/sessions','/api/assistant/history'].includes(path)&&request.method==='GET'){
@@ -2167,6 +2169,7 @@ async function route(request,env,ctx,authContext=null){
     await rateLimit(env,`hustle-pitch:${user.id}`,20,300);
     return json(await pitchHustleCustomer(env,ownerId,await readJSON(request,8000)));
   }
+  if(path==='/api/assistant/hustle/os/pilot')return handleHustlePilot(request,env,user,rateLimit);
   if(path==='/api/assistant/hustle/discover'&&request.method==='POST'){
     requireAdmin(user);
     await rateLimit(env,`hustle-discover:${user.id}`,4,300);

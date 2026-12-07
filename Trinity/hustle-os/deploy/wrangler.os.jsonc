@@ -1,0 +1,25 @@
+{
+  "name": "trinity-hustle-os-staging",
+  "main": "../src/os.js",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "LEDGER",
+      "service": "trinity-hustle-ledger-staging"
+    },
+    {
+      "binding": "PRODUCT",
+      "service": "trinity-hustle-product-staging"
+    },
+    {
+      "binding": "COMMS",
+      "service": "trinity-hustle-comms-staging"
+    },
+    {
+      "binding": "HUSTLE",
+      "service": "trinity-hustle-staging"
+    }
+  ]
+}

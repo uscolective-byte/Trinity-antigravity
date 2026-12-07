@@ -87,12 +87,15 @@ test('Auru-Dev-Worker proxies allowlisted /api/* routes via TRINITY_CORE RPC and
   assert.equal(notFound.status, 404);
 });
 
-test('Wrangler domain separation: auru.dev belongs exclusively to Auru-Dev-Worker and auru.space to Trinity', () => {
+test('Wrangler domain separation: auru.dev belongs to Trinity staging, not the legacy Auru Dev Worker', () => {
   const auruCfg = parseJsonc(readFileSync(resolve(WORKER_DIR, 'wrangler.jsonc'), 'utf8'));
   const trinityCfg = parseJsonc(readFileSync(resolve(REPO_ROOT, 'Trinity/wrangler.jsonc'), 'utf8'));
 
   assert.equal(auruCfg.name, 'auru-dev');
-  assert.deepEqual(auruCfg.routes, [{ pattern: 'auru.dev', custom_domain: true }]);
+  assert.deepEqual(auruCfg.routes ?? [], []);
+  const stageCfg = parseJsonc(readFileSync(resolve(REPO_ROOT, 'Trinity/wrangler.staging.jsonc'), 'utf8'));
+  assert.equal(stageCfg.name, 'trinity-staging');
+  assert.deepEqual(stageCfg.routes, [{ pattern: 'auru.dev', custom_domain: true }]);
   assert.equal(auruCfg.d1_databases, undefined, 'Auru-Dev-Worker must not share mutable D1 bindings');
 
   assert.equal(trinityCfg.name, 'trinity');

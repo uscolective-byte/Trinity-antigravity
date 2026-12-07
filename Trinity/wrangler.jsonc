@@ -20,10 +20,6 @@
     {
       "pattern": "auru.space",
       "custom_domain": true
-    },
-    {
-      "pattern": "auru.dev",
-      "custom_domain": true
     }
   ],
   "triggers": {
@@ -408,10 +404,6 @@
       "routes": [
         {
           "pattern": "auru.space",
-          "custom_domain": true
-        },
-        {
-          "pattern": "auru.dev",
           "custom_domain": true
         }
       ],

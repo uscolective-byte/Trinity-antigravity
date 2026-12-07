@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+export function assertDomainOwnership(productionRoot, production, staging, auxiliary = []) {
+  const owns = (config, hostname) => {
+    assert.equal(config.routes?.length, 1, 'Expected exactly one declared route');
+    assert.equal(config.routes[0].pattern, hostname);
+    assert.equal(config.routes[0].custom_domain, true);
+  };
+  for (const config of [productionRoot, production, production.env?.production].filter(Boolean)) {
+    assert.equal(config.name, 'trinity');
+    owns(config, 'auru.space');
+  }
+  assert.equal(staging.name, 'trinity-staging');
+  owns(staging, 'auru.dev');
+  assert.equal(staging.workers_dev, false);
+  assert.equal(staging.preview_urls, false);
+  assert.equal(staging.keep_vars, true);
+  assert.equal(staging.vars.TRINITY_ENV, 'staging');
+  assert.deepEqual(staging.services.filter(service => service.binding === 'HUSTLE_OS'), [
+    { binding: 'HUSTLE_OS', service: 'trinity-hustle-os-staging' }
+  ]);
+  assert.equal(production.services.some(service => service.binding === 'HUSTLE_OS'), false);
+  for (const [field, key] of [['d1_databases', 'database_id'], ['kv_namespaces', 'id'], ['r2_buckets', 'bucket_name']]) {
+    const dev = staging[field].map(x => x[key]);
+    for (const x of production[field]) assert.ok(!dev.includes(x[key]), 'Shared ' + field + ' binding: ' + x.binding);
+  }
+  for (const config of auxiliary) {
+    assert.notEqual(config.name, 'trinity');
+    assert.notEqual(config.name, 'trinity-staging');
+    assert.equal((config.routes ?? []).length, 0);
+  }
+}
+assertDomainOwnership(read('wrangler.jsonc'), read('Trinity/wrangler.jsonc'), read('Trinity/wrangler.staging.jsonc'), [
+  read('Auru-Dev-Worker/wrangler.jsonc'), read('Trinity/wrangler.integrations.jsonc'), read('Trinity/wrangler.knowledge.jsonc')
+]);
+console.log('Verified configuration: auru.space -> trinity; auru.dev -> trinity-staging; isolated D1/KV/R2.');

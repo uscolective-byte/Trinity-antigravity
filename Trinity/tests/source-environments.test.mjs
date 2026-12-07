@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {TRINITY_SOURCE} from '../src/version.js';
 
-test('auru.space and auru.dev serve the unified Trinity production Worker',()=>{
+test('only auru.space belongs to the Trinity production Worker',()=>{
  const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
  assert.equal(config.name,'trinity');
  assert.deepEqual(config.routes,[
-  {pattern:'auru.space',custom_domain:true},
-  {pattern:'auru.dev',custom_domain:true}
+  {pattern:'auru.space',custom_domain:true}
  ]);
  assert.equal(config.vars.TRINITY_ENV,'production');
  assert.equal(config.vars.TRINITY_GITHUB_REPO,TRINITY_SOURCE.repository);
