@@ -11,3 +11,4 @@
 **/*.key
 **/*.p12
 **/*.pfx
+Local-Gateway/ops-center/**

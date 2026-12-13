@@ -15,6 +15,7 @@ import { createArtifact, createPdfArtifact } from './artifacts.js';
 import { mailEngine } from './omni-tools.js';
 import { findUnsupportedActionClaims } from './truth.js';
 import { callPrivateHustleJson } from './hustle-service-client.js';
+import { directoryEvidence, prepareDirectoryBatch } from './hustle-agent-logic.js';
 
 export const DEFAULT_HUSTLE_OFFERS = Object.freeze([
   {
@@ -1196,19 +1197,19 @@ function selectRecommendedOffer(offers, business, preferredOfferId) {
     const webOffer = offers.find((o) => o.id === 'hustle-web-fullstack') || offers.find((o) => o.category === 'coding') || offers[0];
     return {
       offer: webOffer,
-      reason: 'Firma nemá v verejnom adresári uvedený web — ideálny kandidát na moderný web na kľúč a online rezervácie/objednávky.'
+      reason: 'Adresár neuvádza web. Pred ponukou webu alebo online rezervácií over, či ho firma už nemá.'
     };
   }
   if (customOrCommerce) {
     return {
       offer: customOrCommerce,
-      reason: 'Firma už má web — vhodný kandidát na rozšírenie o tvoj aktívny produkt alebo AI automatizáciu.'
+      reason: 'Adresár uvádza web. Po overení webu zváž rozšírenie o tvoj aktívny produkt alebo AI automatizáciu.'
     };
   }
   const appsec = offers.find((o) => o.id === 'hustle-appsec-audit') || offers.find((o) => o.category === 'appsec') || offers[0];
   return {
     offer: appsec,
-    reason: 'Firma už prevádzkuje web — vhodný kandidát na bezpečnostný AppSec audit, zrýchlenie alebo AI asistenta.'
+    reason: 'Adresár uvádza web. Po overení zváž zrýchlenie, AI asistenta alebo obranný audit so súhlasom firmy.'
   };
 }
 
@@ -1377,13 +1378,14 @@ export async function discoverHustleCustomers(env, ownerId = 'admin', input = {}
     getHustleProductCatalog(env, ownerId)
   ]);
 
-  const { businesses, source } = await fetchBusinessesFromDirectory(env, {
+  const { businesses: rawBusinesses, source } = await fetchBusinessesFromDirectory(env, {
     category: data.category,
     latitude: location.latitude,
     longitude: location.longitude,
     radiusMeters: data.radiusMeters
   }, fetchImpl);
 
+  const { businesses, evidence } = prepareDirectoryBatch(rawBusinesses, { includeDetails: true });
   const filtered = data.only_without_website ? businesses.filter((b) => !b.websiteListed) : businesses;
   const prospects = filtered.map((business) => {
     const city = business.city || location.label;
@@ -1409,7 +1411,8 @@ export async function discoverHustleCustomers(env, ownerId = 'admin', input = {}
         checkout_url: offer.checkout_url || null,
         source: offer.source || 'default'
       },
-      pitch_reason: reason
+      pitch_reason: reason,
+      evidence: directoryEvidence(business)
     };
   });
 
@@ -1423,7 +1426,9 @@ export async function discoverHustleCustomers(env, ownerId = 'admin', input = {}
     without_website_count: prospects.filter((p) => !p.websiteListed).length,
     prospects,
     businesses: prospects,
-    truth_policy: 'Všetky nájdené firmy pochádzajú z reálnych verejných záznamov OpenStreetMap. Odkazy na LinkedIn slúžia na priame vyhľadanie firmy/majiteľa bez neautorizovaného scrapingu.'
+    evidence,
+    without_website_count_basis: 'website_not_listed_in_directory',
+    truth_policy: 'Výsledky sú záznamy OpenStreetMap, nie nezávisle overené firmy. Chýbajúci údaj neznamená neexistujúci web. Odkazy na LinkedIn iba otvárajú vyhľadávanie.'
   };
 }
 

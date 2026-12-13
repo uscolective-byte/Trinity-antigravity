@@ -53,8 +53,10 @@ test('both production domains use the main Trinity Worker and previews fail clos
   assert.equal(config.vars.TRINITY_ENV, 'production');
   assert.equal(config.ai.binding, 'AI');
   assert.ok(config.d1_databases.some(database => database.binding === 'DB'));
-  assert.ok(config.routes.some(route => route.pattern === 'auru.space'));
-  assert.ok(config.routes.some(route => route.pattern === 'auru.dev'));
+  assert.deepEqual(config.routes, [
+    {pattern: 'auru.space', custom_domain: true},
+    {pattern: 'auru.dev', custom_domain: true}
+  ]);
   assert.equal(config.env?.staging, undefined);
   assert.ok(config.services.some(binding=>binding.binding==='KNOWLEDGE_SERVICE'&&binding.service==='trinity-knowledge'));
   assert.deepEqual(config.version_metadata,{binding:'CF_VERSION_METADATA'});

@@ -3433,7 +3433,50 @@ function renderHustleRuntime(runtime) {
   if (note) note.textContent = reachable ? "Kontrola dostupnosti Workera; AI inferencia ani externé operácie tým nie sú potvrdené." : "Dostupnosť služby nebola potvrdená aktuálnou odpoveďou API.";
 }
 
+
+async function loadHustlePilotAvailability() {
+  const panel = $('hustle-pilot-panel');
+  if (!panel) return;
+  panel.hidden = true;
+  if (state?.account?.role !== 'owner') return;
+  try {
+    const data = await api('/hustle/os/pilot');
+    panel.hidden = data?.available !== true;
+  } catch {}
+}
+
+$('hustle-pilot-form')?.addEventListener('submit', safe(async () => {
+  const submit = $('hustle-pilot-submit');
+  const output = $('hustle-pilot-output');
+  const number = id => Number($(id).value);
+  if (submit.disabled) return;
+  submit.disabled = true;
+  output.textContent = 'Pilot beží. Nič sa neodosiela.';
+  try {
+    const result = await api('/hustle/os/pilot', {
+      latitude: number('hustle-pilot-lat'),
+      longitude: number('hustle-pilot-lon'),
+      radiusMeters: number('hustle-pilot-radius')
+    });
+    output.textContent = [
+      `Overené uloženie • ${result.job}`,
+      `Záznamy v adresári: ${result.discovery.count} • ${result.discovery.source || 'zdroj neuvedený'}`,
+      `Návrh produktu: ${result.product.offer?.title || 'Miniweb pre autoservis'}`,
+      'E-mailový návrh (neodoslaný):',
+      result.communications.subject,
+      result.communications.body,
+      'Potvrdenia: ' + result.events.map(event => event.kind).join(', ')
+    ].join('\n');
+  } catch (error) {
+    output.textContent = 'Výsledok sa nepodarilo overiť. Pilot sa neopakoval automaticky.';
+    throw error;
+  } finally {
+    submit.disabled = false;
+  }
+}));
+
 async function loadHustleView() {
+  void loadHustlePilotAvailability();
   renderHustleRuntime(null);
   try {
     const data = await api('/hustle/overview', undefined, 'GET');
@@ -3500,7 +3543,7 @@ function renderHustleView(data) {
     const prevVal = sel.value;
     sel.replaceChildren();
     if (selId === 'hustle-discover-offer') {
-      const autoOpt = node('option', '✨ Automaticky podľa firmy (bez webu → Web, s webom → Audit/AI)');
+      const autoOpt = node('option', '✨ Automaticky podľa záznamu (web neuvedený → Web, web uvedený → Audit/AI)');
       autoOpt.value = '';
       sel.append(autoOpt);
     }
@@ -4116,7 +4159,7 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
     const result = await api('/hustle/prospects/discover', payload);
     const prospects = Array.isArray(result.prospects) ? result.prospects : (result.businesses || []);
     status.textContent = prospects.length
-      ? `Nájdených zákazníkov v oblasti ${result.location?.label || ''}: ${prospects.length} (${result.without_website_count || 0} bez uvedeného webu)`
+      ? `Nájdených záznamov v oblasti ${result.location?.label || ''}: ${prospects.length} (${result.without_website_count || 0} bez uvedeného webu)`
       : 'V tejto oblasti sa nenašli žiadne záznamy. Skús väčší polomer alebo inú kategóriu.';
 
     for (const business of prospects) {
@@ -4128,7 +4171,7 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       source.style.fontWeight = '600';
-      const webBadge = node('span', business.websiteListed ? 'MÁ WEB' : 'BEZ WEBU (HOT)', business.websiteListed ? 'detail-chip' : 'domain-badge active');
+      const webBadge = node('span', business.websiteListed ? 'WEB UVEDENÝ' : 'WEB NEUVEDENÝ', business.websiteListed ? 'detail-chip' : 'domain-badge active');
       const offerBadge = business.recommended_offer
         ? node('span', `Odporúčané: ${business.recommended_offer.name} (${business.recommended_offer.price_eur} €)`, 'domain-badge for_sale')
         : null;

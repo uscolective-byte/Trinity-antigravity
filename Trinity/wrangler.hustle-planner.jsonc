@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trinity-hustle-planner",
+  "main": "src/hustle-planner-worker.js",
+  "compatibility_date": "2026-10-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "env": {
+    "staging": { "name": "trinity-hustle-planner-staging", "workers_dev": false, "preview_urls": false }
+  }
+}

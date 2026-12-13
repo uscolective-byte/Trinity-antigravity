@@ -46,3 +46,38 @@ powershell -ExecutionPolicy Bypass -File .\Install-TrinityDesktop.ps1
 Automatické spustenie možno odstrániť opätovným spustením s prepínačom
 `-DisableAutoStart`. Pripojenie možno kedykoľvek ukončiť odkazom
 **Odpojiť Trinity**.
+
+## Nasadenie read-only PC MCP proxy na Railway
+
+Toto nasadenie vytvorí verejný Streamable HTTP MCP endpoint na Railway. Lokálny
+PC agent vytvára iba odchádzajúce HTTPS spojenie; Railway preto nepotrebuje
+otvorený port na počítači ani Cloudflare Tunnel. Railway proxy sprístupňuje
+iba `pc_status`, `pc_workspace_list` a `pc_workspace_read`. Lokálny System
+Bridge musí bežať na `127.0.0.1:7788` a jeho existujúca politika naďalej
+blokuje chránené cesty.
+
+1. V Railway vytvor Node.js service z repozitára a nastav Root Directory na
+   `/Trinity/trinity-pc-bridge`. Konfigurácia v `railway.json` spustí
+   `npm run start:railway`, health check `/health` a jednu repliku (fronta je
+   zámerne v pamäti procesu). Služba predvolene počúva na `7880`; ak Railway
+   nastaví `PORT`, použije sa jeho hodnota. Ak chceš port pevne nastaviť,
+   pridaj v Railway Variables `PORT=7880`.
+2. V Railway Variables nastav dva odlišné náhodné secret hodnoty:
+   `TRINITY_MCP_CLIENT_TOKEN` a `TRINITY_MCP_AGENT_TOKEN`, obe aspoň 32 znakov.
+   Nikdy ich nedávaj do Gitu ani do chatu. Po deployi skopíruj verejnú HTTPS
+   doménu Railway.
+3. Na PC v `.env` nastav `TRINITY_RAILWAY_URL`,
+   `TRINITY_MCP_AGENT_TOKEN` (rovnaká hodnota ako v Railway),
+   `TRINITY_LOCAL_MCP_URL=http://127.0.0.1:7788/mcp` a bridge credential
+   `TRINITY_BRIDGE_TOKEN` alebo `TRINITY_LOCAL_TOKEN`. Spusti System Bridge a
+   potom `npm run start:agent`.
+4. MCP klient nastav na `https://<tvoja-doména>.up.railway.app/mcp` s hlavičkou
+   `Authorization: Bearer <TRINITY_MCP_CLIENT_TOKEN>`. Over pripojenie cez
+   `GET /health`; úspešný HTTP status sám osebe nepotvrdzuje, že PC agent je
+   pripojený — vyžaduj `pc_agent_connected: true`.
+
+Railway verejná URL používa HTTPS na porte 443; `7880` je interný port služby,
+preto do MCP URL nevkladaj `:7880`.
+
+Lokálne testy proxy: `npm test`. Railway deployment ani živé PC pripojenie sa
+nepotvrdia, kým ich nenasadíš a neoveríš cez vlastný Railway projekt.

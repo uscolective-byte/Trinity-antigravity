@@ -87,19 +87,18 @@ test('Auru-Dev-Worker proxies allowlisted /api/* routes via TRINITY_CORE RPC and
   assert.equal(notFound.status, 404);
 });
 
-test('Wrangler domain separation: auru.dev belongs exclusively to Auru-Dev-Worker and auru.space to Trinity', () => {
+test('the unified Trinity Worker owns production domains; Auru-Dev remains a workers.dev preview', () => {
   const auruCfg = parseJsonc(readFileSync(resolve(WORKER_DIR, 'wrangler.jsonc'), 'utf8'));
   const trinityCfg = parseJsonc(readFileSync(resolve(REPO_ROOT, 'Trinity/wrangler.jsonc'), 'utf8'));
 
   assert.equal(auruCfg.name, 'auru-dev');
-  assert.deepEqual(auruCfg.routes, [{ pattern: 'auru.dev', custom_domain: true }]);
+  assert.deepEqual(auruCfg.routes ?? [], []);
+  assert.equal(auruCfg.workers_dev, true);
   assert.equal(auruCfg.d1_databases, undefined, 'Auru-Dev-Worker must not share mutable D1 bindings');
 
   assert.equal(trinityCfg.name, 'trinity');
-  assert.deepEqual(trinityCfg.routes, [{ pattern: 'auru.space', custom_domain: true }]);
-  assert.equal(
-    trinityCfg.routes.some((r) => r.pattern === 'auru.dev'),
-    false,
-    'Main Trinity Worker must not route auru.dev after separation'
-  );
+  assert.deepEqual(trinityCfg.routes, [
+    { pattern: 'auru.space', custom_domain: true },
+    { pattern: 'auru.dev', custom_domain: true }
+  ]);
 });

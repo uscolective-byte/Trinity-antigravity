@@ -1,0 +1,13 @@
+{
+  "name": "trinity-hustle-product-staging",
+  "main": "../src/product.js",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "LEDGER",
+      "service": "trinity-hustle-ledger-staging"
+    }
+  ]
+}

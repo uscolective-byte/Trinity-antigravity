@@ -30,10 +30,21 @@ test('HTTP error stays an error and body is not exposed or retried', async () =>
 test('real response shape is preserved and request is restricted to fixed internal origin', async () => {
   const result = await callPrivateHustleJson({ fetch: async (url, init) => {
     assert.equal(url, 'https://scout.internal/discover');
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     assert.equal(init.body, '{"category":"cafes"}');
     return Response.json({ ok: true, businesses: [] });
   } }, '/discover', { origin: 'https://scout.internal', method: 'POST', payload: { category: 'cafes' } });
   assert.equal(result.ok, true);
   assert.deepEqual(result.body.businesses, []);
+});
+
+test('redirect responses are rejected without following or retrying', async () => {
+  let calls = 0;
+  const result = await callPrivateHustleJson({ fetch: async (_url, init) => {
+    calls += 1;
+    assert.equal(init.redirect, 'manual');
+    return new Response(null, { status: 302, headers: { Location: 'https://external.example' } });
+  } }, '/health');
+  assert.deepEqual(result, { ok: false, status: 302, body: null });
+  assert.equal(calls, 1);
 });

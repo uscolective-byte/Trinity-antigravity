@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {sharedMutableBindings,reportEnvironmentIsolation} from '../scripts/cloudflare-env-audit.mjs';
 
-test('tracked config uses the unified production domains without staging drift',()=>{
+test('tracked config uses unified production domains without staging drift',()=>{
   const cfg=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
   const report=reportEnvironmentIsolation(cfg);
   assert.equal(report.isolated,true);

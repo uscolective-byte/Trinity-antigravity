@@ -106,3 +106,44 @@ test('Scout fails over across Overpass mirrors and falls back to Nominatim bound
   ]);
   assert.equal(nomUrls.length, 4);
 });
+
+test('Hustle validates Scout evidence and strips unrequested contact details', async () => {
+  const binding = {
+    HUSTLE_SCOUT: { fetch: async () => Response.json({
+      ok: true, provider: 'untrusted provider label', businesses: [
+        { name: 'Cafe Fixture', websiteListed: false, email: 'private@example.test', phone: '12345',
+          sourceUrl: 'https://www.openstreetmap.org/node/7' },
+        { name: 'Unattributed Fixture', websiteListed: false, sourceUrl: 'https://directory.example/7' }
+      ], evidence: { website_status_verified: true }
+    }) }
+  };
+  const response = await hustle.fetch(search(input), binding);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.provider, 'unreported');
+  assert.equal(result.evidence.website_status_verified, false);
+  assert.equal(result.evidence.rejected_records, 1);
+  assert.deepEqual(result.businesses, [{
+    name: 'Cafe Fixture', websiteListed: false, sourceUrl: 'https://www.openstreetmap.org/node/7'
+  }]);
+});
+
+test('Hustle does not report a malformed Scout batch as an empty successful search', async () => {
+  const binding = {
+    HUSTLE_SCOUT: { fetch: async () => Response.json({
+      ok: true, businesses: [{ name: 'Bad fixture', websiteListed: false, sourceUrl: 'https://not-osm.example' }]
+    }) }
+  };
+  assert.equal((await hustle.fetch(search(input), binding)).status, 503);
+});
+
+test('Scout falls back when a provider returns only invalid records', async (t) => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url === 'https://overpass-api.de/api/interpreter') return Response.json({ elements: [{ id: 8 }] });
+    return Response.json({ elements: [{ type: 'node', id: 8, tags: { name: 'Fixture Cafe' } }] });
+  });
+  const result = await scout.fetch(search(input));
+  assert.equal(result.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal((await result.json()).businesses[0].name, 'Fixture Cafe');
+});
