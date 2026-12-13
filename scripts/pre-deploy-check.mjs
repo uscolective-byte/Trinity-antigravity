@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @module TRINITY_PRE_DEPLOY_CHECK
- * @description Pre-deployment gate for production (auru.space / aura.space) and staging (auru.dev / aura.dev).
+ * @description Pre-deployment gate for the unified production Worker on auru.space and auru.dev.
  * Verifies:
  * 1. Hermetic Wrangler environment separation (staging vs production)
  * 2. Root <-> Trinity wrangler.jsonc synchronization

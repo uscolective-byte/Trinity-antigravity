@@ -9,6 +9,11 @@ test('only auru.space belongs to the Trinity production Worker',()=>{
  assert.deepEqual(config.routes,[
   {pattern:'auru.space',custom_domain:true}
  ]);
+ assert.deepEqual(config.env?.production?.routes,config.routes);
+ assert.deepEqual(config.env?.production?.routes,[
+  {pattern:'auru.space',custom_domain:true}
+ ]);
+ assert.equal(config.env?.production?.routes.some(route=>route.pattern==='auru.dev'),false);
  assert.equal(config.vars.TRINITY_ENV,'production');
  assert.equal(config.vars.TRINITY_GITHUB_REPO,TRINITY_SOURCE.repository);
  assert.equal(config.vars.TRINITY_GITHUB_BRANCH,TRINITY_SOURCE.branch);

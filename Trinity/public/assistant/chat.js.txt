@@ -3556,7 +3556,7 @@ function renderHustleView(data) {
     const prevVal = sel.value;
     sel.replaceChildren();
     if (selId === 'hustle-discover-offer') {
-      const autoOpt = node('option', '✨ Automaticky podľa firmy (bez webu → Web, s webom → Audit/AI)');
+      const autoOpt = node('option', '✨ Automaticky podľa záznamu (web neuvedený → Web, web uvedený → Audit/AI)');
       autoOpt.value = '';
       sel.append(autoOpt);
     }
@@ -4172,7 +4172,7 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
     const result = await api('/hustle/prospects/discover', payload);
     const prospects = Array.isArray(result.prospects) ? result.prospects : (result.businesses || []);
     status.textContent = prospects.length
-      ? `Nájdených zákazníkov v oblasti ${result.location?.label || ''}: ${prospects.length} (${result.without_website_count || 0} bez uvedeného webu)`
+      ? `Nájdených záznamov v oblasti ${result.location?.label || ''}: ${prospects.length} (${result.without_website_count || 0} bez uvedeného webu)`
       : 'V tejto oblasti sa nenašli žiadne záznamy. Skús väčší polomer alebo inú kategóriu.';
 
     for (const business of prospects) {
@@ -4184,7 +4184,7 @@ $('hustle-discover-form')?.addEventListener('submit', safe(async event => {
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       source.style.fontWeight = '600';
-      const webBadge = node('span', business.websiteListed ? 'MÁ WEB' : 'BEZ WEBU (HOT)', business.websiteListed ? 'detail-chip' : 'domain-badge active');
+      const webBadge = node('span', business.websiteListed ? 'WEB UVEDENÝ' : 'WEB NEUVEDENÝ', business.websiteListed ? 'detail-chip' : 'domain-badge active');
       const offerBadge = business.recommended_offer
         ? node('span', `Odporúčané: ${business.recommended_offer.name} (${business.recommended_offer.price_eur} €)`, 'domain-badge for_sale')
         : null;

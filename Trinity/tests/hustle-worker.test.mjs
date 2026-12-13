@@ -82,3 +82,11 @@ test('private worker health distinguishes configured AI from verified inference 
   assert.equal(degraded.status, 'degraded');
   assert.equal(degraded.scout_reachable, false);
 });
+
+test('private proposal handoff requires owner review and does not report external execution', async () => {
+  const result = await (await worker.fetch(request({ mode: 'proposal', prompt: 'Prepare a proposal for a small website' }), {})).json();
+  assert.equal(result.agent_handoff.approval_required, true);
+  assert.equal(result.agent_handoff.external_action_performed, false);
+  assert.deepEqual(result.agent_handoff.stages.map((stage) => stage.agent), ['planner', 'draft_writer', 'reviewer']);
+  assert.equal(result.agent_handoff.stages.at(-1).status, 'owner_review_required');
+});

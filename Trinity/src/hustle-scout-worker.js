@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HttpError, readJSON } from './security.js';
+import { prepareDirectoryBatch } from './hustle-agent-logic.js';
 
 const categories = new Map([
   ['cafes', '["amenity"="cafe"]'],
@@ -30,6 +31,10 @@ const OVERPASS_MIRRORS = Object.freeze([
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter'
 ]);
+
+const SCOUT_BUDGET_MS = 12500;
+const MIRROR_ATTEMPT_MS = 2800;
+const FALLBACK_ATTEMPT_MS = 3600;
 
 const SCOUT_USER_AGENT = 'TrinityHustleScout/1.0 (https://auru.space)';
 
@@ -101,18 +106,6 @@ function businessFromNominatim(item, includeDetails = false) {
   };
 }
 
-function dedupeAndSortBusinesses(businesses) {
-  const seen = new Set();
-  const out = [];
-  for (const item of businesses) {
-    if (!item || seen.has(item.sourceUrl)) continue;
-    seen.add(item.sourceUrl);
-    out.push(item);
-  }
-  out.sort((first, second) => Number(first.websiteListed) - Number(second.websiteListed));
-  return out;
-}
-
 export default {
   async fetch(request) {
     if (new URL(request.url).pathname === '/health' && request.method === 'GET') {
@@ -133,9 +126,12 @@ export default {
     if (!parsed.success) return Response.json({ ok: false, error: 'Invalid area or category.' }, { status: 400 });
 
     const { category, latitude, longitude, radiusMeters, includeDetails = false } = parsed.data;
-    const query = `[out:json][timeout:8];nw(around:${radiusMeters},${latitude.toFixed(5)},${longitude.toFixed(5)})${categories.get(category)}["name"];out tags 25;`;
+    const deadline = Date.now() + SCOUT_BUDGET_MS;
+    const remaining = () => Math.max(0, deadline - Date.now());
+    const query = `[out:json][timeout:3];nw(around:${radiusMeters},${latitude.toFixed(5)},${longitude.toFixed(5)})${categories.get(category)}["name"];out tags 25;`;
 
     for (const mirrorUrl of OVERPASS_MIRRORS) {
+      if (!remaining()) break;
       try {
         const response = await fetch(mirrorUrl, {
           method: 'POST',
@@ -144,15 +140,17 @@ export default {
             'User-Agent': SCOUT_USER_AGENT
           },
           body: new URLSearchParams({ data: query }),
-          signal: AbortSignal.timeout(5500)
+          signal: AbortSignal.timeout(Math.min(MIRROR_ATTEMPT_MS, remaining()))
         });
         if (!response.ok) continue;
         const result = await response.json().catch(() => null);
         if (!result || !Array.isArray(result.elements) || result.remark) continue;
-        const businesses = dedupeAndSortBusinesses(
-          result.elements.map((element) => businessFromMap(element, includeDetails))
+        const batch = prepareDirectoryBatch(
+          result.elements.slice(0, 25).map((element) => businessFromMap(element, includeDetails)),
+          { includeDetails }
         );
-        return Response.json({ ok: true, provider: mirrorUrl, businesses });
+        if (result.elements.length && !batch.businesses.length) continue;
+        return Response.json({ ok: true, provider: mirrorUrl, ...batch });
       } catch {
         // Try next mirror
       }
@@ -160,6 +158,7 @@ export default {
 
     // Fallback to OpenStreetMap Nominatim bounded viewbox search if Overpass mirrors are unavailable
     try {
+      if (!remaining()) throw new Error('Scout time budget exhausted.');
       const term = NOMINATIM_CATEGORY_TERMS[category] || 'business';
       const latDelta = radiusMeters / 111320;
       const lonDelta = radiusMeters / (111320 * Math.max(0.2, Math.cos((latitude * Math.PI) / 180)));
@@ -173,15 +172,18 @@ export default {
           Accept: 'application/json',
           'User-Agent': SCOUT_USER_AGENT
         },
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(Math.min(FALLBACK_ATTEMPT_MS, remaining()))
       });
       if (nomRes.ok) {
         const items = await nomRes.json().catch(() => null);
         if (Array.isArray(items)) {
-          const businesses = dedupeAndSortBusinesses(
-            items.map((item) => businessFromNominatim(item, includeDetails))
+          const batch = prepareDirectoryBatch(
+            items.slice(0, 25).map((item) => businessFromNominatim(item, includeDetails)),
+            { includeDetails }
           );
-          return Response.json({ ok: true, provider: 'nominatim-bounded', businesses });
+          if (!items.length || batch.businesses.length) {
+            return Response.json({ ok: true, provider: 'nominatim-bounded', ...batch });
+          }
         }
       }
     } catch {

@@ -11,6 +11,16 @@ Privátna systémová vrstva jednej Trinity. Počúva výhradne na `127.0.0.1:87
 - `selfwrite` môže meniť iba súbory projektu `Trinity` a vyžaduje aktuálny SHA-256,
 - upload/share bez pripojeného cieľa iba pripravia lokálny outbox a nikdy nepredstierajú zverejnenie.
 
+## PC MCP tunel
+
+System Bridge na porte `7788` poskytuje `POST /mcp` iba s presným
+`TRINITY_BRIDGE_TOKEN` alebo nakonfigurovaným `TRINITY_LOCAL_TOKEN`.
+Worker ho sprostredkuje cez autentifikovaný `POST /api/bridge/mcp` po
+registrácii HTTPS tunela. MCP vystavuje iba `pc_status`, `pc_workspace_list`
+a `pc_workspace_read`; súbory ostávajú v povolenom workspaci a chránené cesty
+odmieta existujúca policy. Zápis a ľubovoľný shell cez tento MCP endpoint nie
+sú dostupné.
+
 ## Spustenie
 
 1. Raz spusti `setup.ps1`.

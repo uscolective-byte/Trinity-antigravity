@@ -31,7 +31,7 @@ import {
 } from '../../Trinity/src/omnidev-diagnostics.js';
 import { CAPABILITIES, ACTIONS } from './policy.mjs';
 import { ProposalStore } from './store.mjs';
-import { executeProposal, readWorkspaceFile } from './executor.mjs';
+import { browseWorkspacePath, executeProposal, readWorkspaceFile } from './executor.mjs';
 import { executeDesktop, listDesktopWindows } from './desktop.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -137,6 +137,17 @@ async function parseJsonBody(request, limit = 512_000) {
 export async function createSystemBridgeServer(options = {}) {
   const store = new ProposalStore(options.dataDir || dataDir);
   await store.init();
+  const allowedMcpTools = new Set(['pc_status', 'pc_workspace_list', 'pc_workspace_read']);
+  const mcpTools = [
+    { name: 'pc_status', description: 'Returns basic status of the authenticated local PC bridge.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+    { name: 'pc_workspace_list', description: 'Lists entries in the configured workspace, excluding protected paths.', inputSchema: { type: 'object', properties: { path: { type: 'string', maxLength: 500 } }, additionalProperties: false } },
+    { name: 'pc_workspace_read', description: 'Reads a bounded text file inside the configured workspace.', inputSchema: { type: 'object', properties: { path: { type: 'string', minLength: 1, maxLength: 500 } }, required: ['path'], additionalProperties: false } }
+  ];
+  const sendMcpError = (response, id, code, message) => sendJson(response, 200, {
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error: { code, message }
+  });
 
   const server = http.createServer(async (request, response) => {
     try {
@@ -151,6 +162,96 @@ export async function createSystemBridgeServer(options = {}) {
 
       const url = new URL(request.url, 'http://127.0.0.1:7788');
       const winSession = inspectWindowsSession(options.windowsSession || null);
+
+      if (request.method === 'POST' && url.pathname === '/mcp') {
+        if (!isBridgeTokenAuthorized(request)) {
+          return sendJson(response, 403, { error: 'Neplatné oprávnenie MCP tunela.' });
+        }
+        if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
+          return sendJson(response, 415, { error: 'MCP tunel prijíma iba application/json.' });
+        }
+
+        let input;
+        try {
+          input = await parseJsonBody(request, 64_000);
+        } catch (error) {
+          if (!error.status) error.status = 400;
+          throw error;
+        }
+        if (!input || typeof input !== 'object' || Array.isArray(input) || input.jsonrpc !== '2.0' || typeof input.method !== 'string') {
+          return sendMcpError(response, null, -32600, 'Neplatná JSON-RPC požiadavka.');
+        }
+        if (input.method === 'notifications/initialized' && input.id === undefined) {
+          response.writeHead(202, { 'Cache-Control': 'no-store' });
+          return response.end();
+        }
+        if (input.id === undefined || !['string', 'number'].includes(typeof input.id)) {
+          return sendMcpError(response, null, -32600, 'MCP požiadavka musí obsahovať platné JSON-RPC id.');
+        }
+
+        if (input.method === 'initialize') {
+          const requestedVersion = input.params?.protocolVersion;
+          const supportedVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+          if (requestedVersion && !supportedVersions.includes(requestedVersion)) {
+            return sendMcpError(response, input.id, -32602, 'Nepodporovaná MCP protocolVersion.');
+          }
+          return sendJson(response, 200, {
+            jsonrpc: '2.0',
+            id: input.id,
+            result: {
+              protocolVersion: requestedVersion || '2025-03-26',
+              capabilities: { tools: { listChanged: false } },
+              serverInfo: { name: 'trinity-pc-bridge', version: '1.0.0' }
+            }
+          });
+        }
+        if (input.method === 'ping') {
+          return sendJson(response, 200, { jsonrpc: '2.0', id: input.id, result: {} });
+        }
+        if (input.method === 'tools/list') {
+          return sendJson(response, 200, { jsonrpc: '2.0', id: input.id, result: { tools: mcpTools } });
+        }
+        if (input.method === 'tools/call') {
+          const name = input.params?.name;
+          const args = input.params?.arguments || {};
+          if (!allowedMcpTools.has(name)) {
+            return sendMcpError(response, input.id, -32602, 'Nástroj nie je povolený cez PC MCP tunel.');
+          }
+          if (!args || typeof args !== 'object' || Array.isArray(args)) {
+            return sendMcpError(response, input.id, -32602, 'Neplatné argumenty MCP nástroja.');
+          }
+          try {
+            let result;
+            if (name === 'pc_status') {
+              result = {
+                service: 'Trinity Local System Bridge',
+                status: 'ONLINE',
+                platform: process.platform,
+                authenticated_windows_session: Boolean(winSession.authenticated),
+                sid_verified: Boolean(winSession.sid)
+              };
+            } else if (name === 'pc_workspace_list') {
+              if (args.path !== undefined && (typeof args.path !== 'string' || args.path.length > 500)) throw new Error('Neplatná cesta.');
+              result = await browseWorkspacePath(options.workspaceRoot || workspaceRoot, args.path || '.');
+            } else {
+              if (typeof args.path !== 'string' || !args.path || args.path.length > 500) throw new Error('Neplatná cesta.');
+              result = await readWorkspaceFile(options.workspaceRoot || workspaceRoot, args.path);
+            }
+            return sendJson(response, 200, {
+              jsonrpc: '2.0',
+              id: input.id,
+              result: { content: [{ type: 'text', text: JSON.stringify(result) }], isError: false }
+            });
+          } catch (error) {
+            return sendJson(response, 200, {
+              jsonrpc: '2.0',
+              id: input.id,
+              result: { content: [{ type: 'text', text: error.message || 'MCP nástroj zlyhal.' }], isError: true }
+            });
+          }
+        }
+        return sendMcpError(response, input.id, -32601, 'MCP metóda nie je podporovaná lokálnym PC bridge.');
+      }
 
       // 1. Public / Local Health & Status Check
       if ((request.method === 'GET' || request.method === 'HEAD') && (url.pathname === '/health' || url.pathname === '/api/status' || url.pathname === '/api/auth/status' || url.pathname === '/api/bridge' || url.pathname === '/api/bridge/status')) {

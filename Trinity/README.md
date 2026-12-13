@@ -115,6 +115,14 @@ PayPal/Revolut účty, webhooky a poskytovatelia upozornení vyžadujú vlastnú
 konfiguráciu a skutočné overenie. Telefónny kontakt sám neaktivuje SMS ani WhatsApp.
 Papierové portfólio a sandbox peňaženka nie sú bankový zostatok.
 
+PC MCP tunel sprístupňuje lokálne `POST /mcp` cez autentifikovaný
+`POST /api/bridge/mcp`. Najprv zaregistruj HTTPS tunel cez
+`POST /api/bridge/register-tunnel`; lokálny System Bridge na porte 7788 potom
+prijíma iba platný bridge credential a MCP metódy `initialize`, `ping`,
+`tools/list` a `tools/call`. Povolené PC nástroje sú read-only:
+`pc_status`, `pc_workspace_list` a `pc_workspace_read`; zápis, shell ani
+spúšťanie aplikácií sa cez tento MCP tunel nevykonávajú.
+
 PC Bridge potrebuje bežiaci lokálny gateway, autorizáciu a potvrdenie vykonania.
 [Lokálna brána](../Local-Gateway/README.md) a
 [desktop](../Local-Desktop/README.md) obsahujú ich spúšťacie postupy.
