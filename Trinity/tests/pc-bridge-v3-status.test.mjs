@@ -44,6 +44,22 @@ test('missing configuration, errors and unverifiable responses fail closed',asyn
   assert.equal((await getPCBridgeV3Status({...env,PC_BRIDGE_V3_STATUS_KEY:'wrong-status-test-credential-000000000'})).status,'unverified');
   assert.deepEqual(await getPCBridgeV3Status({...env,PC_BRIDGE_V3_STATUS:{fetch:()=>{
     calls++;return Response.json({bridgeStatus:'HEARTBEAT_OBSERVED',executionAvailable:true,verifiedExecution:true});
-  }}}),{available:false,status:'unverified',heartbeat_observed:false,execution_available:false});
+  }}}),{available:false,status:'unverified',heartbeat_observed:false,execution_available:false,reason:'unsupported_bridge_response'});
   assert.equal(calls,1);
+});
+
+test('status diagnostics distinguish rejection, transport failure, and malformed replies',async()=>{
+  const {env}=setup();
+  const probe = fetch => getPCBridgeV3Status({...env,PC_BRIDGE_V3_STATUS:{fetch}});
+  for (const [fetch,reason] of [
+    [()=>new Response(null,{status:403}),'bridge_rejected_status_request'],
+    [()=>new Response(null,{status:503}),'bridge_unavailable'],
+    [()=>{throw new DOMException('private upstream timeout','TimeoutError');},'bridge_timeout'],
+    [()=>{throw new Error('private upstream request details');},'bridge_unavailable'],
+    [()=>new Response('not json'),'unsupported_bridge_response'],
+  ]) {
+    assert.deepEqual(await probe(fetch),{
+      available:false,status:'unverified',heartbeat_observed:false,execution_available:false,reason
+    });
+  }
 });
