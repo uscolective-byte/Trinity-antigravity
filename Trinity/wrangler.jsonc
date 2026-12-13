@@ -232,6 +232,11 @@
       "service": "trinity-hustle-os-production"
     },
     {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-pc-bridge-v3",
+      "entrypoint": "ProductionBridgeStatus"
+    },
+    {
       "binding": "PC_BRIDGE_V3_STATUS",
       "service": "trinity-pc-bridge-v3"
     },

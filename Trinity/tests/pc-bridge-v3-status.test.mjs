@@ -63,3 +63,27 @@ test('status diagnostics distinguish rejection, transport failure, and malformed
     });
   }
 });
+
+test('production reads the internal heartbeat summary without a device key or job call',async()=>{
+  let reads=0;
+  const env={PC_BRIDGE_V3_SUMMARY:{
+    readStatus:async()=>{reads++;return {
+      bridgeStatus:'HEARTBEAT_OBSERVED',lastSeen:Date.now(),executionAvailable:false,verifiedExecution:false
+    };},
+    gatewayHealthJob:()=>assert.fail('status must never create a job')
+  }};
+  assert.deepEqual(await getPCBridgeV3Status(env),{
+    available:true,status:'heartbeat_observed',heartbeat_observed:true,execution_available:false
+  });
+  assert.equal(reads,1);
+});
+
+test('production rejects implausible timestamps, stale observations, and execution claims',async()=>{
+  const read = data => getPCBridgeV3Status({PC_BRIDGE_V3_SUMMARY:{readStatus:async()=>({
+    bridgeStatus:'HEARTBEAT_OBSERVED',executionAvailable:false,verifiedExecution:false,...data
+  })}});
+  assert.equal((await read({lastSeen:Date.now()-46000})).status,'no_recent_heartbeat');
+  assert.equal((await read({lastSeen:Date.now()+60000})).status,'unverified');
+  assert.equal((await read({lastSeen:null})).status,'unverified');
+  assert.equal((await read({lastSeen:Date.now(),verifiedExecution:true})).status,'unverified');
+});

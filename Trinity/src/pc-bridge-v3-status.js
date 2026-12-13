@@ -5,7 +5,41 @@ const result = (status, available = false, heartbeatObserved = false, reason) =>
   ...(reason ? {reason} : {})
 });
 
+async function readProductionSummary(binding) {
+  let timer;
+  try {
+    const data = await Promise.race([
+      binding.readStatus(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new DOMException('Bridge deadline exceeded','TimeoutError')), 4000);
+      })
+    ]);
+    if (data?.executionAvailable !== false || data?.verifiedExecution !== false) {
+      return result('unverified',false,false,'unsupported_bridge_response');
+    }
+    const now = Date.now();
+    const seen = data.lastSeen;
+    if (seen !== null && (!Number.isSafeInteger(seen) || seen < 1 || seen > now)) {
+      return result('unverified',false,false,'unsupported_bridge_response');
+    }
+    if (data.bridgeStatus === 'HEARTBEAT_OBSERVED' && seen !== null && now - seen <= 45000) {
+      return result('heartbeat_observed',true,true);
+    }
+    if (data.bridgeStatus === 'NOT_CONNECTED' || (data.bridgeStatus === 'HEARTBEAT_OBSERVED' && seen !== null)) {
+      return result('no_recent_heartbeat',true,false);
+    }
+    return result('unverified',false,false,'unsupported_bridge_response');
+  } catch (error) {
+    return result('unverified',false,false,error?.name === 'TimeoutError' ? 'bridge_timeout' : 'bridge_unavailable');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function getPCBridgeV3Status(env) {
+  // Service binding calls the named Cloudflare entrypoint, not a public URL.
+  // Never invoke command or job methods from this owner-only status route.
+  if (env?.PC_BRIDGE_V3_SUMMARY) return readProductionSummary(env.PC_BRIDGE_V3_SUMMARY);
   const binding = env?.PC_BRIDGE_V3_STATUS;
   const deviceId = env?.PC_BRIDGE_V3_STATUS_DEVICE_ID;
   const key = env?.PC_BRIDGE_V3_STATUS_KEY;
