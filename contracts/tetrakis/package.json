@@ -54,6 +54,7 @@
     "@foundry-rs/anvil": "1.7.1"
   },
   "overrides": {
-    "tmp": "0.2.7"
+    "tmp": "0.2.7",
+    "ws": "8.23.2"
   }
 }
