@@ -35,6 +35,25 @@ export function googleOAuthConfigured(env){
   try{const url=new URL(env.GOOGLE_REDIRECT_URI);return url.protocol==='https:'||url.hostname==='localhost'||url.hostname==='127.0.0.1';}catch{return false;}
 }
 export const googleAuthRequired=env=>env.TRINITY_AUTH_MODE==='google'||env.GOOGLE_REQUIRED==='true';
+const googleSubject = value => typeof value === 'string' && /^[0-9]{12,64}$/.test(value);
+export function googleOwnerRecoveryEmail(env, request) {
+  if (!request || new URL(request.url).origin !== 'https://auru.space') return '';
+  const email=String(env.GOOGLE_OWNER_RECOVERY_EMAIL||'').trim().toLowerCase();
+  return email && isOwnerEmail(env,email) ? email : '';
+}
+export function googleLoginAvailable(env, request) {
+  return googleAuthRequired(env)||env.GOOGLE_ENABLED==='true'||Boolean(googleOwnerRecoveryEmail(env,request));
+}
+export async function recoverActiveGoogleOwner(env, email, identity) {
+  if (!email || identity.email!==email || !googleSubject(identity.sub) || !isOwnerEmail(env,email)) return false;
+  const user=await env.DB.prepare("SELECT role,status,google_sub FROM ops_users WHERE email=?").bind(email).first();
+  if (!user || user.status!=='active' || !['admin','owner'].includes(user.role)) return false;
+  if (googleSubject(user.google_sub)) return user.google_sub===identity.sub;
+  const result=await env.DB.prepare("UPDATE ops_users SET google_sub=?,updated_at=datetime('now') WHERE email=? AND google_sub IS ? AND status='active' AND role IN ('admin','owner')")
+    .bind(identity.sub,email,user.google_sub??null).run();
+  return result.meta?.changes===1;
+}
+
 
 async function signingKeys(force=false){
   if(!force&&cachedJwks&&cachedJwksUntil>Date.now())return cachedJwks;
@@ -67,9 +86,11 @@ export async function beginGoogleLogin(env, request=null){
   const state=randomToken(),nonce=randomToken(),verifier=randomToken(),challenge=base64UrlEncode(new Uint8Array(await crypto.subtle.digest('SHA-256',textEncoder.encode(verifier))));
   const now=Date.now();await env.DB.prepare('DELETE FROM ops_oauth_states WHERE expires_at<=?').bind(now).run();
   await env.DB.prepare('INSERT INTO ops_oauth_states(state_hash,nonce,code_verifier,expires_at) VALUES(?,?,?,?)').bind(await hash(state),nonce,verifier,now+10*60_000).run();
-  const redirectUri=resolveGoogleRedirectUri(request,env);
+  const recovery=googleOwnerRecoveryEmail(env,request);
+  const redirectUri=recovery?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
   const target=new URL('https://accounts.google.com/o/oauth2/v2/auth');
   for(const [key,value] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:redirectUri,response_type:'code',scope:'openid email profile',state,nonce,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'}))target.searchParams.set(key,value);
+  if(recovery)target.searchParams.set('login_hint',recovery);
   return redirect(target.toString(),[`trinity_google_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`]);
 }
 
@@ -81,11 +102,19 @@ export async function finishGoogleLogin(request,env){
   if(!cookieState||!await equal(state,cookieState))throw new HttpError(401,'Google sign-in session state does not match. Please try again.');
   const transaction=await env.DB.prepare('DELETE FROM ops_oauth_states WHERE state_hash=? AND expires_at>? RETURNING nonce,code_verifier').bind(await hash(state),Date.now()).first();
   if(!transaction)throw new HttpError(401,'Google sign-in session expired or was already used.');
-  const redirectUri=resolveGoogleRedirectUri(request,env);
+  const recovery=googleOwnerRecoveryEmail(env,request);
+  const redirectUri=recovery?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
   const form=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:redirectUri,grant_type:'authorization_code',code_verifier:transaction.code_verifier});
   const tokenResponse=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form,signal:AbortSignal.timeout(15000)});
   if(!tokenResponse.ok)throw new HttpError(401,'Failed to verify Google authorization code.');
   const tokens=await tokenResponse.json();const identity=await verifyGoogleIdToken(tokens.id_token,{clientId:env.GOOGLE_CLIENT_ID,nonce:transaction.nonce});
+  if(recovery){
+    if(!await recoverActiveGoogleOwner(env,recovery,identity))return redirect('/?auth=denied',[clearStateCookie]);
+    const session=await issueSession(env,undefined,recovery,request),sessionCookie=session.headers.get('Set-Cookie');
+    await env.DB.prepare("INSERT INTO ops_events(action,details) VALUES('google_owner_recovery',?)")
+      .bind(JSON.stringify({email:recovery,at:Date.now()})).run();
+    return redirect('/?auth=success',[clearStateCookie,sessionCookie]);
+  }
   const isOwner=isOwnerEmail(env,identity.email),isAdmin=isOwner||isGoogleAdminEmail(env,identity.email),dbRole=isAdmin?'admin':'user',now=Date.now();
   await env.DB.prepare(`INSERT INTO ops_users(email,google_sub,display_name,role,status) VALUES(?,?,?,?,?)
     ON CONFLICT(email) DO UPDATE SET google_sub=excluded.google_sub,display_name=excluded.display_name,

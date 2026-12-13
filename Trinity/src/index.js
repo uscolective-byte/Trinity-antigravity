@@ -59,7 +59,7 @@ import {OMNI_CORE_500_IMPROVEMENTS,OMNI_CORE_75_FOUNDATIONAL_PILLARS,getOmniCore
 import {SYSTEM_CAPABILITIES,createSystemAction,listSystemActions,getSystemAction,approveSystemAction,rejectSystemAction,claimSystemAction,finishSystemAction,authenticateGateway,deviceGatewayLayout,getPCBridgeStatus} from './system-actions.js';
 import {verifyDriveFile} from './google-drive-reader.js';
 import {studioCapabilities,createStudioCheckoutOffer,listStudioProjects,getStudioProject,createStudioProject,reviseStudioProject} from './studio.js';
-import {beginGoogleLogin,finishGoogleLogin,googleAuthRequired,googleOAuthConfigured} from './google-auth.js';
+import {beginGoogleLogin,finishGoogleLogin,googleAuthRequired,googleOAuthConfigured,googleLoginAvailable} from './google-auth.js';
 import {normalizeLanguage} from './cognition.js';
 import {mediaStatus} from './media.js';
 import {readControl,assertRunning} from './control.js';
@@ -1006,7 +1006,7 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/api/ecosystem/stats'&&request.method==='GET')return json(universalEcosystem.getStats());
   if(path==='/api/ecosystem/domains'&&request.method==='GET')return json({domains:UNIVERSAL_DOMAINS,templates:APPLICATION_TEMPLATES});
   if(path==='/api/auth/config'&&request.method==='GET')return json({
-    google_enabled:(googleAuthRequired(env)||env.GOOGLE_ENABLED==='true')&&googleOAuthConfigured(env),
+    google_enabled:googleLoginAvailable(env,request)&&googleOAuthConfigured(env),
     google_required:googleAuthRequired(env),
     credentials_enabled:true
   });
@@ -1039,12 +1039,12 @@ async function route(request,env,ctx,authContext=null){
     return verifyAuthenticationResponse(request,env,body);
   }
   if((path==='/api/auth/google/start'||path==='/auth/google/start'||path==='/auth/google/login'||path==='/api/auth/google/login')&&request.method==='GET'){
-    if(!googleAuthRequired(env)&&env.GOOGLE_ENABLED!=='true')throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
+    if(!googleLoginAvailable(env,request))throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
     await rateLimit(env,`google-start:${(await hash(request.headers.get('CF-Connecting-IP')||'unknown')).slice(0,24)}`,10,300);
     return beginGoogleLogin(env,request);
   }
   if((path==='/api/auth/google/callback'||path==='/auth/google/callback')&&request.method==='GET'){
-    if(!googleAuthRequired(env)&&env.GOOGLE_ENABLED!=='true')throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
+    if(!googleLoginAvailable(env,request))throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
     await rateLimit(env,`google-callback:${(await hash(request.headers.get('CF-Connecting-IP')||'unknown')).slice(0,24)}`,10,300);
     return finishGoogleLogin(request,env);
   }
