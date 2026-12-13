@@ -227,6 +227,14 @@
       "service": "trinity-hustle"
     },
     {
+      "binding": "HUSTLE_OS",
+      "service": "trinity-hustle-os-production"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_STATUS",
+      "service": "trinity-pc-bridge-v3"
+    },
+    {
       "binding": "TRINITY_BROWSER",
       "service": "trinity-browser"
     },
@@ -556,6 +564,14 @@
         {
           "binding": "HUSTLE_SERVICE",
           "service": "trinity-hustle"
+        },
+        {
+          "binding": "HUSTLE_OS",
+          "service": "trinity-hustle-os-production"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_STATUS",
+          "service": "trinity-pc-bridge-v3"
         },
         {
           "binding": "TRINITY_BROWSER",

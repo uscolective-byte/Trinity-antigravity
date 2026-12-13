@@ -100,7 +100,7 @@ test('Antigravity Suite 3: write_file and edit_file lifecycle with verification'
 test('Antigravity Suite 4: run_command execution and destructive pattern blocking', () => {
   // Bezpečný príkaz
   const safeCmd = antigravityRunCommand(workspaceRoot, {
-    CommandLine: "Write-Output 'command-ok'",
+    CommandLine: process.platform === 'win32' ? "Write-Output 'command-ok'" : "printf '%s\\n' command-ok",
     WaitMsBeforeAsync: 5000,
     toolSummary: 'Check command output'
   });

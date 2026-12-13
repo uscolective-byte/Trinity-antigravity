@@ -1,3 +1,4 @@
+import {getPCBridgeV3Status} from './pc-bridge-v3-status.js';
 import {getTetrakisStatus} from './crypto-value-engine.js';
 import {beginWalletbotOAuth,finishWalletbotOAuth,clearMcpOAuthCookie} from './mcp-oauth.js';
 import {authorizeBridgeProxy,authorizeBridgeRequest} from './bridge-proxy-auth.js';
@@ -127,7 +128,7 @@ import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminal
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
 import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask,exportHustleProposalPdf,createHustleProspectDemo,handlePublicHustleDemoRoute,sendHustleOutreachEmail} from './linkedin-hustle.js';
 import {callPrivateHustleJson} from './hustle-service-client.js';
-import {handleHustlePilot} from './hustle-os-pilot.js';
+import {handleHustlePilot,handleHustleOsStatus} from './hustle-os-pilot.js';
 import {resolveStagingAccessOwner} from './staging-access-owner.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
@@ -1284,6 +1285,12 @@ async function route(request,env,ctx,authContext=null){
     }
   }
   const ownerId=(user.email||user.id).trim().toLowerCase();
+  if(path==='/api/assistant/pc-bridge/v3/status'&&request.method==='GET'){
+    if(user.role!=='owner')throw new HttpError(403,'Owner access is required.');
+    await rateLimit(env,`pc-v3-status:${user.id}`,10,300);
+    const status=await getPCBridgeV3Status(env);
+    return json(status,status.available?200:503,{'Cache-Control':'no-store'});
+  }
   if(path==='/api/assistant/pc-bridge/status'&&request.method==='GET'){
     const bridge=await getPCBridgeStatus(env);
     return json({
@@ -2169,6 +2176,7 @@ async function route(request,env,ctx,authContext=null){
     await rateLimit(env,`hustle-pitch:${user.id}`,20,300);
     return json(await pitchHustleCustomer(env,ownerId,await readJSON(request,8000)));
   }
+  if(path==='/api/assistant/hustle/os/status')return handleHustleOsStatus(request,env,user,rateLimit);
   if(path==='/api/assistant/hustle/os/pilot')return handleHustlePilot(request,env,user,rateLimit);
   if(path==='/api/assistant/hustle/discover'&&request.method==='POST'){
     requireAdmin(user);

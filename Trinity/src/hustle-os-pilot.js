@@ -49,3 +49,24 @@ export async function handleHustlePilot(request, env, user, limit) {
   }
   return Response.json({ ...result, sent: false }, { headers: noStore });
 }
+
+export async function handleHustleOsStatus(request, env, user, limit) {
+  if (user?.role !== 'owner') throw new HttpError(403, 'Owner access is required.');
+  if (request.method !== 'GET') throw new HttpError(405, 'Method not allowed.');
+  const binding = env.HUSTLE_OS;
+  if (typeof binding?.fetch !== 'function') {
+    return Response.json({available:false,state:'not_configured'}, {status:503,headers:noStore});
+  }
+  await limit(env, `hustle-os-status:${user.id}`, 10, 300);
+  try {
+    const response = await binding.fetch('https://hustle-os.internal/catalog', {
+      method:'GET', redirect:'manual', signal:AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw unavailable();
+    const data = await response.json();
+    if (data?.ok !== true || !Array.isArray(data.products) || data.products.length > 20) throw unavailable();
+    return Response.json({available:true,state:'catalog_verified',product_count:data.products.length}, {headers:noStore});
+  } catch {
+    return Response.json({available:false,state:'unverified'}, {status:503,headers:noStore});
+  }
+}

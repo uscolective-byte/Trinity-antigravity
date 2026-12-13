@@ -21,7 +21,14 @@ export function assertDomainOwnership(productionRoot, production, staging, auxil
   assert.deepEqual(staging.services.filter(service => service.binding === 'HUSTLE_OS'), [
     { binding: 'HUSTLE_OS', service: 'trinity-hustle-os-staging' }
   ]);
-  assert.equal(production.services.some(service => service.binding === 'HUSTLE_OS'), false);
+  for (const config of [production, production.env?.production].filter(Boolean)) {
+    assert.deepEqual(config.services.filter(service => service.binding === 'HUSTLE_OS'), [
+      { binding: 'HUSTLE_OS', service: 'trinity-hustle-os-production' }
+    ]);
+    assert.deepEqual(config.services.filter(service => service.binding === 'PC_BRIDGE_V3_STATUS'), [
+      { binding: 'PC_BRIDGE_V3_STATUS', service: 'trinity-pc-bridge-v3' }
+    ]);
+  }
   for (const [field, key] of [['d1_databases', 'database_id'], ['kv_namespaces', 'id'], ['r2_buckets', 'bucket_name']]) {
     const dev = staging[field].map(x => x[key]);
     for (const x of production[field]) assert.ok(!dev.includes(x[key]), 'Shared ' + field + ' binding: ' + x.binding);

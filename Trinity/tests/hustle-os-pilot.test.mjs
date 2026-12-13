@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const {handleHustlePilot} = await import(pathToFileURL(root+'src/hustle-os-pilot.js'));
+const {handleHustlePilot,handleHustleOsStatus} = await import(pathToFileURL(root+'src/hustle-os-pilot.js'));
 const {default:coordinator} = await import(pathToFileURL(root+'hustle-os/src/os.js'));
 const owner={id:'owner-test',role:'owner'};
 const origin='https://staging.example';
@@ -50,7 +50,7 @@ test('never returns verified success without receipts or if sent',async()=>{
   assert.equal(x.calls(),1);
  }
 });
-test('the portal wires the owner panel; only staging has the binding',()=>{
+test('the portal wires the restricted pilot and the separate production read-only binding',()=>{
  const read=p=>fs.readFileSync(root+p,'utf8');
  const html=read('public/assistant/chat.html');
  const js=read('public/assistant/chat.js.txt');
@@ -58,5 +58,30 @@ test('the portal wires the owner panel; only staging has the binding',()=>{
  assert.match(js,/api\('\/hustle\/os\/pilot'/);
  assert.match(read('src/index.js'),/handleHustlePilot\(request,env,user,rateLimit\)/);
  assert.match(read('wrangler.staging.jsonc'),/"binding": "HUSTLE_OS"/);
- assert.doesNotMatch(read('wrangler.jsonc'),/"binding": "HUSTLE_OS"/);
+ assert.match(read('wrangler.jsonc'),/"binding": "HUSTLE_OS",\s*"service": "trinity-hustle-os-production"/);
+});
+
+test('owner can verify the production catalog without writing or starting a job', async()=>{
+ let calls=0;
+ const env={TRINITY_ENV:'production',HUSTLE_OS:{fetch:(u,init)=>{
+  calls++; assert.equal(u,'https://hustle-os.internal/catalog'); assert.equal(init.method,'GET');
+  return coordinator.fetch(new Request(u,init),{
+   LEDGER:{fetch:(url,opts)=>{
+    assert.match(url,/\/catalog$/);assert.equal(opts.method,'GET');
+    return Response.json({ok:true,products:[{id:'sample'}]});
+   }}
+  });
+ }}};
+ const statusRequest=new Request('https://auru.space/api/assistant/hustle/os/status');
+ await assert.rejects(handleHustleOsStatus(statusRequest,env,{role:'admin'},async()=>{}),e=>e.status===403);
+ assert.equal(calls,0);
+ const checked=await handleHustleOsStatus(statusRequest,env,owner,async()=>{});
+ assert.equal(checked.status,200);
+ assert.deepEqual(await checked.json(),{available:true,state:'catalog_verified',product_count:1});
+ assert.equal(calls,1);
+ await assert.rejects(handleHustlePilot(request(),env,owner,async()=>{}),e=>e.status===404);
+ assert.equal(calls,1);
+ const failure=await handleHustleOsStatus(statusRequest,{HUSTLE_OS:{fetch:()=>Response.json({ok:true})}},owner,async()=>{});
+ assert.equal(failure.status,503);
+ assert.deepEqual(await failure.json(),{available:false,state:'unverified'});
 });
