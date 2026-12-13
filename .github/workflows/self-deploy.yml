@@ -80,7 +80,7 @@ jobs:
 
   deploy-production:
     needs: [verify]
-    # Never deploy production on a push. Manual dispatch by an approved account and an exact SHA are required.
+    # Never deploy production on a push. A manual owner dispatch and exact SHA are required.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_production == true }}
     runs-on: ubuntu-latest
     environment:
@@ -92,34 +92,25 @@ jobs:
       run:
         working-directory: Trinity
     steps:
-      - name: Authorize production dispatch for this exact commit
+      - name: Enforce authenticated owner approval for this exact commit
         working-directory: .
         env:
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_commit_sha }}
-          # Configure a comma-separated list of numeric GitHub user IDs under the production environment.
-          APPROVED_DEPLOYER_IDS: ${{ secrets.TRINITY_PRODUCTION_DEPLOYER_IDS }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ||
-                "$GITHUB_REPOSITORY" != "uscolective-byte/Trinity-antigravity" ||
-                "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo "::error::Production requires manual dispatch from the canonical repository on main."
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] ||
+             [ "$GITHUB_ACTOR" != "uscolective-byte" ] ||
+             [ "$GITHUB_REPOSITORY" != "uscolective-byte/Trinity-antigravity" ] ||
+             [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Production requires manual dispatch from the canonical owner on main."
             exit 1
           fi
-          if [[ -z "${GITHUB_ACTOR:-}" || "${GITHUB_TRIGGERING_ACTOR:-}" != "$GITHUB_ACTOR" ]]; then
-            echo "::error::Start a new deployment under your own approved GitHub account."
+          if [[ "${GITHUB_TRIGGERING_ACTOR:-}" != "$GITHUB_ACTOR" ]]; then
+            echo "::error::Start a new deployment under the canonical owner account."
             exit 1
-          fi
-          if [[ "$GITHUB_ACTOR" != "uscolective-byte" ]]; then
-            if ! [[ "${GITHUB_ACTOR_ID:-}" =~ ^[1-9][0-9]*$ &&
-                    "${APPROVED_DEPLOYER_IDS:-}" =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ &&
-                    ",$APPROVED_DEPLOYER_IDS," == *",$GITHUB_ACTOR_ID,"* ]]; then
-              echo "::error::This GitHub account is not approved to deploy production."
-              exit 1
-            fi
           fi
           if ! [[ "$EXPECTED_COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]] ||
-             [[ "$EXPECTED_COMMIT_SHA" != "$GITHUB_SHA" ]]; then
+             [ "$EXPECTED_COMMIT_SHA" != "$GITHUB_SHA" ]; then
             echo "::error::Approved commit SHA does not match the exact main commit."
             exit 1
           fi

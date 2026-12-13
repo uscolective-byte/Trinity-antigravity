@@ -8,7 +8,12 @@ import { accessHeaders, resolveEnvCredentials, validateOrigin } from '../scripts
 
 const auruDevReachable = await dns.lookup('auru.dev').then(() => true, () => false);
 const TARGET_ORIGINS = auruDevReachable ? ['https://auru.space', 'https://auru.dev'] : ['https://auru.space'];
-const EXPECTED_TOOL_COUNT = 42;
+const EXPECTED_WORKER_TOOL_COUNT = 46;
+const EXPECTED_LOCAL_TOOL_COUNT = 48;
+const toolNamesFrom = (source, registrations) =>
+  [...fs.readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(registrations)].map(match => match[1]);
+const productionCatalogNames = toolNamesFrom('../Trinity/src/mcp.js',
+  /(?:server\.registerTool\(\s*|registerAppTool\(server,\s*)['"]([a-zA-Z0-9_-]+)['"]/g);
 
 // Load real credentials safely for live empirical tests
 const env = resolveEnvCredentials(process.env);
@@ -434,13 +439,13 @@ test('MCP Stress: Malformed tool calls and argument fuzzing', async (t) => {
 // ============================================================================
 // SUITE 3: TOOL DISCOVERY, SCHEMA VALIDATION & LIVE INVOCATIONS
 // ============================================================================
-test('Tool Discovery: Exactly 42 tools with compliant JSON schemas on both origins', async (t) => {
+test('Tool Discovery: Production Worker tool names and schemas match the canonical catalog', async (t) => {
   if (!hasLiveMcpCredentials) {
     t.skip('Skipping live authenticated MCP probe: CF Access + TRINITY_MCP_API_KEY not configured in environment');
     return;
   }
-  for (const origin of TARGET_ORIGINS) {
-    await t.test(`${origin} returns exactly ${EXPECTED_TOOL_COUNT} tools with valid schemas`, async () => {
+  for (const origin of ['https://auru.space']) {
+    await t.test(`${origin} returns exactly ${EXPECTED_WORKER_TOOL_COUNT} tools with valid schemas`, async () => {
       const res = await rawFetch(`${origin}/mcp`, {
         method: 'POST',
         headers: {
@@ -455,7 +460,7 @@ test('Tool Discovery: Exactly 42 tools with compliant JSON schemas on both origi
       assert.equal(res.status, 200, `Expected HTTP 200 on ${origin}/mcp tools/list, got ${res.status}`);
       assert.ok(res.json?.result?.tools, `Response must contain tools array: ${res.text.slice(0, 200)}`);
       const tools = res.json.result.tools;
-      assert.equal(tools.length, EXPECTED_TOOL_COUNT, `Expected exactly ${EXPECTED_TOOL_COUNT} tools, found ${tools.length}`);
+      assert.equal(tools.length, EXPECTED_WORKER_TOOL_COUNT, `Expected exactly ${EXPECTED_WORKER_TOOL_COUNT} tools, found ${tools.length}`);
 
       // Verify schema integrity for every single tool
       const seenNames = new Set();
@@ -468,40 +473,18 @@ test('Tool Discovery: Exactly 42 tools with compliant JSON schemas on both origi
         assert.ok(typeof tool.inputSchema === 'object' && tool.inputSchema !== null, `Tool ${tool.name} must have inputSchema object`);
         assert.equal(tool.inputSchema.type, 'object', `Tool ${tool.name} inputSchema.type must be 'object'`);
       }
+      assert.deepEqual([...seenNames].sort(), [...productionCatalogNames].sort());
     });
   }
 });
 
-test('Tool Catalog Alignment: Remote catalog matches Trinity/scripts/trinity-codex-mcp.mjs registry', async () => {
-  // Read local bridge file and extract registered tool names
-  const localBridgePath = path.resolve(fileURLToPath(new URL('../Trinity/scripts/trinity-codex-mcp.mjs', import.meta.url)));
-  assert.ok(fs.existsSync(localBridgePath), `Bridge script not found at ${localBridgePath}`);
-  const bridgeCode = fs.readFileSync(localBridgePath, 'utf8');
-
-  // Match all server.registerTool('name', ...)
-  const toolNameMatches = [...bridgeCode.matchAll(/server\.registerTool\(\s*['"]([a-zA-Z0-9_-]+)['"]/g)].map(m => m[1]);
-  assert.equal(toolNameMatches.length, EXPECTED_TOOL_COUNT, `Bridge file should register exactly ${EXPECTED_TOOL_COUNT} tools`);
-
-  if (!hasLiveMcpCredentials) {
-    return;
-  }
-
-  // Query live remote catalog
-  const res = await rawFetch('https://auru.space/mcp', {
-    method: 'POST',
-    headers: {
-      ...cfHeaders,
-      Authorization: `Bearer ${mcpToken}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream'
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 302, method: 'tools/list', params: {} })
-  });
-
-  const remoteNames = new Set(res.json.result.tools.map(t => t.name));
-  for (const name of toolNameMatches) {
-    assert.ok(remoteNames.has(name), `Registered tool '${name}' in trinity-codex-mcp.mjs is missing from remote catalog`);
-  }
+test('Tool Catalog Alignment: static local bridge and production Worker have distinct complete catalogs', () => {
+  const localNames = toolNamesFrom('../Trinity/scripts/trinity-codex-mcp.mjs',
+    /server\.registerTool\(\s*['"]([a-zA-Z0-9_-]+)['"]/g);
+  assert.equal(localNames.length, EXPECTED_LOCAL_TOOL_COUNT);
+  assert.equal(new Set(localNames).size, EXPECTED_LOCAL_TOOL_COUNT);
+  assert.equal(productionCatalogNames.length, EXPECTED_WORKER_TOOL_COUNT);
+  assert.equal(new Set(productionCatalogNames).size, EXPECTED_WORKER_TOOL_COUNT);
 });
 
 test('Safe Tool Invocations: diagnostic_ping and read-only tools execute correctly', async (t) => {

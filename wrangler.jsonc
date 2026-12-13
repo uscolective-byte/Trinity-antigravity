@@ -227,6 +227,14 @@
       "service": "trinity-hustle"
     },
     {
+      "binding": "HUSTLE_OS",
+      "service": "trinity-hustle-os-production"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_STATUS",
+      "service": "trinity-pc-bridge-v3"
+    },
+    {
       "binding": "TRINITY_BROWSER",
       "service": "trinity-browser"
     },
@@ -241,6 +249,10 @@
     {
       "binding": "PC_BRIDGE_SERVICE",
       "service": "trinity-pc-bridge"
+    },
+    {
+      "binding": "OMNI_BRIDGE_SERVICE",
+      "service": "trinity-omni-bridge"
     },
     {
       "binding": "CORE",
@@ -554,6 +566,14 @@
           "service": "trinity-hustle"
         },
         {
+          "binding": "HUSTLE_OS",
+          "service": "trinity-hustle-os-production"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_STATUS",
+          "service": "trinity-pc-bridge-v3"
+        },
+        {
           "binding": "TRINITY_BROWSER",
           "service": "trinity-browser"
         },
@@ -568,6 +588,10 @@
         {
           "binding": "PC_BRIDGE_SERVICE",
           "service": "trinity-pc-bridge"
+        },
+        {
+          "binding": "OMNI_BRIDGE_SERVICE",
+          "service": "trinity-omni-bridge"
         },
         {
           "binding": "CORE",
