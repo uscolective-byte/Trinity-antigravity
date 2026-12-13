@@ -1292,11 +1292,18 @@ async function route(request,env,ctx,authContext=null){
     return json(status,status.available?200:503,{'Cache-Control':'no-store'});
   }
   if(path==='/api/assistant/pc-bridge/status'&&request.method==='GET'){
-    const bridge=await getPCBridgeStatus(env);
+    const [bridge,v3]=await Promise.all([
+      getPCBridgeStatus(env),
+      user.role==='owner'&&env.PC_BRIDGE_V3_SUMMARY
+        ? getPCBridgeV3Status(env)
+        : Promise.resolve(null)
+    ]);
     return json({
       connected:bridge.connected,
       status:bridge.status,
-      last_seen:bridge.last_seen_at||bridge.last_seen||null
+      last_seen:bridge.last_seen_at||bridge.last_seen||null,
+      ...(v3?{v3_heartbeat_observed:v3.heartbeat_observed===true,
+        v3_status:v3.status}: {})
     },200,{'Cache-Control':'no-store'});
   }
   if(path==='/api/assistant/google-drive/picker'&&request.method==='GET'){

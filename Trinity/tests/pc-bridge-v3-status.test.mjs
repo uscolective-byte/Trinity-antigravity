@@ -87,3 +87,45 @@ test('production rejects implausible timestamps, stale observations, and executi
   assert.equal((await read({lastSeen:null})).status,'unverified');
   assert.equal((await read({lastSeen:Date.now(),verifiedExecution:true})).status,'unverified');
 });
+
+test('chat distinguishes signed V3 heartbeat, legacy online, unverified, and offline',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const code=await readFile(new URL('../public/assistant/chat.js.txt',import.meta.url),'utf8');
+  const start=code.indexOf('function renderPCBridgeStatus(');
+  const end=code.indexOf('let pcBridgeCheck',start);
+  assert.ok(start>=0&&end>start);
+  const els=new Map(['pc-bridge-badge','pc-bridge-text','settings-gateway','settings-gateway-seen'].map(id=>[id,{
+    classList:{toggle(){}},textContent:'',title:''
+  }]));
+  const render=new Function('$',code.slice(start,end)+';return renderPCBridgeStatus;')(id=>els.get(id));
+  render({connected:false,status:'offline',v3_heartbeat_observed:true,v3_status:'heartbeat_observed'});
+  assert.equal(els.get('pc-bridge-text').textContent,'PC: V3 hlási stav');
+  assert.match(els.get('pc-bridge-badge').title,/Spúšťanie úloh nie je overené/);
+  assert.equal(els.get('settings-gateway').textContent,'V3 hlási stav');
+  render({connected:true,status:'online'}); assert.equal(els.get('pc-bridge-text').textContent,'PC: Online');
+  render({connected:false,status:'offline',v3_status:'unverified'}); assert.equal(els.get('pc-bridge-text').textContent,'PC: Stav neoverený');
+  render({connected:false,status:'offline',v3_status:'no_recent_heartbeat'}); assert.equal(els.get('pc-bridge-text').textContent,'PC: Offline');
+});
+
+test('combined status only reads production V3 for the owner and preserves legacy status',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const source=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
+  const start=source.indexOf("  if(path==='/api/assistant/pc-bridge/status'");
+  const end=source.indexOf("  if(path==='/api/assistant/google-drive/picker'",start);
+  assert.ok(start>=0&&end>start);
+  const route= new Function('env','user','getPCBridgeStatus','getPCBridgeV3Status','json',
+    "return (async()=>{const path='/api/assistant/pc-bridge/status';const request={method:'GET'};"
+    +source.slice(start,end)+"})();");
+  let reads=0;
+  const legacy=async()=>({connected:false,status:'offline'});
+  const modern=async()=>{reads++;return {heartbeat_observed:true,status:'heartbeat_observed'};};
+  const json=(body,status,headers)=>({body,status,headers});
+  const env={PC_BRIDGE_V3_SUMMARY:{}};
+  const member=await route(env,{role:'member'},legacy,modern,json);
+  const owner=await route(env,{role:'owner'},legacy,modern,json);
+  assert.deepEqual(member.body,{connected:false,status:'offline',last_seen:null});
+  assert.equal(owner.body.connected,false);
+  assert.equal(owner.body.v3_heartbeat_observed,true);
+  assert.equal(owner.headers['Cache-Control'],'no-store');
+  assert.equal(reads,1);
+});
