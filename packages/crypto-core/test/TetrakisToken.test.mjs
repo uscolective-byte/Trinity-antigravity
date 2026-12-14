@@ -3,7 +3,8 @@ import { network } from "hardhat";
 
 const { ethers } = await network.create();
 
-const BASTERIX = "0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4";
+const BASTERIX = "0xeD9777Ea27f04BBC66b788F540214475EF877135";
+const SUPERSEDED_BASTERIX = "0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4";
 const TREASURY = "0x4d308452a96D7dAbFd2f33d92677A3a2724f387e";
 const E18 = 10n ** 18n;
 const SUPPLY = 1_000_000_000n * E18;
@@ -36,7 +37,9 @@ describe("TetrakisToken ($TTK) - canonical fixed supply, no mint", function () {
   });
 
   it("splits supply 1,000,000 TTK to Basterix and 999,000,000 TTK to the treasury; deployer gets nothing", async function () {
+    expect(await token.BASTERIX_WALLET()).to.equal(BASTERIX);
     expect(await token.balanceOf(BASTERIX)).to.equal(1_000_000n * E18);
+    expect(await token.balanceOf(SUPERSEDED_BASTERIX)).to.equal(0n);
     expect(await token.balanceOf(TREASURY)).to.equal(999_000_000n * E18);
     expect(await token.balanceOf(deployer.address)).to.equal(0n);
   });

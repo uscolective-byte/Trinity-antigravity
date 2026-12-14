@@ -44,12 +44,12 @@ Canonical source contract: `contracts/tetrakis/TetrakisToken.sol` (mirrored byte
 | **Decimals** | `18` |
 | **Token Standard** | Standard `ERC-20` (`OpenZeppelin ERC20 v5.1.0`, Solidity `0.8.24`, Shanghai EVM). **Does NOT implement EIP-2612 Permit.** |
 | **Total Supply (Fixed)** | `1,000,000,000 TTK` (`1_000_000_000 * 10**18`) — minted once in constructor; **no `mint` function exists** |
-| **Initial Allocation** | `1,000,000 TTK` to `BASTERIX_WALLET` (`0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4`) + `999,000,000 TTK` to `INITIAL_TREASURY` (`0x4d308452a96D7dAbFd2f33d92677A3a2724f387e`) |
+| **Initial Allocation** | `1,000,000 TTK` to `BASTERIX_WALLET` (`0xeD9777Ea27f04BBC66b788F540214475EF877135`) + `999,000,000 TTK` to `INITIAL_TREASURY` (`0x4d308452a96D7dAbFd2f33d92677A3a2724f387e`) |
 | **Immutability & Safety** | 0% transfer tax, no `mint`, no `burn`, no `pause`, no blacklist, no proxy/upgrade backdoor |
 | **On-Chain Deployment Status** | **NOT YET VERIFIED ON-CHAIN** unless actively proven via `scripts/verify-tetrakis.mjs` and `GET /api/assistant/crypto/tetrakis` |
 | **Market Price Policy** | **`market_price: null` (`unavailable`)** until backed by a verified live market feed — Trinity never fabricates a `$TTK` EUR/USD price or guaranteed yield |
-| **Compiled Bytecode SHA-256** | `0x5212f569578e0379edc4f0228663d72aaa3a6bff3bfa99d7266c5c4b657edbb6` (`solc 0.8.24`, `contracts/tetrakis/build/TetrakisToken.json`) |
-| **Runtime Bytecode Keccak-256** | `0x3d8a3c7a764f1b12aa17052d6d8772e1924a3395c1ffd52024891f5e794bb705` |
+| **Compiled Bytecode SHA-256** | `0x56db916b2ea94060ff4ab021599ff12ed2facb47d4eb5fefdf4542c550c91db8` (`solc 0.8.24`, `contracts/tetrakis/build/TetrakisToken.json`) |
+| **Runtime Bytecode Keccak-256** | `0xb921b6c2134080465edf73f991fc52e40dc63a5e56bcaa27e67d7e484c191c20` |
 
 ---
 

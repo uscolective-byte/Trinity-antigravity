@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getWalletTerminalOverview,
   saveWalletTerminalConfig,
   executeWalletPayout,
   cancelWalletPayout
@@ -376,4 +377,46 @@ test('Revolut/PayPal Checkout HTML: safely escapes JS injection payloads and ver
   assert.match(html, /\\u003c\/script>/);
   // onApprove must verify res.ok && details.completed === true (rejects when !== true)
   assert.match(html, /!res\.ok\s*\|\|\s*details\.completed\s*!==\s*true/);
+});
+
+test('Wallet Terminals: TRINITY_OWNER_EVM_WALLET wires owner public address on Base and respects D1 overrides', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ jsonrpc: '2.0', id: 1, result: '0x0' })
+  });
+  try {
+    const { DB } = createTerminalDb();
+    const env = {
+      DB,
+      TRINITY_OWNER_EVM_WALLET: '0xeD9777Ea27f04BBC66b788F540214475EF877135',
+      TRINITY_OWNER_EVM_NETWORK: 'base'
+    };
+
+    const overview = await getWalletTerminalOverview(env, 'basterix');
+    assert.equal(overview.terminals.crypto.configured, true);
+    assert.equal(overview.terminals.crypto.address, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+    assert.equal(overview.terminals.crypto.address_source, 'worker_env_var');
+    assert.equal(overview.terminals.crypto.ownership_verified, false);
+    assert.equal(overview.terminals.crypto.network, 'base');
+    assert.equal(overview.terminals.crypto.chain_id, 8453);
+
+    // Non-owner account must not inherit TRINITY_OWNER_EVM_WALLET.
+    const guestOverview = await getWalletTerminalOverview(env, 'ordinary-user');
+    assert.equal(guestOverview.terminals.crypto.configured, false);
+    assert.equal(guestOverview.terminals.crypto.address, null);
+
+    // Explicit D1 terminal configuration overrides the env fallback cleanly.
+    const customAddress = '0x4d308452a96D7dAbFd2f33d92677A3a2724f387e';
+    const updated = await saveWalletTerminalConfig(env, 'basterix', {
+      crypto_address: customAddress,
+      crypto_network: 'arbitrum'
+    });
+    assert.equal(updated.terminals.crypto.address, customAddress);
+    assert.equal(updated.terminals.crypto.address_source, 'd1_terminal_config');
+    assert.equal(updated.terminals.crypto.network, 'arbitrum');
+    assert.equal(updated.terminals.crypto.chain_id, 42161);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

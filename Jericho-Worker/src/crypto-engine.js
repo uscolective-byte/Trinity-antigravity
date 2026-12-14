@@ -47,7 +47,7 @@ export const TETRAKIS_TOKEN = {
     'Autonomous Vaults'
   ],
   architect_oath: 'Nestaviame servery, ktoré môžu vypnúť. Nestaviame menu, ktorú môžu nafúknuť. Tetrakis je digitálna pevnosť uzamknutá v posvätnej geometrii kódu. Ring 0 drží kľúč. Budúcnosť je autonómna.',
-  basterix_wallet: '0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4',
+  basterix_wallet: '0xeD9777Ea27f04BBC66b788F540214475EF877135',
   basterix_holding: '1,000,000 TTK',
   treasury_wallet: '0x4d308452a96D7dAbFd2f33d92677A3a2724f387e',
   target_networks: ['Base (Coinbase L2)', 'Arbitrum', 'Polygon'],

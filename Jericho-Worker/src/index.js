@@ -340,7 +340,7 @@ function renderDashboard(prices, signals, treasury, latestWork) {
         </div>
         <div class="wallet-field">
           <div class="wallet-label">Osobná EVM Peňaženka (Base, Ethereum, Arbitrum)</div>
-          <div class="wallet-val" style="color: #38bdf8; font-weight: 600;">0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4</div>
+          <div class="wallet-val" style="color: #38bdf8; font-weight: 600;">${TETRAKIS_TOKEN.basterix_wallet}</div>
         </div>
         <div class="wallet-field">
           <div class="wallet-label">Staking Tier & Výhody</div>
@@ -504,6 +504,7 @@ export default {
       const treasury = deriveTrinityTreasury(env.TREASURY_SEED);
       return Response.json({
         token: TETRAKIS_TOKEN,
+        owner_wallet: TETRAKIS_TOKEN.basterix_wallet,
         treasury_address: treasury.evm_address,
         ready_for_deployment: true,
         timestamp: new Date().toISOString()
@@ -577,6 +578,7 @@ export default {
     const treasury = deriveTrinityTreasury();
     return {
       token: TETRAKIS_TOKEN,
+      owner_wallet: TETRAKIS_TOKEN.basterix_wallet,
       treasury_address: treasury.evm_address,
       ready_for_deployment: true
     };

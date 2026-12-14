@@ -4,7 +4,7 @@
  * @subsystem AUTOMATION_AND_OPS_SCRIPTS
  * @author Basterix (Root Architect)
  * @license Sovereign Irrevocable Covenant
- * @description Modul verify-tetrakis.mjs (scripts/verify-tetrakis.mjs) v ekosystéme TRINITY OMNI-CORE.
+ * @description Module verify-tetrakis.mjs (scripts/verify-tetrakis.mjs) in the TRINITY OMNI-CORE ecosystem.
  */
 // Read-only independent chain verification. No signer, private keys, or broadcasts.
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ try { ethersLib = await import('ethers'); } catch {
 export const { Contract, JsonRpcProvider, getAddress, keccak256 } = ethersLib;
 
 export const TREASURY = '0x4d308452a96D7dAbFd2f33d92677A3a2724f387e';
-export const BASTERIX = '0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4';
+export const BASTERIX = '0xeD9777Ea27f04BBC66b788F540214475EF877135';
 export const SUPPLY = 1_000_000_000n * 10n ** 18n;
 export const BASTERIX_ALLOCATION = 1_000_000n * 10n ** 18n;
 export const TREASURY_ALLOCATION = 999_000_000n * 10n ** 18n;

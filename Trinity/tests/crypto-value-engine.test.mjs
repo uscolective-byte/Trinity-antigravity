@@ -5,6 +5,8 @@ import {
   getTetrakisStatus,
   encodeTtkTransfer,
   parseTtkAmount,
+  TTK_OWNER_WALLET,
+  TTK_TREASURY_WALLET,
   TTK_RUNTIME_KECCAK256,
   TTK_TOKEN,
   TTK_UTILITY_PILLARS
@@ -12,7 +14,7 @@ import {
 
 const artifact = JSON.parse(readFileSync(new URL('../../contracts/tetrakis/build/TetrakisToken.json', import.meta.url), 'utf8'));
 const contractAddress = '0x4d308452a96d7dabfd2f33d92677a3a2724f387e';
-const recipient = '0x7e17f9072cfcbc7fe45973de0f11ec8db99281e4';
+const recipient = '0xeD9777Ea27f04BBC66b788F540214475EF877135';
 
 test('TTK amount parser uses exact 18-decimal integer units', () => {
   assert.equal(TTK_TOKEN.totalSupply, 1_000_000_000n);
@@ -78,7 +80,32 @@ test('TTK deployment verification checks chain ID and exact committed runtime ha
   assert.equal(status.deployment_status, 'deployed_verified');
   assert.equal(status.contract_address.toLowerCase(), contractAddress);
   assert.equal(status.payments.enabled, true);
-  assert.equal(status.payments.recipient.toLowerCase(), recipient);
+  assert.equal(status.payments.recipient, recipient);
+  assert.equal(status.allocations.founder_wallet, TTK_OWNER_WALLET);
+  assert.equal(status.allocations.treasury_wallet, TTK_TREASURY_WALLET);
+});
+
+test('TTK owner wallet env var exposes public address without enabling unverified payments', async () => {
+  assert.equal(TTK_OWNER_WALLET, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+  assert.equal(TTK_TOKEN.founderWallet, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+
+  const status = await getTetrakisStatus({
+    TRINITY_OWNER_EVM_WALLET: '0xeD9777Ea27f04BBC66b788F540214475EF877135',
+    TTK_PAYMENT_RECIPIENT: '0xeD9777Ea27f04BBC66b788F540214475EF877135'
+  }, { fetchImpl: async () => { throw new Error('must not call RPC without contract address'); } });
+
+  assert.equal(status.deployment_status, 'not_configured');
+  assert.equal(status.payments.enabled, false);
+  assert.equal(status.owner_wallet.configured, true);
+  assert.equal(status.owner_wallet.address, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+  assert.equal(status.owner_wallet.source, 'env:TRINITY_OWNER_EVM_WALLET');
+  assert.equal(status.owner_wallet.ownership_verified, false);
+
+  const invalidOwner = await getTetrakisStatus({
+    TRINITY_OWNER_EVM_WALLET: '0x0000000000000000000000000000000000000000'
+  }, { fetchImpl: async () => { throw new Error('must fail closed before RPC'); } });
+  assert.equal(invalidOwner.deployment_status, 'invalid_configuration');
+  assert.equal(invalidOwner.payments.enabled, false);
 });
 
 test('TTK payment stays disabled when bytecode or RPC network differs', async () => {

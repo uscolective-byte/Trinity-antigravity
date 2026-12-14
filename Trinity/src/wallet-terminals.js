@@ -274,14 +274,41 @@ function mapPayout(p) {
   };
 }
 
+const ZERO_EVM_ADDRESS = '0x0000000000000000000000000000000000000000';
+const OWNER_TERMINAL_IDS = new Set(['admin', 'basterix', 'owner']);
+
+/**
+ * Resolves the owner's public EVM receiving wallet from Worker environment variables
+ * when no per-owner D1 override is configured. Never fabricates an address when unset,
+ * and never asserts private-key ownership verification.
+ */
+export function resolveOwnerEnvCryptoConfig(env, ownerId) {
+  if (!OWNER_TERMINAL_IDS.has(String(ownerId || '').toLowerCase())) {
+    return { address: null, network: null };
+  }
+  const rawAddress = env?.TRINITY_OWNER_EVM_WALLET;
+  const address = rawAddress ? normalizeEvmAddress(rawAddress) : null;
+  if (!address || address.toLowerCase() === ZERO_EVM_ADDRESS) {
+    return { address: null, network: null };
+  }
+  const rawNetwork = String(env?.TRINITY_OWNER_EVM_NETWORK || 'base').trim().toLowerCase();
+  const network = CRYPTO_CHAINS[rawNetwork] ? rawNetwork : 'base';
+  return { address, network };
+}
+
 export async function getWalletTerminalOverview(env, ownerId = 'admin') {
   await ensureTerminalTables(env);
   const termRow = env.DB ? await env.DB.prepare('SELECT * FROM ops_wallet_terminals WHERE owner_id=?').bind(ownerId).first() : null;
+  const envCrypto = resolveOwnerEnvCryptoConfig(env, ownerId);
   const iban = termRow?.iban ? normalizeIban(termRow.iban) : null;
   const revolut = termRow?.revolut_handle ? normalizeRevolutHandle(termRow.revolut_handle) : null;
   const paypal = termRow?.paypal_email ? normalizePaypalAccount(termRow.paypal_email) : null;
-  const cryptoAddress = termRow?.crypto_address ? normalizeEvmAddress(termRow.crypto_address) : null;
-  const network = CRYPTO_CHAINS[termRow?.crypto_network] ? termRow.crypto_network : 'polygon';
+  const d1CryptoAddress = termRow?.crypto_address ? normalizeEvmAddress(termRow.crypto_address) : null;
+  const cryptoAddress = d1CryptoAddress || envCrypto.address;
+  const cryptoAddressSource = d1CryptoAddress ? 'd1_terminal_config' : (envCrypto.address ? 'worker_env_var' : null);
+  const network = CRYPTO_CHAINS[termRow?.crypto_network]
+    ? termRow.crypto_network
+    : (envCrypto.network || 'polygon');
   const chain = CRYPTO_CHAINS[network];
 
   let ledger = [];
@@ -368,6 +395,8 @@ export async function getWalletTerminalOverview(env, ownerId = 'admin') {
       crypto: {
         configured: Boolean(cryptoAddress),
         address: cryptoAddress,
+        address_source: cryptoAddressSource,
+        ownership_verified: false,
         network,
         chain_id: chain.id,
         token: 'USDC',
@@ -573,6 +602,7 @@ export async function createPaymentTerminalCharge(env, ownerId = 'admin', input 
   const insertCharge = env.DB.prepare(`INSERT INTO ops_terminal_charges_v2(id, owner_id, amount_cents, currency, purpose, variable_symbol, terminal_type, status, payer_name, crypto_chain, crypto_units, crypto_start_block, fx_rate, fx_date)
     VALUES(?, ?, ?, 'EUR', ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`)
     .bind(id, ownerId, Math.round(amount * 100), data.purpose, vs, data.terminal_type, data.payer_name || null, cryptoMeta.chain, cryptoMeta.units, cryptoMeta.startBlock, cryptoMeta.fx?.rate || null, cryptoMeta.fx?.date || null);
+  // Pin the crypto receiving address atomically with the charge so later profile network/address changes never retarget open charges.
   if (cryptoMeta.recipient) {
     await env.DB.batch([
       insertCharge,
@@ -614,10 +644,14 @@ export async function verifyTerminalCharge(env, ownerId = 'admin', input = {}) {
   }
   const recipient = await env.DB.prepare('SELECT address FROM ops_terminal_charge_recipients WHERE owner_id=? AND charge_id=?')
     .bind(ownerId, charge.id).first();
-  const legacy = recipient ? null : await env.DB.prepare('SELECT crypto_address FROM ops_wallet_terminals WHERE owner_id=?').bind(ownerId).first();
-  const address = normalizeEvmAddress(recipient?.address ?? legacy?.crypto_address);
+  const legacy = recipient
+    ? null
+    : await env.DB.prepare('SELECT crypto_address FROM ops_wallet_terminals WHERE owner_id=?').bind(ownerId).first();
+  const envCrypto = recipient ? { address: null, network: null } : resolveOwnerEnvCryptoConfig(env, ownerId);
+  const address = normalizeEvmAddress(recipient?.address ?? legacy?.crypto_address ?? envCrypto.address);
   if (!address) return { charge: mapCharge(charge), verified: false, checked: false, message: 'Krypto adresa už nie je nastavená.' };
   const chain = CRYPTO_CHAINS[charge.crypto_chain];
+  if (!chain) return { charge: mapCharge(charge), verified: false, checked: false, message: 'Unsupported crypto network on payment charge.' };
   const need = BigInt(charge.crypto_units);
 
   try {

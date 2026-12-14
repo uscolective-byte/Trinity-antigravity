@@ -12,7 +12,7 @@
  */
 import { HttpError } from './security.js';
 import { resolveProviderSecret } from './secret-vault.js';
-import { normalizeIban, normalizeBic, normalizeEvmAddress, readUsdcBalance, CRYPTO_CHAINS } from './wallet-terminals.js';
+import { normalizeIban, normalizeBic, normalizeEvmAddress, readUsdcBalance, resolveOwnerEnvCryptoConfig, CRYPTO_CHAINS } from './wallet-terminals.js';
 import { getMt5Config, fetchMt5AccountSnapshot } from './mt5-connector.js';
 
 export const CONNECTOR_STATUSES = [
@@ -60,15 +60,20 @@ export async function getConnectorsRegistry(env, ownerId = 'admin') {
     } catch {}
   }
 
-  // Payment destinations must come from explicit owner configuration. No personal
-  // or crypto address is inferred from a default value.
+  // Payment destinations must come from explicit owner configuration (D1 terminal record
+  // or explicit Worker public env var). No personal or crypto address is fabricated when unset.
+  const envCrypto = resolveOwnerEnvCryptoConfig(env, ownerId);
   const iban = terminalRow?.iban ? normalizeIban(terminalRow.iban) : null;
   const bic = terminalRow?.bic ? normalizeBic(terminalRow.bic) : null;
   const accountName = terminalRow?.account_name || null;
   const revolutHandle = terminalRow?.revolut_handle || null;
   const paypalEmail = terminalRow?.paypal_email || null;
-  const cryptoAddress = terminalRow?.crypto_address ? normalizeEvmAddress(terminalRow.crypto_address) : null;
-  const cryptoNetwork = CRYPTO_CHAINS[terminalRow?.crypto_network] ? terminalRow.crypto_network : 'polygon';
+  const d1CryptoAddress = terminalRow?.crypto_address ? normalizeEvmAddress(terminalRow.crypto_address) : null;
+  const cryptoAddress = d1CryptoAddress || envCrypto.address;
+  const cryptoAddressSource = d1CryptoAddress ? 'd1_terminal_config' : (envCrypto.address ? 'worker_env_var' : null);
+  const cryptoNetwork = CRYPTO_CHAINS[terminalRow?.crypto_network]
+    ? terminalRow.crypto_network
+    : (envCrypto.network || 'polygon');
   const tonAddress = terminalRow?.ton_address ? normalizeTonAddress(terminalRow.ton_address) : null;
   const viberPhone = terminalRow?.viber_wallet_phone || null;
   const paysafeAccount = terminalRow?.paysafe_account || null;
@@ -174,6 +179,8 @@ export async function getConnectorsRegistry(env, ownerId = 'admin') {
     currency: 'USDC',
     receiving_endpoint: {
       address: cryptoAddress,
+      address_source: cryptoAddressSource,
+      ownership_verified: false,
       network: cryptoNetwork,
       chain_id: chain.id,
       token_contract: chain.usdc

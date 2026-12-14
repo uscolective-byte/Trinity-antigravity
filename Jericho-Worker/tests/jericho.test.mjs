@@ -92,6 +92,8 @@ test('Jericho Worker: / renders HTML landing page', async () => {
   assert.ok(html.includes('JERICHO 123'));
   assert.ok(html.includes('jericho123.auru.space'));
   assert.ok(html.includes('jericho123.auru.dev'));
+  assert.ok(html.includes('0xeD9777Ea27f04BBC66b788F540214475EF877135'));
+  assert.equal(html.includes('0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4'), false);
 });
 
 test('Jericho Worker: /api/tetrakis returns token specifications and wallet readiness', async () => {
@@ -101,6 +103,8 @@ test('Jericho Worker: /api/tetrakis returns token specifications and wallet read
   const data = await res.json();
   assert.equal(data.token.name, 'Tetrakis');
   assert.equal(data.token.symbol, 'TTK');
+  assert.equal(data.token.basterix_wallet, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+  assert.equal(data.owner_wallet, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
   assert.equal(data.ready_for_deployment, true);
   assert.ok(data.treasury_address.startsWith('0x'));
 });

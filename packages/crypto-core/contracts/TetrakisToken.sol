@@ -20,7 +20,7 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
  * - Immutability: Not upgradable, no proxy layer.
  */
 contract TetrakisToken is ERC20 {
-    address public constant BASTERIX_WALLET = 0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4;
+    address public constant BASTERIX_WALLET = 0xeD9777Ea27f04BBC66b788F540214475EF877135;
     address public constant INITIAL_TREASURY = 0x4d308452a96D7dAbFd2f33d92677A3a2724f387e;
 
     uint256 public constant BASTERIX_ALLOCATION = 1_000_000 * 10 ** 18;

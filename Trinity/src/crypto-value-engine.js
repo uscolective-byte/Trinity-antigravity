@@ -40,6 +40,9 @@ export const TTK_UTILITY_PILLARS = Object.freeze([
   })
 ]);
 
+export const TTK_OWNER_WALLET = '0xeD9777Ea27f04BBC66b788F540214475EF877135';
+export const TTK_TREASURY_WALLET = '0x4d308452a96D7dAbFd2f33d92677A3a2724f387e';
+
 export const TTK_TOKEN = Object.freeze({
   name: 'Tetrakis',
   symbol: 'TTK',
@@ -49,10 +52,12 @@ export const TTK_TOKEN = Object.freeze({
   totalSupply: 1_000_000_000n,
   founderAllocation: 1_000_000n,
   treasuryAllocation: 999_000_000n,
+  founderWallet: TTK_OWNER_WALLET,
+  treasuryWallet: TTK_TREASURY_WALLET,
   utilityPillars: TTK_UTILITY_PILLARS
 });
 
-export const TTK_RUNTIME_KECCAK256 = '0x3d8a3c7a764f1b12aa17052d6d8772e1924a3395c1ffd52024891f5e794bb705';
+export const TTK_RUNTIME_KECCAK256 = '0xb921b6c2134080465edf73f991fc52e40dc63a5e56bcaa27e67d7e484c191c20';
 
 const NETWORKS = Object.freeze({
   8453: {
@@ -129,9 +134,28 @@ async function rpc(fetchImpl, network, method, params) {
   return data?.result;
 }
 
+function resolveConfiguredOwnerWallet(env) {
+  const raw = env?.TRINITY_OWNER_EVM_WALLET;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return { configured: false, address: null, invalid: false, source: null, ownership_verified: false };
+  }
+  const normalized = normalizeEvmAddress(raw);
+  if (!normalized || normalized.toLowerCase() === ZERO_ADDRESS) {
+    return { configured: false, address: null, invalid: true, source: null, ownership_verified: false };
+  }
+  return {
+    configured: true,
+    address: normalized,
+    invalid: false,
+    source: 'env:TRINITY_OWNER_EVM_WALLET',
+    ownership_verified: false
+  };
+}
+
 function baseStatus(env, status, reason) {
   const chainId = Number(env?.TTK_CHAIN_ID);
   const network = NETWORKS[chainId] || null;
+  const ownerWallet = resolveConfiguredOwnerWallet(env);
   return {
     token: TTK_TOKEN.name,
     symbol: TTK_TOKEN.symbol,
@@ -141,7 +165,15 @@ function baseStatus(env, status, reason) {
     total_supply: `${TTK_TOKEN.totalSupply.toLocaleString('en-US')} TTK`,
     allocations: {
       founder: `${TTK_TOKEN.founderAllocation.toLocaleString('en-US')} TTK`,
-      treasury: `${TTK_TOKEN.treasuryAllocation.toLocaleString('en-US')} TTK`
+      founder_wallet: TTK_OWNER_WALLET,
+      treasury: `${TTK_TOKEN.treasuryAllocation.toLocaleString('en-US')} TTK`,
+      treasury_wallet: TTK_TREASURY_WALLET
+    },
+    owner_wallet: {
+      configured: ownerWallet.configured,
+      address: ownerWallet.address,
+      source: ownerWallet.source,
+      ownership_verified: false
     },
     utility_pillars: TTK_UTILITY_PILLARS,
     network: network?.label || 'Base (nasadenie neoverené)',
@@ -175,10 +207,12 @@ export async function getTetrakisStatus(env, { fetchImpl = globalThis.fetch } = 
   const network = chainId === null ? null : NETWORKS[chainId];
   const rawContract = env?.TTK_CONTRACT_ADDRESS;
   const rawRecipient = env?.TTK_PAYMENT_RECIPIENT;
+  const ownerWallet = resolveConfiguredOwnerWallet(env);
   const contractAddress = rawContract ? normalizeEvmAddress(rawContract) : null;
   const recipient = rawRecipient ? normalizeEvmAddress(rawRecipient) : null;
 
-  if ((rawContract && (!contractAddress || contractAddress.toLowerCase() === ZERO_ADDRESS))
+  if (ownerWallet.invalid
+    || (rawContract && (!contractAddress || contractAddress.toLowerCase() === ZERO_ADDRESS))
     || (rawRecipient && (!recipient || recipient.toLowerCase() === ZERO_ADDRESS))) {
     return baseStatus(env, 'invalid_configuration', 'Adresa kontraktu alebo platobného príjemcu nemá platný EVM formát.');
   }

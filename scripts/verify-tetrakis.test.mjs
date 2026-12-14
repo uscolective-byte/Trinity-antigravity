@@ -3,7 +3,7 @@
  * @subsystem AUTOMATION_AND_OPS_SCRIPTS
  * @author Basterix (Root Architect)
  * @license Sovereign Irrevocable Covenant
- * @description Modul verify-tetrakis.test.mjs (scripts/verify-tetrakis.test.mjs) v ekosystéme TRINITY OMNI-CORE.
+ * @description Module verify-tetrakis.test.mjs (scripts/verify-tetrakis.test.mjs) in the TRINITY OMNI-CORE ecosystem.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,6 +40,7 @@ test('checks token, initial allocation, receipt and runtime against one block', 
   assert.equal(result.network, 'Base Sepolia TESTNET');
   assert.equal(result.bytecodeMatched, true);
   assert.equal(result.treasury, TREASURY);
+  assert.equal(result.basterix, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
   assert.equal(result.basterix, BASTERIX);
   assert.equal(result.treasuryBalance, TREASURY_ALLOCATION.toString());
   assert.equal(result.basterixBalance, BASTERIX_ALLOCATION.toString());

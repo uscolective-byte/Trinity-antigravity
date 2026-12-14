@@ -87,3 +87,35 @@ test('Banking Connectors: syncConnector returns status and rejects unknown conne
     /Konektor 'nonexistent_wallet' neexistuje/
   );
 });
+
+test('Banking Connectors: TRINITY_OWNER_EVM_WALLET wires owner public address on Base without fabricating ownership proof', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ jsonrpc: '2.0', id: 1, result: '0x0' })
+  });
+  try {
+    const ownerEnv = {
+      TRINITY_OWNER_EVM_WALLET: '0xeD9777Ea27f04BBC66b788F540214475EF877135',
+      TRINITY_OWNER_EVM_NETWORK: 'base'
+    };
+    const ownerRegistry = await getConnectorsRegistry(ownerEnv, 'admin');
+    const ownerCrypto = ownerRegistry.connectors.find(c => c.id === 'crypto_evm');
+    assert.equal(ownerCrypto.receiving_endpoint.address, '0xeD9777Ea27f04BBC66b788F540214475EF877135');
+    assert.equal(ownerCrypto.receiving_endpoint.address_source, 'worker_env_var');
+    assert.equal(ownerCrypto.receiving_endpoint.ownership_verified, false);
+    assert.equal(ownerCrypto.receiving_endpoint.network, 'base');
+    assert.equal(ownerCrypto.receiving_endpoint.chain_id, 8453);
+    assert.equal(ownerCrypto.status, 'needs_user_consent');
+    assert.equal(ownerCrypto.can_receive, true);
+
+    // Non-owner accounts must never inherit the owner public EVM wallet env var.
+    const guestRegistry = await getConnectorsRegistry(ownerEnv, 'guest-user');
+    const guestCrypto = guestRegistry.connectors.find(c => c.id === 'crypto_evm');
+    assert.equal(guestCrypto.receiving_endpoint.address, null);
+    assert.equal(guestCrypto.status, 'needs_provider_setup');
+    assert.equal(guestCrypto.can_receive, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

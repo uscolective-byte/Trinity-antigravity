@@ -104,7 +104,8 @@ describe('deployment flow on a real local EVM (anvil)', () => {
     const abi = ['function totalSupply() view returns (uint256)', 'function balanceOf(address) view returns (uint256)'];
     const token = new ethers.Contract(result.address, abi, provider);
     assert.equal(await token.totalSupply(), SUPPLY);
-    assert.equal(await token.balanceOf('0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4'), 1_000_000n * 10n ** 18n);
+    assert.equal(await token.balanceOf('0xeD9777Ea27f04BBC66b788F540214475EF877135'), 1_000_000n * 10n ** 18n);
+    assert.equal(await token.balanceOf('0x7e17f9072cfCbc7fE45973De0F11eC8db99281e4'), 0n, 'superseded owner address must receive no TTK');
     assert.equal(await token.balanceOf('0x4d308452a96D7dAbFd2f33d92677A3a2724f387e'), 999_000_000n * 10n ** 18n);
     assert.equal(await token.balanceOf(wallet.address), 0n, 'deployer only pays gas and receives no TTK');
 

@@ -15,6 +15,8 @@ export const TETRAKIS_ARTIFACT_DIGESTS = {
   runtimeKeccak256: tetrakisArtifact.runtimeKeccak256
 };
 export const TETRAKIS_MANIFESTO = tetrakisManifesto;
+export const OWNER_FOUNDER_WALLET = "0xeD9777Ea27f04BBC66b788F540214475EF877135";
+export const OFFICIAL_TREASURY_WALLET = "0x4d308452a96D7dAbFd2f33d92677A3a2724f387e";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "https://auru.space",
@@ -217,6 +219,8 @@ export default {
     const url = new URL(request.url);
     // Empty/unset = the token has NOT been deployed yet. Never fall back to a placeholder address.
     const contractAddress = /^0x[0-9a-fA-F]{40}$/.test(env.TTK_CONTRACT_ADDRESS || "") ? env.TTK_CONTRACT_ADDRESS : null;
+    const configuredOwnerWallet = /^0x[0-9a-fA-F]{40}$/.test(env.TRINITY_OWNER_EVM_WALLET || "") ? env.TRINITY_OWNER_EVM_WALLET : null;
+    const paymentRecipient = /^0x[0-9a-fA-F]{40}$/.test(env.TTK_PAYMENT_RECIPIENT || "") ? env.TTK_PAYMENT_RECIPIENT : null;
     const deployed = contractAddress !== null;
     const baseChainId = String(env.BASE_CHAIN_ID || "8453");
     const baseRpcUrl = env.BASE_RPC_URL || "https://mainnet.base.org";
@@ -252,6 +256,11 @@ export default {
             mintable: false,
             deployed,
             contractAddress,
+            founderWallet: OWNER_FOUNDER_WALLET,
+            treasuryWallet: OFFICIAL_TREASURY_WALLET,
+            ownerWallet: configuredOwnerWallet,
+            paymentRecipient,
+            ownershipVerified: false,
             baseChainId,
             baseRpcUrl,
             polygonChainId,
@@ -314,6 +323,11 @@ export default {
             mintable: false,
             deployed,
             contractAddress,
+            founderWallet: OWNER_FOUNDER_WALLET,
+            treasuryWallet: OFFICIAL_TREASURY_WALLET,
+            ownerWallet: configuredOwnerWallet,
+            paymentRecipient,
+            ownershipVerified: false,
             baseChainId: Number(baseChainId),
             baseRpcUrl,
             polygonChainId: Number(polygonChainId),
