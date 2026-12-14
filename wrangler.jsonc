@@ -103,6 +103,11 @@
     "META_APP_ID": "1105151122389213",
     "META_GRAPH_VERSION": "v26.0"
   },
+  "worker_loaders": [
+    {
+      "binding": "hustleee"
+    }
+  ],
   "ai": {
     "binding": "AI"
   },
@@ -230,6 +235,11 @@
     {
       "binding": "HUSTLE_OS",
       "service": "trinity-hustle-os-production"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-pc-bridge-v3",
+      "entrypoint": "ProductionBridgeStatus"
     },
     {
       "binding": "PC_BRIDGE_V3_STATUS",
