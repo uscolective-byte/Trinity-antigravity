@@ -90,3 +90,31 @@ test('private proposal handoff requires owner review and does not report externa
   assert.deepEqual(result.agent_handoff.stages.map((stage) => stage.agent), ['planner', 'draft_writer', 'reviewer']);
   assert.equal(result.agent_handoff.stages.at(-1).status, 'owner_review_required');
 });
+
+test('unpriced proposal preserves scope without leaking a default price or checkout', async () => {
+  const snapshot = { id: 'web', name: 'Web', price_eur: 490, delivery_days: 5, description: 'Web', checkout_url: 'https://example.com/pay' };
+  const brief = { mode: 'proposal', prompt: 'Dopyt na web; termín a cenu ešte nedohodli.', offer_snapshot: snapshot };
+  const draft = await runHustleTrinityTask({
+    AI: { async run(_model, options) {
+      assert.match(options.messages[1].content, /neuvádzaj sumu/);
+      assert.doesNotMatch(options.messages[1].content, /490|example\.com/);
+      return { response: 'Dodáme do 5 dní za 490 EUR: https://example.com/pay' };
+    } }
+  }, 'admin', brief);
+  assert.equal(draft.generation_status, 'unapproved_terms_blocked');
+  assert.equal(draft.offer, null);
+  assert.doesNotMatch(draft.output, /490|example\.com/);
+  const oldWorker = await runHustleTrinityTask({
+    HUSTLE_SERVICE: { async fetch(_url, init) {
+      const body = JSON.parse(init.body);
+      assert.equal(body.offer_snapshot, undefined);
+      assert.equal(body.checkout_url, undefined);
+      return Response.json({ ok: true, mode: 'proposal', output: 'Cena 490 EUR.' });
+    } }
+  }, 'admin', brief);
+  assert.equal(oldWorker.generation_status, 'unapproved_terms_blocked');
+  assert.equal(oldWorker.offer, null);
+  const priced = await runHustleTrinityTask({}, 'admin', { ...brief, proposal_terms: 'catalog_quote' });
+  assert.match(priced.output, /490 EUR/);
+  assert.match(priced.output, /example\.com\/pay/);
+});

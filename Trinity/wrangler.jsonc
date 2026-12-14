@@ -80,6 +80,7 @@
     "TRINITY_OWNER_EMAIL": "saboivan2008@gmail.com",
     "TRINITY_OWNER_EMAILS": "saboivan2008@gmail.com,uscolective@gmail.com,usc31@auru.space",
     "GOOGLE_ENABLED": "false",
+    "GOOGLE_OWNER_RECOVERY_EMAIL": "saboivan2008@gmail.com",
     "GOOGLE_CLIENT_ID": "618392104829-trinity-auru-space.apps.googleusercontent.com",
     "GOOGLE_REDIRECT_URI": "https://auru.space/auth/google/callback",
     "GOOGLE_PROJECT_ID": "tangential-osprey-dl7cp",
@@ -102,6 +103,7 @@
     "META_APP_ID": "1105151122389213",
     "META_GRAPH_VERSION": "v26.0"
   },
+  "worker_loaders": [{ "binding": "hustleee" }],
   "ai": {
     "binding": "AI"
   },
@@ -225,6 +227,19 @@
     {
       "binding": "HUSTLE_SERVICE",
       "service": "trinity-hustle"
+    },
+    {
+      "binding": "HUSTLE_OS",
+      "service": "trinity-hustle-os-production"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-pc-bridge-v3",
+      "entrypoint": "ProductionBridgeStatus"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_STATUS",
+      "service": "trinity-pc-bridge-v3"
     },
     {
       "binding": "TRINITY_BROWSER",
@@ -556,6 +571,14 @@
         {
           "binding": "HUSTLE_SERVICE",
           "service": "trinity-hustle"
+        },
+        {
+          "binding": "HUSTLE_OS",
+          "service": "trinity-hustle-os-production"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_STATUS",
+          "service": "trinity-pc-bridge-v3"
         },
         {
           "binding": "TRINITY_BROWSER",

@@ -34,8 +34,7 @@
       "type": "arazzo",
       "request": "launch",
       "name": "Debug ",
-      "spec": "${file
-    }","workflowId": "workflow-id","inputs": {}
+      "spec": "${file}","workflowId": "workflow-id","inputs": {}
   },
   {
     "type": "arazzo",
@@ -97,10 +96,7 @@
   {
     "type": "arazzo",
     "request": "launch",
-    "name": "Debug 
-    
-      (stop on entry)","spec": "${file
-    }","workflowId": "workflow-id","inputs": {},"stopOnEntry": true
+    "name": "Debug (stop on entry)","spec": "${file}","workflowId": "workflow-id","inputs": {},"stopOnEntry": true
   },
   {
     "type": "firefox",

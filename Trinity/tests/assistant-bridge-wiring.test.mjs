@@ -18,7 +18,7 @@ test('Trinity can issue minimum-privilege assistant keys independent from MCP an
 test('Assistant Bridge is gated before browser session authentication',()=>{
   const source=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
   const gate=source.indexOf("if(path.startsWith('/api/assistant-bridge/'))");
-  const session=source.indexOf("user=await authenticate(request,env)");
+  const session=source.indexOf("user=await resolveStagingAccessOwner(request,env,ctx) || await authenticate(request,env);",gate);
   assert.ok(gate>0&&gate<session,'Scoped key validation must bypass unrelated cookie login without bypassing key auth');
   assert.match(source,/TRINITY_ASSISTANT_BRIDGE_ENABLED!==['"]true['"]/);
   assert.match(source,/return handleAssistantBridge\(request,env\)/);

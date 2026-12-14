@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "wrangler dev --ip 127.0.0.1 --config wrangler.jsonc --env=\"\"",
     "build": "node scripts/build-mcp-app.mjs && wrangler deploy --dry-run --config wrangler.jsonc --env=\"\" --outdir dist",
-    "deploy": "node scripts/build-mcp-app.mjs && wrangler deploy --config wrangler.jsonc --env=\"\"",
+    "deploy": "node ../scripts/check-trinity-domain-ownership.mjs && node scripts/build-mcp-app.mjs && wrangler deploy --config wrangler.jsonc --env=\"\"",
     "types": "wrangler types",
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "test:truth-live": "node scripts/live-truth-test.mjs",
@@ -39,9 +39,9 @@
     "@puppeteer/browsers": "3.2.6",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/sdk": "1.32.1",
+    "undici": "7.30.1",
     "cross-spawn": "7.1.2",
-    "ws": "8.23.1",
-    "undici": "7.30.1"
+    "ws": "8.23.2"
   },
   "allowScripts": {
     "core-js-pure@3.50.0": true,

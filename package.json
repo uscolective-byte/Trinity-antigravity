@@ -23,7 +23,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.1",
-    "cf": "^1.0.0-rc.8",
     "clsx": "^2.1.1",
     "lucide-react": "^0.453.0",
     "next": "^16.4.5",
@@ -31,7 +30,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^2.5.4",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.158.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
@@ -43,6 +42,6 @@
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "ws": "8.23.1"
+    "ws": "8.23.2"
   }
 }

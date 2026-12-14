@@ -56,6 +56,10 @@ export class BridgeState {
     const { envelope, signature } = data || {};
     const now = Date.now();
     const keys = await resolveBridgeKeys(this.env).catch(() => []);
+    if (envelope?.action === 'status') {
+      const readKey = await resolveSecretValue(this.env.BRIDGE_STATUS_KEY).catch(() => null);
+      if (readKey?.length >= 32 && !keys.includes(readKey)) keys.push(readKey);
+    }
     if (keys.length === 0) {
       return Response.json({ error: 'BRIDGE_KEY_NOT_CONFIGURED' }, { status: 503 });
     }

@@ -63,11 +63,18 @@ jobs:
         run: npm run docs:check
       - name: Run Sovereign Lock, Truth Guard & P0/P1 Security Audit Suite
         run: node --test tests/sovereign-lock.test.mjs tests/agent-sandbox-security.test.mjs tests/code-interpreter-security.test.mjs tests/truth-ten-commandments.test.mjs tests/omni-core-500-registry.test.mjs tests/prislub-integrity.test.mjs tests/omni-core-v11-2.test.mjs
+      - name: Verify PC Bridge production status and signing contract
+        run: node --test tests/pc-bridge-v3-status.test.mjs ../PC-Bridge-V3/protocol.test.mjs
       - name: Verify Secrets Store metadata and single-production configuration
         working-directory: .
         run: |
           node Trinity/scripts/secrets-store-doctor.mjs
           node Trinity/scripts/cloudflare-env-audit.mjs --strict
+      - name: Require canonical Wrangler configuration and safe Hustle draft flow
+        working-directory: .
+        run: |
+          node scripts/sync-root-wrangler.mjs --check
+          node --test Trinity/tests/hustle-worker.test.mjs Trinity/tests/linkedin-hustle.test.mjs
       - name: Verify private Hustle Scout Worker bundle
         run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle-scout.jsonc --outdir "$RUNNER_TEMP/trinity-hustle-scout"
       - name: Verify private Hustle Worker bundle
@@ -103,6 +110,10 @@ jobs:
              [ "$GITHUB_REPOSITORY" != "uscolective-byte/Trinity-antigravity" ] ||
              [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Production requires manual dispatch from the canonical owner on main."
+            exit 1
+          fi
+          if [[ "${GITHUB_TRIGGERING_ACTOR:-}" != "$GITHUB_ACTOR" ]]; then
+            echo "::error::Start a new deployment under the canonical owner account."
             exit 1
           fi
           if ! [[ "$EXPECTED_COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]] ||
@@ -148,6 +159,8 @@ jobs:
           DIFF_HASH=$(git diff HEAD~1 HEAD | sha256sum | awk '{print $1}')
           echo "Verified Git Diff SHA-256: $DIFF_HASH for commit $GIT_COMMIT_SHA by $GITHUB_ACTOR_NAME"
           echo "DIFF_HASH=$DIFF_HASH" >> "$GITHUB_ENV"
+      - name: Enforce exclusive Trinity domain ownership
+        run: node ../scripts/check-trinity-domain-ownership.mjs
       - name: Check production D1 migration status (read-only, fail if pending)
         if: ${{ steps.credentials.outputs.available == 'true' }}
         env:

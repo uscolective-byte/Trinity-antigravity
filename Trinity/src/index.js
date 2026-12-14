@@ -1,3 +1,4 @@
+import {getPCBridgeV3Status} from './pc-bridge-v3-status.js';
 import {getTetrakisStatus} from './crypto-value-engine.js';
 import {beginWalletbotOAuth,finishWalletbotOAuth,clearMcpOAuthCookie} from './mcp-oauth.js';
 import {authorizeBridgeProxy,authorizeBridgeRequest} from './bridge-proxy-auth.js';
@@ -58,7 +59,7 @@ import {OMNI_CORE_500_IMPROVEMENTS,OMNI_CORE_75_FOUNDATIONAL_PILLARS,getOmniCore
 import {SYSTEM_CAPABILITIES,createSystemAction,listSystemActions,getSystemAction,approveSystemAction,rejectSystemAction,claimSystemAction,finishSystemAction,authenticateGateway,deviceGatewayLayout,getPCBridgeStatus} from './system-actions.js';
 import {verifyDriveFile} from './google-drive-reader.js';
 import {studioCapabilities,createStudioCheckoutOffer,listStudioProjects,getStudioProject,createStudioProject,reviseStudioProject} from './studio.js';
-import {beginGoogleLogin,finishGoogleLogin,googleAuthRequired,googleOAuthConfigured} from './google-auth.js';
+import {beginGoogleLogin,finishGoogleLogin,googleAuthRequired,googleOAuthConfigured,googleLoginAvailable} from './google-auth.js';
 import {normalizeLanguage} from './cognition.js';
 import {mediaStatus} from './media.js';
 import {readControl,assertRunning} from './control.js';
@@ -127,7 +128,7 @@ import {getWalletTerminalOverview,saveWalletTerminalConfig,createPaymentTerminal
 import {getMt5Config,saveMt5Config,fetchMt5AccountSnapshot,getMt5History,prepareMt5TradeOrder} from './mt5-connector.js';
 import {getHustleOverview,saveLinkedInConfig,verifyLinkedInConnection,publishLinkedInPost,beginLinkedInOAuth,finishLinkedInOAuth,clearLinkedInOAuthCookie,addHustleProduct,deleteHustleProduct,discoverHustleCustomers,pitchHustleCustomer,addHustleLead,updateHustleLeadStage,deleteHustleLead,runHustleTrinityTask,exportHustleProposalPdf,createHustleProspectDemo,handlePublicHustleDemoRoute,sendHustleOutreachEmail} from './linkedin-hustle.js';
 import {callPrivateHustleJson} from './hustle-service-client.js';
-import {handleHustlePilot} from './hustle-os-pilot.js';
+import {handleHustlePilot,handleHustleOsStatus} from './hustle-os-pilot.js';
 import {resolveStagingAccessOwner} from './staging-access-owner.js';
 import {getConnectorsRegistry,syncConnector} from './banking-connectors.js';
 import {handleInboundEmail} from './email.js';
@@ -805,45 +806,6 @@ async function route(request,env,ctx,authContext=null){
     const block=await ledger.appendBlock(authority.actor,'BRIDGE_TUNNEL_REGISTERED',{tunnel_host:new URL(tunnelUrl).hostname,channel:authority.channel},'cloud_bridge_gate');
     return json({ok:true,status:'TUNNEL_REGISTERED',meta:{...meta,tunnel_url:'[REDACTED_IN_PUBLIC_LOG]'},d1_ledger_receipt:block});
   }
-  if(path==='/api/bridge/mcp'){
-    if(request.method!=='POST')throw new HttpError(405,'MCP tunel podporuje iba POST požiadavky.');
-    const bridgeToken=await authorizeBridgeProxy(request,env);
-    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))throw new HttpError(415,'MCP tunel prijíma iba application/json.');
-    const body=await readJSON(request,64000);
-    if(!body||typeof body!=='object'||Array.isArray(body)||body.jsonrpc!=='2.0'||typeof body.method!=='string')throw new HttpError(400,'Neplatná JSON-RPC požiadavka.');
-    const supportedMethods=new Set(['initialize','notifications/initialized','ping','tools/list','tools/call']);
-    if(!supportedMethods.has(body.method))throw new HttpError(400,'MCP metóda nie je povolená cez PC tunel.');
-    if(body.method==='tools/call'&&!['pc_status','pc_workspace_list','pc_workspace_read'].includes(body.params?.name))throw new HttpError(403,'Nástroj nie je povolený cez PC MCP tunel.');
-    let tunnelMeta=null;
-    if(env.PC_STATE){try{tunnelMeta=JSON.parse(await env.PC_STATE.get('bridge:tunnel_meta')||'null');}catch{}}
-    if(!tunnelMeta&&env.Mastermind){try{tunnelMeta=JSON.parse(await env.Mastermind.get('bridge:tunnel_meta')||'null');}catch{}}
-    const tunnelUrl=registeredBridgeTunnelUrl(tunnelMeta);
-    if(!tunnelUrl)throw new HttpError(503,'Cloudflare Tunnel pre lokálny PC MCP server nie je zaregistrovaný.');
-    let bridgeRes;
-    try{
-      bridgeRes=await fetch(`${tunnelUrl}/mcp`,{
-        method:'POST',
-        redirect:'manual',
-        headers:{
-          'Content-Type':'application/json',
-          'X-Trinity-Bridge-Token':bridgeToken,
-          ...(request.headers.get('MCP-Protocol-Version')?{'MCP-Protocol-Version':request.headers.get('MCP-Protocol-Version')}:{})
-        },
-        body:JSON.stringify(body),
-        signal:AbortSignal.timeout(35000)
-      });
-    }catch(error){
-      throw new HttpError(502,`Lokálny PC MCP server nie je dostupný: ${error.message}`);
-    }
-    if(bridgeRes.status>=300&&bridgeRes.status<400)throw new HttpError(502,'Lokálny PC MCP server presmeroval požiadavku; tunel presmerovania nepovoľuje.');
-    const responseBytes=await bridgeRes.arrayBuffer();
-    if(responseBytes.byteLength>1_000_000)throw new HttpError(502,'Odpoveď lokálneho PC MCP servera prekročila veľkostný limit.');
-    return new Response(responseBytes,{status:bridgeRes.status,headers:{
-      'Content-Type':bridgeRes.headers.get('Content-Type')||'application/json',
-      'Cache-Control':'no-store',
-      'X-Content-Type-Options':'nosniff'
-    }});
-  }
   if((path==='/api/bridge'||path==='/api/bridge/execute')&&request.method==='POST'){
     const authority=await authorizeBridgeRequest(request,env);
     const body=await readJSON(request,64000);
@@ -1044,7 +1006,7 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/api/ecosystem/stats'&&request.method==='GET')return json(universalEcosystem.getStats());
   if(path==='/api/ecosystem/domains'&&request.method==='GET')return json({domains:UNIVERSAL_DOMAINS,templates:APPLICATION_TEMPLATES});
   if(path==='/api/auth/config'&&request.method==='GET')return json({
-    google_enabled:(googleAuthRequired(env)||env.GOOGLE_ENABLED==='true')&&googleOAuthConfigured(env),
+    google_enabled:googleLoginAvailable(env,request)&&googleOAuthConfigured(env),
     google_required:googleAuthRequired(env),
     credentials_enabled:true
   });
@@ -1077,12 +1039,12 @@ async function route(request,env,ctx,authContext=null){
     return verifyAuthenticationResponse(request,env,body);
   }
   if((path==='/api/auth/google/start'||path==='/auth/google/start'||path==='/auth/google/login'||path==='/api/auth/google/login')&&request.method==='GET'){
-    if(!googleAuthRequired(env)&&env.GOOGLE_ENABLED!=='true')throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
+    if(!googleLoginAvailable(env,request))throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
     await rateLimit(env,`google-start:${(await hash(request.headers.get('CF-Connecting-IP')||'unknown')).slice(0,24)}`,10,300);
     return beginGoogleLogin(env,request);
   }
   if((path==='/api/auth/google/callback'||path==='/auth/google/callback')&&request.method==='GET'){
-    if(!googleAuthRequired(env)&&env.GOOGLE_ENABLED!=='true')throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
+    if(!googleLoginAvailable(env,request))throw new HttpError(404,'Google prihlasovanie zatiaľ nie je aktivované.');
     await rateLimit(env,`google-callback:${(await hash(request.headers.get('CF-Connecting-IP')||'unknown')).slice(0,24)}`,10,300);
     return finishGoogleLogin(request,env);
   }
@@ -1323,12 +1285,25 @@ async function route(request,env,ctx,authContext=null){
     }
   }
   const ownerId=(user.email||user.id).trim().toLowerCase();
+  if(path==='/api/assistant/pc-bridge/v3/status'&&request.method==='GET'){
+    if(user.role!=='owner')throw new HttpError(403,'Owner access is required.');
+    await rateLimit(env,`pc-v3-status:${user.id}`,10,300);
+    const status=await getPCBridgeV3Status(env);
+    return json(status,status.available?200:503,{'Cache-Control':'no-store'});
+  }
   if(path==='/api/assistant/pc-bridge/status'&&request.method==='GET'){
-    const bridge=await getPCBridgeStatus(env);
+    const [bridge,v3]=await Promise.all([
+      getPCBridgeStatus(env),
+      user.role==='owner'&&env.PC_BRIDGE_V3_SUMMARY
+        ? getPCBridgeV3Status(env)
+        : Promise.resolve(null)
+    ]);
     return json({
       connected:bridge.connected,
       status:bridge.status,
-      last_seen:bridge.last_seen_at||bridge.last_seen||null
+      last_seen:bridge.last_seen_at||bridge.last_seen||null,
+      ...(v3?{v3_heartbeat_observed:v3.heartbeat_observed===true,
+        v3_status:v3.status}: {})
     },200,{'Cache-Control':'no-store'});
   }
   if(path==='/api/assistant/google-drive/picker'&&request.method==='GET'){
@@ -2208,6 +2183,7 @@ async function route(request,env,ctx,authContext=null){
     await rateLimit(env,`hustle-pitch:${user.id}`,20,300);
     return json(await pitchHustleCustomer(env,ownerId,await readJSON(request,8000)));
   }
+  if(path==='/api/assistant/hustle/os/status')return handleHustleOsStatus(request,env,user,rateLimit);
   if(path==='/api/assistant/hustle/os/pilot')return handleHustlePilot(request,env,user,rateLimit);
   if(path==='/api/assistant/hustle/discover'&&request.method==='POST'){
     requireAdmin(user);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const workflow = readFileSync(new URL('../.github/workflows/self-deploy.yml', import.meta.url), 'utf8');
+const workflow = readFileSync(new URL('../.github/workflows/self-deploy.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const start = workflow.indexOf('\n  deploy-production:\n');
 assert.ok(start !== -1, 'Production job must exist');
 const deploy = workflow.slice(start);
@@ -37,7 +37,7 @@ test('deployment receipt follows verification of auru.space', () => {
   assert.ok(!deploy.includes('Retrying trinity production deploy'));
 });
 
-const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-deploy.yml', import.meta.url), 'utf8');
+const vercelWorkflow = readFileSync(new URL('../.github/workflows/vercel-deploy.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const vercelStart = vercelWorkflow.indexOf('\n  deploy-production:\n');
 assert.ok(vercelStart !== -1, 'Vercel production job must exist');
 const vercelDeploy = vercelWorkflow.slice(vercelStart);

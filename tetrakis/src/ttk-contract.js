@@ -31,7 +31,7 @@ export const TETRAKIS_ABI = [
   { "anonymous": false, "inputs": [{ "indexed": true, "name": "owner", "type": "address" }, { "indexed": true, "name": "spender", "type": "address" }, { "indexed": false, "name": "value", "type": "uint256" }], "name": "Approval", "type": "event" },
   { "anonymous": false, "inputs": [{ "indexed": true, "name": "to", "type": "address" }, { "indexed": false, "name": "amount", "type": "uint256" }, { "indexed": false, "name": "totalMinted", "type": "uint256" }], "name": "Minted", "type": "event" },
   { "anonymous": false, "inputs": [{ "indexed": false, "name": "remaining", "type": "uint256" }], "name": "CapApproaching", "type": "event" },
-] as const;
+];
 
 // ── Contract constants ──────────────────────────────────────────
 export const TETRAKIS_CONFIG = {
@@ -43,7 +43,7 @@ export const TETRAKIS_CONFIG = {
   rpcUrl: "https://mainnet.base.org",
   explorer: "https://basescan.org",
   // Set after deployment:
-  contractAddress: null as string | null,
+  contractAddress: null,
 };
 
 // ── RPC helpers for Worker (read-only, no wallet needed) ─────────
@@ -54,10 +54,10 @@ export const TETRAKIS_CONFIG = {
  * Uses eth_call with balanceOf(address) selector.
  */
 export async function getTTKBalance(
-  contractAddress: string,
-  walletAddress: string,
+  contractAddress,
+  walletAddress,
   rpcUrl = TETRAKIS_CONFIG.rpcUrl
-): Promise<string> {
+) {
   // balanceOf(address) = 0x70a08231
   const paddedAddr = walletAddress.replace("0x", "").toLowerCase().padStart(64, "0");
   const data = "0x70a08231" + paddedAddr;
@@ -83,9 +83,9 @@ export async function getTTKBalance(
  * totalSupply() = 0x18160ddd
  */
 export async function getTTKTotalSupply(
-  contractAddress: string,
+  contractAddress,
   rpcUrl = TETRAKIS_CONFIG.rpcUrl
-): Promise<string> {
+) {
   const response = await fetch(rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -107,9 +107,9 @@ export async function getTTKTotalSupply(
  * remainingMintable() = 0xa3c7dc11 (computed from selector)
  */
 export async function getRemainingMintable(
-  contractAddress: string,
+  contractAddress,
   rpcUrl = TETRAKIS_CONFIG.rpcUrl
-): Promise<string> {
+) {
   // remainingMintable() selector: keccak256("remainingMintable()")[:4]
   const response = await fetch(rpcUrl, {
     method: "POST",
@@ -132,11 +132,11 @@ export async function getRemainingMintable(
  * Transfer(address,address,uint256) topic0 = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef
  */
 export async function getTransferEvents(
-  contractAddress: string,
-  fromBlock: string = "0x0",
-  toBlock: string = "latest",
+  contractAddress,
+  fromBlock = "0x0",
+  toBlock = "latest",
   rpcUrl = TETRAKIS_CONFIG.rpcUrl
-): Promise<unknown[]> {
+) {
   const transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
   const response = await fetch(rpcUrl, {
@@ -163,7 +163,7 @@ export async function getTransferEvents(
 /**
  * Format raw wei balance to human-readable TTK.
  */
-export function formatTTK(weiString: string): string {
+export function formatTTK(weiString) {
   const balance = BigInt(weiString);
   const divisor = BigInt(10) ** BigInt(TETRAKIS_CONFIG.decimals);
   const whole = balance / divisor;

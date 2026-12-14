@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Optional workers.dev preview for the Obsidian & Champagne Atelier UI; production domains belong to the unified Trinity Worker.",
+  "description": "Independent Cloudflare Worker and Obsidian & Champagne Atelier UI for auru.dev, separated from main Trinity (auru.space).",
   "scripts": {
     "dev": "npx --prefix ../Trinity wrangler dev --ip 127.0.0.1 --config wrangler.jsonc",
     "build": "npx --prefix ../Trinity wrangler deploy --dry-run --config wrangler.jsonc --outdir dist",

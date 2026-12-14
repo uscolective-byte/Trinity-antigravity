@@ -15,7 +15,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory: ['.', Audit-Worker, Capacity-Worker, Integrations-Worker, Jericho-Worker, Knowledge-Worker, Local-Desktop, Local-Gateway, PC-Bridge-Worker, Trinity, contracts/tetrakis, packages/contracts]
+        directory:
+          - .
+          - Audit-Worker
+          - Capacity-Worker
+          - Integrations-Worker
+          - Jericho-Worker
+          - Knowledge-Worker
+          - Local-Desktop
+          - Local-Gateway
+          - PC-Bridge-Worker
+          - Trinity
+          - aura_analyzer
+          - aura_architect
+          - aura_codegen
+          - contracts/tetrakis
+          - packages/contracts
+          - packages/crypto-core
+          - scripts/trinity-mcp-bridge
+          - trinity-audit
+          - trinity-capacity
+          - trinity-memory
+          - trinity-sentinel
+          - trinity-skills
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

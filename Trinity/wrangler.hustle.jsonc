@@ -3,9 +3,7 @@
   "name": "trinity-hustle",
   "main": "src/hustle-worker.js",
   "compatibility_date": "2026-10-11",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
@@ -16,22 +14,7 @@
     }
   },
   "services": [
-    {
-      "binding": "HUSTLE_SCOUT",
-      "service": "trinity-hustle-scout"
-    },
-    {
-      "binding": "HUSTLE_PLANNER",
-      "service": "trinity-hustle-planner"
-    },
-    {
-      "binding": "HUSTLE_REVIEWER",
-      "service": "trinity-hustle-reviewer"
-    },
-    {
-      "binding": "HUSTLE_OUTREACH",
-      "service": "trinity-hustle-outreach"
-    }
+    { "binding": "HUSTLE_SCOUT", "service": "trinity-hustle-scout" }
   ],
   "ai": {
     "binding": "AI"
@@ -45,18 +28,6 @@
         {
           "binding": "HUSTLE_SCOUT",
           "service": "trinity-hustle-scout-staging"
-        },
-        {
-          "binding": "HUSTLE_PLANNER",
-          "service": "trinity-hustle-planner-staging"
-        },
-        {
-          "binding": "HUSTLE_REVIEWER",
-          "service": "trinity-hustle-reviewer-staging"
-        },
-        {
-          "binding": "HUSTLE_OUTREACH",
-          "service": "trinity-hustle-outreach-staging"
         }
       ],
       "ai": {

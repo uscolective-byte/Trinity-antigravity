@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import hustleWorker from '../src/hustle-worker.js';
 import { join } from 'node:path';
 import {
   validateLinkedInUrl,
@@ -635,6 +636,7 @@ test('LinkedIn Hustle: runHustleTrinityTask forwards offer_snapshot and retries 
   }, 'basterix', {
     mode: 'proposal',
     offer_id: createdProd.product.id,
+    proposal_terms: 'catalog_quote',
     prompt: 'Priprav cenovú ponuku pre kliniku'
   });
   assert.equal(workerRes.ok, true);
@@ -660,6 +662,54 @@ test('LinkedIn Hustle: runHustleTrinityTask forwards offer_snapshot and retries 
   assert.equal(fallbackRes.model, '@cf/meta/llama-3.1-8b-instruct-fp8-fast');
 });
 
+test('Hustle: unpriced request can be revised and exported as a verifiable PDF without external effects', async () => {
+  const stored = new Map();
+  const { env } = createHustleMockEnv({ ARTIFACTS: {
+    async put(key, bytes) { stored.set(key, Buffer.from(bytes)); }
+  } });
+  const calls = [];
+  env.HUSTLE_SERVICE = { fetch: async (url, init) => {
+    const input = JSON.parse(init.body);
+    calls.push(input);
+    assert.equal(input.offer_snapshot, undefined);
+    assert.equal(input.checkout_url, undefined);
+    return hustleWorker.fetch(new Request(url, init), { AI: { async run(_model, options) {
+      const brief = options.messages.at(-1).content;
+      return { response: brief.includes('Add optional tyre size')
+        ? 'Draft scope: service list, opening hours and a request form with optional tyre size.'
+        : 'Draft scope: service list, opening hours and a request form.' };
+    } } });
+  } };
+  const brief = { mode: 'proposal', prompt: 'Create a service list, opening hours and a request form.',
+    offer_snapshot: { id: 'web', name: 'Web', price_eur: 490, delivery_days: 5, description: 'Web', checkout_url: 'https://example.com/pay' } };
+  const original = await runHustleTrinityTask(env, 'fixture-owner', brief);
+  const revised = await runHustleTrinityTask(env, 'fixture-owner', {
+    ...brief, prompt: 'Keep the existing scope: ' + original.output + ' Add optional tyre size.'
+  });
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].prompt, /service list, opening hours and a request form/);
+  assert.match(revised.output, /service list, opening hours and a request form with optional tyre size/);
+  for (const draft of [original, revised]) {
+    assert.equal(draft.execution_backend, 'hustle-worker');
+    assert.equal(draft.execution_status, 'not_executed');
+    assert.equal(draft.offer, null);
+    assert.equal(draft.agent_handoff.external_action_performed, false);
+  }
+  const pdfInput = { title: 'Revised unpriced draft', content: revised.output };
+  for (const terms of [{price_eur:490}, {checkout_url:'https://example.com/pay'}, {content: 'Draft scope with an unauthorized price of 490 EUR.'}]) {
+    await assert.rejects(exportHustleProposalPdf(env, 'fixture-owner', {...pdfInput, ...terms}), { status: 400 });
+  }
+  assert.equal(stored.size, 0);
+  const pdf = await exportHustleProposalPdf(env, 'fixture-owner', pdfInput);
+  const bytes = stored.get(pdf.artifact.path);
+  assert.equal([...stored.keys()].filter((key) => key.endsWith('.pdf')).length, 1);
+  assert.equal(pdf._evidence.receipt_id, 'pdf:' + pdf.artifact.id);
+  assert.match(bytes.toString(), /^%PDF-1\.4/);
+  const pdfText = [...bytes.toString().matchAll(/^\((.*)\) Tj$/gm)].map((match) => match[1]).join(' ');
+  assert.match(pdfText, /service list, opening hours and a request form with optional tyre size/);
+  assert.doesNotMatch(bytes.toString(), /490 EUR|example\.com/);
+});
+
 test('LinkedIn Hustle: exportHustleProposalPdf and createHustleProspectDemo create real R2 artifacts and public strict-CSP demo route', async () => {
   const r2Objects = new Map();
   const ARTIFACTS = {
@@ -674,6 +724,7 @@ test('LinkedIn Hustle: exportHustleProposalPdf and createHustleProspectDemo crea
   const { env } = createHustleMockEnv({ ARTIFACTS });
 
   const pdfRes = await exportHustleProposalPdf(env, 'basterix', {
+    proposal_terms: 'catalog_quote',
     title: 'Ponuka webu pre Bistro Dunaj',
     client_name: 'Bistro Dunaj',
     offer_name: 'Full-Stack Web na kľúč',
