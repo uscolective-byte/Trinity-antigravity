@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedDate": "2026-12-14",
+  "policy": {
+    "noCircularCalls": true,
+    "maxHopDepth": 4,
+    "internalContextSigning": "HMAC-SHA256",
+    "truthPolicy": "2.1",
+    "separateTrainingAndProductionState": true
+  },
+  "clusters": [
+    {
+      "id": "edge-training",
+      "name": "Gateway, Staging, and Training",
+      "tier": 0,
+      "description": "Public entrypoints, isolated staging mirrors, and training sandboxes."
+    },
+    {
+      "id": "core-engine",
+      "name": "Trinity Core Engine",
+      "tier": 1,
+      "description": "Central orchestration, memory, knowledge, skills, and security guards."
+    },
+    {
+      "id": "aura-specialists",
+      "name": "AURA Specialists (10x)",
+      "tier": 2,
+      "description": "Ten autonomous engineering specialists for planning, architecture, code, tests, and review."
+    },
+    {
+      "id": "ai-governance-ops",
+      "name": "AI Brain, Research, Truth, and Operations",
+      "tier": 2,
+      "description": "Model adapters, research, Truth Policy 2.1 verification, audit logging, health, and quotas."
+    },
+    {
+      "id": "identity-tools-bridges",
+      "name": "Identity, Tools, Bridges, and On-Chain Read",
+      "tier": 2,
+      "description": "Profiles, owner approvals, cloud tools, PC Bridge, and read-only on-chain inspection."
+    },
+    {
+      "id": "hustle-treasury",
+      "name": "Business (Hustle OS) and Treasury",
+      "tier": 2,
+      "description": "Production and isolated staging pipelines for commercial offers, ledger, and Tetrakis."
+    },
+    {
+      "id": "ui-and-platform",
+      "name": "UI Portals and Platform Utilities",
+      "tier": 3,
+      "description": "Clean web interfaces, OpenAPI portal, webhooks, cron jobs, media storage, and alerts."
+    }
+  ],
+  "workers": [
+    { "name": "trinity", "cluster": "edge-training", "environment": "production", "role": "Primary production gateway and orchestrator for auru.space", "caller": "public-https", "stateOwner": "edge-routing-and-session-boundary", "failureBehavior": "fail-closed-503", "status": "in-rebuild" },
+    { "name": "trinity-staging", "cluster": "edge-training", "environment": "staging", "role": "Isolated staging mirror of the core gateway for auru.dev", "caller": "cloudflare-access", "stateOwner": "staging-only-storage", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-public-entry", "cluster": "edge-training", "environment": "production", "role": "Public entry layer enforcing rate limits and bot protection", "caller": "public-https", "stateOwner": "stateless", "failureBehavior": "deny-429-or-503", "status": "planned" },
+    { "name": "trinity-dev-next", "cluster": "edge-training", "environment": "production", "role": "Primary modern web frontend (Next.js clean chat interface)", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "503-maintenance", "status": "planned" },
+    { "name": "auru-dev-holding", "cluster": "edge-training", "environment": "training", "role": "Isolated training sandbox and approval workflow host", "caller": "trinity-staging", "stateOwner": "training-db-only", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "auru-dev-training-proof", "cluster": "edge-training", "environment": "training", "role": "Automated truth-policy verifier for training tasks", "caller": "trinity-staging", "stateOwner": "stateless", "failureBehavior": "fail-closed-422", "status": "planned" },
+    { "name": "trinity-company-training-inbound", "cluster": "edge-training", "environment": "training", "role": "Inbound training channel for teaching Trinity from scratch", "caller": "trinity-staging", "stateOwner": "training-db-only", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-miniweb-training-20261212", "cluster": "edge-training", "environment": "training", "role": "Training miniweb for testing new UI layouts and dialogs", "caller": "trinity-staging", "stateOwner": "stateless", "failureBehavior": "fail-closed-503", "status": "planned" },
+
+    { "name": "trinity-core", "cluster": "core-engine", "environment": "production", "role": "Central domain orchestrator and task lifecycle engine", "caller": "trinity", "stateOwner": "core-tasks-db", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-dispatcher", "cluster": "core-engine", "environment": "production", "role": "Acyclic cross-cluster task router and scheduler", "caller": "trinity-core", "stateOwner": "dispatch-queue-db", "failureBehavior": "reject-with-trace", "status": "planned" },
+    { "name": "trinity-memory", "cluster": "core-engine", "environment": "production", "role": "Clean long-term conversation memory and user preferences store", "caller": "trinity-core", "stateOwner": "memory-db", "failureBehavior": "return-empty-with-degraded-flag", "status": "planned" },
+    { "name": "trinity-knowledge", "cluster": "core-engine", "environment": "production", "role": "Project knowledge base, charter rules, and semantic search", "caller": "trinity-core", "stateOwner": "knowledge-do", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-skills", "cluster": "core-engine", "environment": "production", "role": "Approved skill registry and Skill Matrix validator", "caller": "trinity-core", "stateOwner": "skills-db", "failureBehavior": "deny-unregistered-skill", "status": "planned" },
+    { "name": "trinity-builder", "cluster": "core-engine", "environment": "production", "role": "Module build, validation, and artifact generation service", "caller": "trinity-dispatcher", "stateOwner": "build-idempotency-kv", "failureBehavior": "return-build-error", "status": "planned" },
+    { "name": "trinity-connectors", "cluster": "core-engine", "environment": "production", "role": "External connector registry and OAuth status verifier", "caller": "trinity-tools", "stateOwner": "connectors-db", "failureBehavior": "report-unverified", "status": "planned" },
+    { "name": "trinity-guardian", "cluster": "core-engine", "environment": "production", "role": "Security permission guard and access policy enforcer", "caller": "trinity", "stateOwner": "policy-db", "failureBehavior": "deny-403", "status": "planned" },
+    { "name": "trinity-sentinel", "cluster": "core-engine", "environment": "production", "role": "Anomaly, secret leak, and abuse detection guard", "caller": "trinity", "stateOwner": "sentinel-events-db", "failureBehavior": "block-and-alert", "status": "planned" },
+
+    { "name": "aura_planner", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist decomposing goals into verifiable steps", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "return-plan-error", "status": "planned" },
+    { "name": "aura_architect", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist designing and reviewing architecture contracts", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "return-review-error", "status": "planned" },
+    { "name": "aura_analyzer", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist analyzing code, logs, and failure root causes", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "return-analysis-error", "status": "planned" },
+    { "name": "aura_codegen", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist generating clean typed code from specifications", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "return-codegen-error", "status": "planned" },
+    { "name": "aura_tester", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist authoring and evaluating test scenarios and proofs", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "fail-closed-untested", "status": "planned" },
+    { "name": "aura_optimizer", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist optimizing throughput, latency, and model costs", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "return-optimization-error", "status": "planned" },
+    { "name": "aura_memory", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist maintaining technical and project engineering memory", "caller": "trinity-dispatcher", "stateOwner": "aura-memory-db", "failureBehavior": "degraded-read", "status": "planned" },
+    { "name": "aura_sentinel", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist performing pre-integration security reviews", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "block-merge", "status": "planned" },
+    { "name": "aura_deployer", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist preparing guarded deployments and rollback plans", "caller": "trinity-dispatcher", "stateOwner": "aura-code-kv", "failureBehavior": "abort-deploy", "status": "planned" },
+    { "name": "aura_evolver", "cluster": "aura-specialists", "environment": "production", "role": "AURA specialist proposing improvements for explicit owner approval", "caller": "trinity-dispatcher", "stateOwner": "aura-idempotency-kv", "failureBehavior": "no-auto-apply", "status": "planned" },
+
+    { "name": "trinity-chat-inference", "cluster": "ai-governance-ops", "environment": "production", "role": "Unified model adapter keeping generated text separate from actions", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "502-503-504-no-fabrication", "status": "in-rebuild" },
+    { "name": "trinity-chat-maintainer", "cluster": "ai-governance-ops", "environment": "production", "role": "Conversation maintenance, context summarization, and session cleanup", "caller": "trinity-core", "stateOwner": "stateless", "failureBehavior": "skip-with-audit", "status": "planned" },
+    { "name": "trinity-gemini", "cluster": "ai-governance-ops", "environment": "production", "role": "Dedicated adapter for Google Gemini models and architecture reviews", "caller": "trinity-chat-inference", "stateOwner": "stateless", "failureBehavior": "503-provider-unavailable", "status": "planned" },
+    { "name": "trinity-agent-researcher", "cluster": "ai-governance-ops", "environment": "production", "role": "Deep documentation and public source researcher with citations", "caller": "trinity-tools", "stateOwner": "stateless", "failureBehavior": "return-unverified", "status": "planned" },
+    { "name": "trinity-browser", "cluster": "ai-governance-ops", "environment": "production", "role": "Safe web page reader and read-first browser automation service", "caller": "trinity-tools", "stateOwner": "stateless", "failureBehavior": "fail-closed-502", "status": "planned" },
+    { "name": "trinity-morhfeus", "cluster": "ai-governance-ops", "environment": "production", "role": "Strategic analytical and long-horizon planning advisory node", "caller": "trinity-core", "stateOwner": "stateless", "failureBehavior": "return-proposal-only", "status": "planned" },
+    { "name": "trinity-health", "cluster": "ai-governance-ops", "environment": "production", "role": "Independent health and availability checker returning 503 on outage", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "503-unavailable", "status": "in-rebuild" },
+    { "name": "trinity-audit", "cluster": "ai-governance-ops", "environment": "production", "role": "Immutable SHA-256 hash-chained audit ledger for actions and receipts", "caller": "trinity", "stateOwner": "audit-db", "failureBehavior": "reject-unverified-write", "status": "implemented-local" },
+    { "name": "trinityguardiantruthverifierworker", "cluster": "ai-governance-ops", "environment": "production", "role": "Truth Policy 2.1 verifier blocking unverified execution claims", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "block-unverified-claim", "status": "implemented-local" },
+    { "name": "trinity-capacity", "cluster": "ai-governance-ops", "environment": "production", "role": "Quota, rate-limit, and invocation budget controller", "caller": "trinity", "stateOwner": "capacity-do", "failureBehavior": "deny-429", "status": "planned" },
+    { "name": "trinity-ops", "cluster": "ai-governance-ops", "environment": "production", "role": "Operational overview, incident tracking, and service diagnostics", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "report-degraded", "status": "planned" },
+
+    { "name": "trinity-profile", "cluster": "identity-tools-bridges", "environment": "production", "role": "Accounts, owner/member roles, signed sessions, and approval state machine", "caller": "trinity", "stateOwner": "profile-db-and-kv", "failureBehavior": "deny-401-or-403", "status": "implemented-local" },
+    { "name": "trinity-profile-staging", "cluster": "identity-tools-bridges", "environment": "staging", "role": "Isolated accounts, roles, and owner approvals for staging (auru.dev)", "caller": "trinity-staging", "stateOwner": "staging-profile-db-and-kv", "failureBehavior": "deny-401-or-403", "status": "planned" },
+    { "name": "trinity-tools", "cluster": "identity-tools-bridges", "environment": "production", "role": "Central cloud tool router strictly isolated from PC Bridge failures", "caller": "trinity", "stateOwner": "tools-db", "failureBehavior": "fail-closed-per-tool", "status": "implemented-local" },
+    { "name": "trinity-integrations", "cluster": "identity-tools-bridges", "environment": "production", "role": "Third-party integrations for GitHub, Cloudflare, Telegram, Mail, and Slack", "caller": "trinity-tools", "stateOwner": "stateless", "failureBehavior": "report-provider-error", "status": "planned" },
+    { "name": "trinity-bridge", "cluster": "identity-tools-bridges", "environment": "production", "role": "Clean PC Bridge Worker using HMAC-SHA256 with status separated from shell execution", "caller": "trinity-tools", "stateOwner": "bridge-heartbeat-state", "failureBehavior": "offline-never-blocks-cloud", "status": "implemented-local" },
+    { "name": "trinity-omni-bridge", "cluster": "identity-tools-bridges", "environment": "production", "role": "Synchronization bridge across domains, desktop, mobile, and agents", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "report-unsynced", "status": "planned" },
+    { "name": "trinity-deployer", "cluster": "identity-tools-bridges", "environment": "production", "role": "Deployment verifier validating commit SHAs and deployment receipts", "caller": "trinity-ops", "stateOwner": "stateless", "failureBehavior": "fail-verification", "status": "planned" },
+    { "name": "trinity-seeder", "cluster": "identity-tools-bridges", "environment": "production", "role": "Clean initializer for schemas, baseline rules, and synthetic training data", "caller": "trinity-ops", "stateOwner": "stateless", "failureBehavior": "abort-on-prod-conflict", "status": "planned" },
+    { "name": "jericho123", "cluster": "identity-tools-bridges", "environment": "production", "role": "Read-only EVM and Base on-chain reader engine without private keys", "caller": "trinity-treasury", "stateOwner": "stateless", "failureBehavior": "503-rpc-unavailable", "status": "planned" },
+
+    { "name": "trinity-hustle-os-production", "cluster": "hustle-treasury", "environment": "production", "role": "Primary Hustle OS business orchestrator (production)", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-hustle", "cluster": "hustle-treasury", "environment": "production", "role": "Commercial offer and strategy drafter without unverified outbound sends", "caller": "trinity-hustle-os-production", "stateOwner": "stateless", "failureBehavior": "draft-only-on-error", "status": "planned" },
+    { "name": "trinity-hustle-scout", "cluster": "hustle-treasury", "environment": "production", "role": "Commercial opportunity and public prospect discovery service", "caller": "trinity-hustle", "stateOwner": "stateless", "failureBehavior": "503-source-unavailable", "status": "planned" },
+    { "name": "trinity-hustle-product-production", "cluster": "hustle-treasury", "environment": "production", "role": "Product package and pricing catalog service (production)", "caller": "trinity-hustle-os-production", "stateOwner": "stateless", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-hustle-comms-production", "cluster": "hustle-treasury", "environment": "production", "role": "Preparation and owner-approved delivery of commercial messages (production)", "caller": "trinity-hustle-os-production", "stateOwner": "stateless", "failureBehavior": "block-without-approval", "status": "planned" },
+    { "name": "trinity-hustle-ledger-production", "cluster": "hustle-treasury", "environment": "production", "role": "Accounting ledger for offers and verified transactions (production)", "caller": "trinity-hustle-os-production", "stateOwner": "hustle-ledger-db", "failureBehavior": "reject-unverified-entry", "status": "planned" },
+    { "name": "trinity-hustle-memory-production", "cluster": "hustle-treasury", "environment": "production", "role": "Commercial memory for client records and offer revisions (production)", "caller": "trinity-hustle-os-production", "stateOwner": "stateless", "failureBehavior": "degraded-read", "status": "planned" },
+    { "name": "trinity-hustle-quality-production", "cluster": "hustle-treasury", "environment": "production", "role": "Quality assurance gate for offers and workflow runs (production)", "caller": "trinity-hustle-os-production", "stateOwner": "hustle-runs-do", "failureBehavior": "reject-low-quality", "status": "planned" },
+    { "name": "trinity-treasury", "cluster": "hustle-treasury", "environment": "production", "role": "Verified Tetrakis (TTK) and payment link overview without private keys", "caller": "trinity", "stateOwner": "treasury-db-and-kv", "failureBehavior": "block-unverified-payment", "status": "planned" },
+
+    { "name": "trinity-hustle-os-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Primary Hustle OS business orchestrator (staging)", "caller": "trinity-staging", "stateOwner": "stateless", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-hustle-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Offer drafting test worker running on synthetic data (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "stateless", "failureBehavior": "draft-only", "status": "planned" },
+    { "name": "trinity-hustle-scout-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Prospect discovery test worker (staging)", "caller": "trinity-hustle-staging", "stateOwner": "stateless", "failureBehavior": "503-source-unavailable", "status": "planned" },
+    { "name": "trinity-hustle-product-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Product catalog test worker (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "stateless", "failureBehavior": "fail-closed-503", "status": "planned" },
+    { "name": "trinity-hustle-comms-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Message drafting test worker blocking live outbound sends (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "stateless", "failureBehavior": "block-outbound-send", "status": "planned" },
+    { "name": "trinity-hustle-ledger-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Isolated synthetic accounting ledger (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "staging-ledger-db", "failureBehavior": "reject-prod-id", "status": "planned" },
+    { "name": "trinity-hustle-memory-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Isolated commercial memory test store (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "stateless", "failureBehavior": "degraded-read", "status": "planned" },
+    { "name": "trinity-hustle-quality-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Workflow run quality assurance test worker (staging)", "caller": "trinity-hustle-os-staging", "stateOwner": "staging-runs-do", "failureBehavior": "fail-closed", "status": "planned" },
+    { "name": "trinity-hustle-planner-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Commercial campaign and step planner test worker (staging)", "caller": "trinity-hustle-staging", "stateOwner": "stateless", "failureBehavior": "draft-only", "status": "planned" },
+    { "name": "trinity-hustle-outreach-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Outreach simulator blocking real client contact (staging)", "caller": "trinity-hustle-staging", "stateOwner": "stateless", "failureBehavior": "block-live-send", "status": "planned" },
+    { "name": "trinity-hustle-reviewer-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Truth and quality reviewer for commercial copy (staging)", "caller": "trinity-hustle-staging", "stateOwner": "stateless", "failureBehavior": "reject-unverified-claim", "status": "planned" },
+    { "name": "trinity-treasury-staging", "cluster": "hustle-treasury", "environment": "staging", "role": "Treasury test module for Base Sepolia and synthetic verification", "caller": "trinity-staging", "stateOwner": "staging-treasury-db-and-kv", "failureBehavior": "reject-mainnet-write", "status": "planned" },
+
+    { "name": "my-react-app", "cluster": "ui-and-platform", "environment": "production", "role": "Clean primary Chat UI with centered chat and side tool/status panels", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "503-static-fallback", "status": "planned" },
+    { "name": "vite-react-template", "cluster": "ui-and-platform", "environment": "production", "role": "Omni-Dev Studio UI for code, tests, and fleet diagnostics", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "503-static-fallback", "status": "planned" },
+    { "name": "vite-react-templates", "cluster": "ui-and-platform", "environment": "staging", "role": "Staging UI preview for auru.dev prior to production promotion", "caller": "trinity-staging", "stateOwner": "stateless", "failureBehavior": "503-static-fallback", "status": "planned" },
+    { "name": "saas-admin-template", "cluster": "ui-and-platform", "environment": "production", "role": "Owner Control Panel for approval cards, 78-Worker status, and audit logs", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "deny-non-owner-403", "status": "planned" },
+    { "name": "chanfana-openapi-template", "cluster": "ui-and-platform", "environment": "production", "role": "OpenAPI schema and live documentation portal for internal contracts", "caller": "trinity", "stateOwner": "stateless", "failureBehavior": "503-unavailable", "status": "planned" },
+    { "name": "react-router-starter-templates", "cluster": "ui-and-platform", "environment": "production", "role": "Client portal and commercial offer preview frontend for Hustle", "caller": "trinity-public-entry", "stateOwner": "stateless", "failureBehavior": "404-unknown-demo", "status": "planned" },
+    { "name": "muddy-wind-42e2", "cluster": "ui-and-platform", "environment": "production", "role": "Webhook receiver verifying Telegram, GitHub, and external event signatures", "caller": "public-webhook", "stateOwner": "stateless", "failureBehavior": "deny-invalid-signature-401", "status": "planned" },
+    { "name": "noisy-hat-011e", "cluster": "ui-and-platform", "environment": "production", "role": "Scheduler and Cron Worker running periodic health checks and read-only reports", "caller": "cron-trigger", "stateOwner": "stateless", "failureBehavior": "audit-and-alert", "status": "planned" },
+    { "name": "small-pine-596d", "cluster": "ui-and-platform", "environment": "production", "role": "Media and R2 file gateway enforcing size limits and MIME checks for images, video, and PDFs", "caller": "trinity-tools", "stateOwner": "media-r2-bucket", "failureBehavior": "reject-413-or-415", "status": "planned" },
+    { "name": "snowy-fire-3605", "cluster": "ui-and-platform", "environment": "production", "role": "Notification and alerting Worker for outages, failed tests, and pending approvals", "caller": "trinity-ops", "stateOwner": "stateless", "failureBehavior": "log-delivery-failure", "status": "planned" }
+  ]
+}
