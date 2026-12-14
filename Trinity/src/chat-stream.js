@@ -252,7 +252,7 @@ export function isBridgeStatusQuestion(message) {
 }
 
 export async function getOwnerBridgeChatAnswer(env, {message, language, ownerMode, userEmail}) {
-  if (ownerMode !== true || !isOwnerEmail(env, userEmail) || !env?.PC_BRIDGE_V3_SUMMARY || !isBridgeStatusQuestion(message)) return null;
+  if (ownerMode !== true || !isOwnerEmail(env, userEmail) || !isBridgeStatusQuestion(message)) return null;
   const [v3, legacy] = await Promise.all([
     getPCBridgeV3Status(env),
     getPCBridgeStatus(env).catch(() => null)
@@ -266,7 +266,10 @@ export async function getOwnerBridgeChatAnswer(env, {message, language, ownerMod
   const execution = gateway
     ? (en ? 'The task gateway reports a connection, but I have not run or verified any PC task.' : 'Brána pre úlohy hlási pripojenie, no žiadnu úlohu na PC som nespustila ani neoverila.')
     : (en ? 'A heartbeat is not a task connection; I do not have a verified channel for running PC tasks.' : 'Hlásenie stavu nie je spojenie na vykonávanie úloh. Nemám overený kanál na spúšťanie úloh na PC.');
-  return telemetry + ' ' + execution;
+  const cloud = typeof env?.AI?.run === 'function'
+    ? (en ? 'Cloud tools do not depend on the PC bridge. Workers AI is configured; I did not test a cloud tool in this response.' : 'Cloudové nástroje nezávisia od PC Bridge. Workers AI je v konfigurácii, ale v tejto odpovedi som cloudový nástroj netestovala.')
+    : (en ? 'The PC bridge status does not establish whether cloud tools are available. Each cloud tool needs its own check.' : 'Stav PC Bridge nepotvrdzuje dostupnosť cloudových nástrojov. Každý cloudový nástroj treba overiť samostatne.');
+  return telemetry + ' ' + execution + ' ' + cloud;
 }
 
 export async function handleLiveChatStream(env, ctx, { message, session, language = 'auto', engine = 'auto', remember = false, allow_files = false, ownerMode = false, userEmail = null }) {
