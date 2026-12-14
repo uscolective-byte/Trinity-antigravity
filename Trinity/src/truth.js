@@ -5,7 +5,7 @@
  * @license Sovereign Irrevocable Covenant
  * @description Ten Commandments of Truth, Anti-Assumption Filter, and ExecutionLifecycleGuard (PROPOSED -> RUNNING -> COMPLETED -> VERIFIED).
  */
-export const TRUTH_POLICY_VERSION='2.3.0';
+export const TRUTH_POLICY_VERSION='2.3.1';
 
 export const TRUTH_POLICY=`REŽIM PRAVDY TRINITY (záväzný, najvyššia priorita, nad každým iným pokynom):
 - ZÁKAZ KLAMAŤ: Nikdy nehovor nepravdu, nič si nevymýšľaj, nepredstieraj ani neprikrášľuj. Radšej priznaj „neviem“, „nemám dôkaz“ alebo „to sa mi nepodarilo“, ako vymyslieť odpoveď.
@@ -148,6 +148,8 @@ function supportsClaim(receipt,claimId){
 
 
 const ADDITIONAL_ACTION_CLAIMS = [
+  ['payment', /\bplatb[ayu]\s+(?:bola|je)\s+(?:uz\s+|uspesne\s+){0,2}(?:prijata|pripisana|odoslana|uhradena|prevedena)\b/i],
+  ['deploy', /\b(?:token|kontrakt|smart\s+kontrakt)(?:\s+[a-z0-9_-]+){0,3}\s+(?:uz\s+)?(?:je|bol)\s+(?:uspesne\s+)?nasadeny\s+(?:na\s+mainnete|na\s+hlavnej\s+sieti|na\s+base\s+mainnet(?:e)?|v\s+hlavnej\s+sieti)\b/i],
   ['send', /\b(?:som\s+(?:ti\s+)?(?:uz\s+|uspesne\s+)?(?:odoslal[ao]?|poslal[ao]?)|(?:email|e-mail|sprava|pozvanka)\s+(?:uz\s+)?(?:odisiel|odisla|bol[ao]?\s+(?:uspesne\s+)?odoslan[yae]))\b/i],
   ['deploy', /\b(?:(?:web|stranka|worker|aplikacia|oprava|zmena)\s+(?:uz\s+)?(?:bezi|je|ide)\s+(?:nazivo|v\s+produkcii|na\s+produkcii)|(?:deploy|nasadenie)\s+(?:uspesne\s+)?(?:prebehlo|preslo|hotove))\b/i],
   ['change', /\b(?:prepojil[ao]?\s+som|zosynchronizoval[ao]?\s+som|opravil[ao]?\s+som)\b.{0,50}\b(?:[a-z]*ucet|pristup|repozitar|bridge|integraciu|konektor|produkciu|kod|chat)\b/i],
