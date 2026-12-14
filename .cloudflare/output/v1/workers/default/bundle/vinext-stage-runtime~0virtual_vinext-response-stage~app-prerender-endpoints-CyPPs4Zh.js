@@ -1,0 +1,2 @@
+import{en as e,tn as t}from"./vinext-stage-runtime~0virtual_vinext-response-stage~0virtual_vinext-request-stage-B-K_fHNs.js";import"./vinext-stage-runtime~0virtual_vinext-response-stage~0virtual_vinext-request-stage~cache-handler-CMLAdHIm.js";async function n(n){let r=e(n.params,n.rootParamNamesByPattern[n.pattern]);return t(r,()=>n.fn(n.rejectEmptyResults?{params:n.params,rejectEmptyResults:!0}:{params:n.params}))}export{n as t};
+//# sourceMappingURL=vinext-stage-runtime~0virtual_vinext-response-stage~app-prerender-endpoints-CyPPs4Zh.js.map

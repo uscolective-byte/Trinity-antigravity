@@ -1,0 +1,34 @@
+name: Auru-Dev compatibility checks (no deploy)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Auru-Dev-Worker/**'
+      - '.github/workflows/auru-dev-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auru-dev-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Trinity/package-lock.json
+      - name: Install Wrangler toolchain
+        working-directory: Trinity
+        run: npm ci
+      - name: Test Auru-Dev-Worker
+        run: npm --prefix Auru-Dev-Worker test
+      - name: Build Auru-Dev-Worker (dry-run)
+        run: npm --prefix Auru-Dev-Worker run build

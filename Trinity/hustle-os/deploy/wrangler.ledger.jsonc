@@ -1,0 +1,15 @@
+{
+  "name": "trinity-hustle-ledger-staging",
+  "main": "../src/ledger.js",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "LEDGER_DB",
+      "database_name": "trinity-hustle-os-staging",
+      "database_id": "d5398e8c-5472-4af3-91c4-d092c76614fb",
+      "migrations_dir": "../migrations"
+    }
+  ]
+}

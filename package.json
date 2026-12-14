@@ -1,0 +1,47 @@
+{
+  "name": "trinity-omni-core",
+  "version": "2.5.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "start:bridge": "powershell -ExecutionPolicy Bypass -File ./Start-Trinity-PC-Bridge.ps1",
+    "azure:sync": "node Trinity/scripts/azure-sync-knowledge.mjs",
+    "test:crypto": "node --test scripts/verify-tetrakis.test.mjs && npm --prefix Jericho-Worker test && npm --prefix contracts/tetrakis test && npm --prefix packages/crypto-core test",
+    "test": "node --test Local-Desktop/tests/*.test.mjs Local-Gateway/tests/*.test.mjs scripts/verify-tetrakis.test.mjs && npm --prefix Jericho-Worker test && npm --prefix contracts/tetrakis test && npm --prefix packages/crypto-core test && npm --prefix Trinity test",
+    "build:worker": "npm --prefix Trinity run build",
+    "deploy:prod": "npm --prefix Trinity run deploy:prod",
+    "tail:prod": "npm --prefix Trinity run tail:prod",
+    "docs:check": "node scripts/sync-release-docs.mjs --check",
+    "docs:sync": "node scripts/sync-release-docs.mjs",
+    "check": "npm run docs:check && node --test Local-Desktop/tests/*.test.mjs Local-Gateway/tests/*.test.mjs scripts/verify-tetrakis.test.mjs",
+    "pc:daemon": "node scripts/trinity-pc-daemon.mjs",
+    "pc:daemon:staging": "node scripts/trinity-pc-daemon.mjs",
+    "pc:daemon:once": "node scripts/trinity-pc-daemon.mjs --once",
+    "import:antigravity": "node scripts/import-to-antigravity.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.453.0",
+    "next": "^16.4.5",
+    "node": "^26.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^2.5.4",
+    "wrangler": "^4.158.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "ethers": "^6.17.0",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.2"
+  }
+}

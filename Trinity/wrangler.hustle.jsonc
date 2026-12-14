@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trinity-hustle",
+  "main": "src/hustle-worker.js",
+  "compatibility_date": "2026-10-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
+  "services": [
+    { "binding": "HUSTLE_SCOUT", "service": "trinity-hustle-scout" }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "env": {
+    "staging": {
+      "name": "trinity-hustle-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "services": [
+        {
+          "binding": "HUSTLE_SCOUT",
+          "service": "trinity-hustle-scout-staging"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      }
+    }
+  }
+}

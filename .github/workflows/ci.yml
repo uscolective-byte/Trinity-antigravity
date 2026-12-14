@@ -1,0 +1,54 @@
+name: Trinity CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Full Test Suite & Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix packages/contracts ci --ignore-scripts
+          npm --prefix packages/crypto-core ci --ignore-scripts || npm --prefix packages/crypto-core ci --legacy-peer-deps --ignore-scripts
+          npm --prefix Jericho-Worker ci
+
+          npm --prefix contracts/tetrakis ci
+          npm --prefix Trinity ci
+
+
+      - name: Ensure native workspace search dependency
+        run: |
+          if ! command -v rg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes ripgrep
+          fi
+          rg --version
+
+      - name: Check production deployment approval policy
+        run: node --test tests/production-deploy-workflow.test.mjs
+
+      - name: Run Full Test Suite
+        run: |
+          npm --prefix Auru-Dev-Worker test
+          npm test
+
+      - name: Validate Cloudflare Secrets Store metadata
+        run: node Trinity/scripts/secrets-store-doctor.mjs
