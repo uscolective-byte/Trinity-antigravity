@@ -36,10 +36,14 @@ export function googleOAuthConfigured(env){
 }
 export const googleAuthRequired=env=>env.TRINITY_AUTH_MODE==='google'||env.GOOGLE_REQUIRED==='true';
 const googleSubject = value => typeof value === 'string' && /^[0-9]{12,64}$/.test(value);
+export function googleOwnerRecoveryEmails(env, request) {
+  if (!request || new URL(request.url).origin !== 'https://auru.space') return [];
+  return [...new Set(String(env.GOOGLE_OWNER_RECOVERY_EMAIL||'').split(',')
+    .map(email=>email.trim().toLowerCase())
+    .filter(email=>email && isOwnerEmail(env,email)))];
+}
 export function googleOwnerRecoveryEmail(env, request) {
-  if (!request || new URL(request.url).origin !== 'https://auru.space') return '';
-  const email=String(env.GOOGLE_OWNER_RECOVERY_EMAIL||'').trim().toLowerCase();
-  return email && isOwnerEmail(env,email) ? email : '';
+  return googleOwnerRecoveryEmails(env,request)[0]||'';
 }
 export function googleLoginAvailable(env, request) {
   return googleAuthRequired(env)||env.GOOGLE_ENABLED==='true'||Boolean(googleOwnerRecoveryEmail(env,request));
@@ -86,11 +90,11 @@ export async function beginGoogleLogin(env, request=null){
   const state=randomToken(),nonce=randomToken(),verifier=randomToken(),challenge=base64UrlEncode(new Uint8Array(await crypto.subtle.digest('SHA-256',textEncoder.encode(verifier))));
   const now=Date.now();await env.DB.prepare('DELETE FROM ops_oauth_states WHERE expires_at<=?').bind(now).run();
   await env.DB.prepare('INSERT INTO ops_oauth_states(state_hash,nonce,code_verifier,expires_at) VALUES(?,?,?,?)').bind(await hash(state),nonce,verifier,now+10*60_000).run();
-  const recovery=googleOwnerRecoveryEmail(env,request);
-  const redirectUri=recovery?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
+  const recovery=googleOwnerRecoveryEmails(env,request);
+  const redirectUri=recovery.length?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
   const target=new URL('https://accounts.google.com/o/oauth2/v2/auth');
   for(const [key,value] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:redirectUri,response_type:'code',scope:'openid email profile',state,nonce,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'}))target.searchParams.set(key,value);
-  if(recovery)target.searchParams.set('login_hint',recovery);
+  if(recovery.length===1)target.searchParams.set('login_hint',recovery[0]);
   return redirect(target.toString(),[`trinity_google_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`]);
 }
 
@@ -102,17 +106,18 @@ export async function finishGoogleLogin(request,env){
   if(!cookieState||!await equal(state,cookieState))throw new HttpError(401,'Google sign-in session state does not match. Please try again.');
   const transaction=await env.DB.prepare('DELETE FROM ops_oauth_states WHERE state_hash=? AND expires_at>? RETURNING nonce,code_verifier').bind(await hash(state),Date.now()).first();
   if(!transaction)throw new HttpError(401,'Google sign-in session expired or was already used.');
-  const recovery=googleOwnerRecoveryEmail(env,request);
-  const redirectUri=recovery?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
+  const recovery=googleOwnerRecoveryEmails(env,request);
+  const redirectUri=recovery.length?'https://auru.space/auth/google/callback':resolveGoogleRedirectUri(request,env);
   const form=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:redirectUri,grant_type:'authorization_code',code_verifier:transaction.code_verifier});
   const tokenResponse=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form,signal:AbortSignal.timeout(15000)});
   if(!tokenResponse.ok)throw new HttpError(401,'Failed to verify Google authorization code.');
   const tokens=await tokenResponse.json();const identity=await verifyGoogleIdToken(tokens.id_token,{clientId:env.GOOGLE_CLIENT_ID,nonce:transaction.nonce});
-  if(recovery){
-    if(!await recoverActiveGoogleOwner(env,recovery,identity))return redirect('/?auth=denied',[clearStateCookie]);
-    const session=await issueSession(env,undefined,recovery,request),sessionCookie=session.headers.get('Set-Cookie');
+  if(recovery.length){
+    const email=identity.email;
+    if(!recovery.includes(email)||!await recoverActiveGoogleOwner(env,email,identity))return redirect('/?auth=denied',[clearStateCookie]);
+    const session=await issueSession(env,undefined,email,request),sessionCookie=session.headers.get('Set-Cookie');
     await env.DB.prepare("INSERT INTO ops_events(action,details) VALUES('google_owner_recovery',?)")
-      .bind(JSON.stringify({email:recovery,at:Date.now()})).run();
+      .bind(JSON.stringify({email,at:Date.now()})).run();
     return redirect('/?auth=success',[clearStateCookie,sessionCookie]);
   }
   const isOwner=isOwnerEmail(env,identity.email),isAdmin=isOwner||isGoogleAdminEmail(env,identity.email),dbRole=isAdmin?'admin':'user',now=Date.now();

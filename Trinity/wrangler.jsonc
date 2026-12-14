@@ -80,7 +80,7 @@
     "TRINITY_OWNER_EMAIL": "saboivan2008@gmail.com",
     "TRINITY_OWNER_EMAILS": "saboivan2008@gmail.com,uscolective@gmail.com,usc31@auru.space",
     "GOOGLE_ENABLED": "false",
-    "GOOGLE_OWNER_RECOVERY_EMAIL": "saboivan2008@gmail.com",
+    "GOOGLE_OWNER_RECOVERY_EMAIL": "saboivan2008@gmail.com,uscolective@gmail.com",
     "GOOGLE_CLIENT_ID": "618392104829-trinity-auru-space.apps.googleusercontent.com",
     "GOOGLE_REDIRECT_URI": "https://auru.space/auth/google/callback",
     "GOOGLE_PROJECT_ID": "tangential-osprey-dl7cp",

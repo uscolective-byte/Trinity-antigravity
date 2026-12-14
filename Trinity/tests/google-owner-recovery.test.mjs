@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {googleLoginAvailable,googleAuthRequired,googleOwnerRecoveryEmail,recoverActiveGoogleOwner,beginGoogleLogin} from '../src/google-auth.js';
+import {googleLoginAvailable,googleAuthRequired,googleOwnerRecoveryEmail,googleOwnerRecoveryEmails,recoverActiveGoogleOwner,beginGoogleLogin} from '../src/google-auth.js';
 const email='owner@example.invalid';
 const sub='100000000000000000001';
 const env={GOOGLE_OWNER_RECOVERY_EMAIL:email,TRINITY_OWNER_EMAILS:email,GOOGLE_ENABLED:'false'};
@@ -42,4 +42,20 @@ test('Recovery begins a PKCE flow with the configured canonical callback and exa
   assert.equal(u.searchParams.get('login_hint'),email);
   assert.equal(u.searchParams.get('code_challenge_method'),'S256');
   assert.match(r.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Lax/);
+});
+
+test('Production recovery lists both approved owners, excludes unlisted owners and leaves Google account choice open',async()=>{
+  const second='second@example.invalid', unapproved='unapproved@example.invalid';
+  const cfg={...env,GOOGLE_OWNER_RECOVERY_EMAIL:`${email}, SECOND@example.invalid, ${email}, outsider@example.invalid`,
+    TRINITY_OWNER_EMAILS:`${email},${second},${unapproved}`,GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'fixture',
+    TRINITY_ADMIN_EMAILS:email,GOOGLE_REDIRECT_URI:'https://auru.space/auth/google/callback',
+    DB:{prepare(){return {bind(){return {async run(){}};}};}}};
+  const request=new Request('https://auru.space/auth/google/start');
+  assert.deepEqual(googleOwnerRecoveryEmails(cfg,request),[email,second]);
+  assert.deepEqual(googleOwnerRecoveryEmails(cfg,new Request('https://auru.dev/auth/google/start')),[]);
+  const r=await beginGoogleLogin(cfg,request);
+  const target=new URL(r.headers.get('Location'));
+  assert.equal(target.searchParams.get('login_hint'),null);
+  assert.equal(target.searchParams.get('prompt'),'select_account');
+  assert.equal(target.searchParams.get('redirect_uri'),'https://auru.space/auth/google/callback');
 });
