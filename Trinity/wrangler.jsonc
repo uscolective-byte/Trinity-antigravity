@@ -103,6 +103,7 @@
     "META_APP_ID": "1105151122389213",
     "META_GRAPH_VERSION": "v26.0"
   },
+  "worker_loaders": [{ "binding": "hustleee" }],
   "ai": {
     "binding": "AI"
   },
