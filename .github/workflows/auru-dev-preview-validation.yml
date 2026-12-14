@@ -1,0 +1,35 @@
+name: Auru-Dev Worker preview validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Auru-Dev-Worker/**"
+      - ".github/workflows/auru-dev-preview-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Auru-Dev-Worker/**"
+      - ".github/workflows/auru-dev-preview-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Trinity/package-lock.json
+      - name: Install Wrangler toolchain
+        working-directory: Trinity
+        run: npm ci
+      - name: Test Auru-Dev-Worker
+        run: npm --prefix Auru-Dev-Worker test
+      - name: Build Auru-Dev-Worker (dry-run)
+        run: npm --prefix Auru-Dev-Worker run build

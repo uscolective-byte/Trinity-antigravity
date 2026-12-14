@@ -6,6 +6,8 @@
   "main": "bridge.mjs",
   "scripts": {
     "start": "node bridge.mjs",
+    "start:railway": "node railway-proxy.mjs",
+    "start:agent": "node railway-agent.mjs",
     "dev": "node --watch bridge.mjs",
     "test": "node --test tests/*.test.mjs"
   },

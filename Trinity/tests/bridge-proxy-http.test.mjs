@@ -58,6 +58,23 @@ test('explicit bridge credential and authenticated owner preserve the actual Oll
     const last = (await records()).at(-1); assert.equal(last.token, bridge);
   }
 });
+test('authenticated MCP tunnel forwards only supported read-only PC tools', async () => {
+  const headers = { Authorization: 'Bearer ' + owner };
+  const body = { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'pc_status', arguments: {} } };
+  const response = await request('/api/bridge/mcp', body, headers);
+  assert.equal(response.status, 200, await response.clone().text());
+  const forwarded = (await records()).at(-1);
+  assert.equal(new URL(forwarded.url).pathname, '/mcp');
+  assert.equal(forwarded.token, bridge);
+  assert.deepEqual(forwarded.body, body);
+
+  const before = (await records()).length;
+  const denied = await request('/api/bridge/mcp', {
+    jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'execute_shell', arguments: { command: 'whoami' } }
+  }, headers);
+  assert.equal(denied.status, 403);
+  assert.equal((await records()).length, before);
+});
 test('launch and command forward only allowlisted action payload, never asserted identity flags or caller PII', async () => {
   for (const [path, body] of [['/api/launch', { target: 'notepad', email: 'spoof@example.test', verifiedWindowsToken: true }], ['/api/command', { command: 'otvor notepad' }]]) {
     const res = await request(path, body, { Authorization: 'Bearer ' + owner, 'x-trinity-email': 'spoof@example.test', 'x-trinity-phone': 'fixture' });
