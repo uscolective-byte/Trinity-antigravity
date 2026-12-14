@@ -14,6 +14,8 @@ import { directChatTool } from './fast-chat.js';
 import { formatWeather } from './external-data-response.js';
 import { assertNoSimulatedData, finalizeAgentResponse } from './truth.js';
 import { getPCBridgeStatus } from './system-actions.js';
+import { getPCBridgeV3Status } from './pc-bridge-v3-status.js';
+import { isOwnerEmail } from './security.js';
 import { getConfiguredAIProvider, sanitizeApiKey } from './ai-providers.js';
 import { cleanOutput } from '../services/chat-inference.js';
 import { persistAutoMemory } from './memory-extractor.js';
@@ -242,9 +244,49 @@ function selfImprovementAnswer(message,language){
   return 'Viem ich spracovať ako tri samostatné úlohy. Pri odpovediach viem nadviazať na dostupnú históriu a schválené pravidlá. Novú tému viem spracovať z určených zdrojov. Zrozumiteľné preklepy viem vyložiť podľa kontextu. Ak zlepšenie vyžaduje zmenu kódu, viem pripraviť návrh opravy pre konkrétny commit. Táto správa žiadnu opravu nespustila a sama nepotvrdzuje test ani nasadenie.';
 }
 
+export function isBridgeStatusQuestion(message) {
+  const text = String(message ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!/\b(?:pc\s*bridge|windows\s*bridge|most\s+na\s+pc)\b/.test(text)) return false;
+  if (/\b(?:otvor|spusti|vykonaj|vytvor|zmaz|nainstaluj|restartuj|prepoj|run|start|execute|install|open|delete)\b/.test(text)) return false;
+  return /\b(?:status|stav|online|offline|pripojen[a-z]*|odpojen[a-z]*|spojen[a-z]*|funguje|connected|disconnected|connection)\b/.test(text);
+}
+
+export async function getOwnerBridgeChatAnswer(env, {message, language, ownerMode, userEmail}) {
+  if (ownerMode !== true || !isOwnerEmail(env, userEmail) || !env?.PC_BRIDGE_V3_SUMMARY || !isBridgeStatusQuestion(message)) return null;
+  const [v3, legacy] = await Promise.all([
+    getPCBridgeV3Status(env),
+    getPCBridgeStatus(env).catch(() => null)
+  ]);
+  const heartbeat = v3.heartbeat_observed === true;
+  const gateway = legacy?.connected === true;
+  const en = language === 'en' || (language === 'auto' && /\b(?:is the|what is|check the|connected)\b/i.test(message));
+  const telemetry = heartbeat
+    ? (en ? 'Production received a recent signed heartbeat from the Windows PC Bridge.' : 'Produkcia prijala čerstvé podpísané hlásenie od Windows PC Bridge.')
+    : (en ? 'I could not verify a recent signed Windows PC Bridge heartbeat.' : 'Nepodarilo sa mi overiť čerstvé podpísané hlásenie od Windows PC Bridge.');
+  const execution = gateway
+    ? (en ? 'The task gateway reports a connection, but I have not run or verified any PC task.' : 'Brána pre úlohy hlási pripojenie, no žiadnu úlohu na PC som nespustila ani neoverila.')
+    : (en ? 'A heartbeat is not a task connection; I do not have a verified channel for running PC tasks.' : 'Hlásenie stavu nie je spojenie na vykonávanie úloh. Nemám overený kanál na spúšťanie úloh na PC.');
+  return telemetry + ' ' + execution;
+}
+
 export async function handleLiveChatStream(env, ctx, { message, session, language = 'auto', engine = 'auto', remember = false, allow_files = false, ownerMode = false, userEmail = null }) {
   const sessionId = session || crypto.randomUUID();
   const jobId = crypto.randomUUID();
+
+  const bridgeAnswer = !allow_files && engine !== 'local'
+    ? await getOwnerBridgeChatAnswer(env,{message,language,ownerMode,userEmail}) : null;
+  if (bridgeAnswer) {
+    const events = [
+      { type: 'context', session: sessionId, model: 'trinity-bridge-status', memories: [], history: 0 },
+      { type: 'delta', text: bridgeAnswer }
+    ];
+    const persistence = persistStreamTurn(env, {jobId,sessionId,message,answer:bridgeAnswer,provider:'internal',remember:false});
+    if (ctx?.waitUntil) ctx.waitUntil(persistence);
+    else await persistence;
+    return new Response(events.map(event => JSON.stringify(event)).join('\n') + '\n', {
+      headers: {'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store'}
+    });
+  }
 
   const health = await checkRequestedTrinityHealth(message);
   if (health) {
