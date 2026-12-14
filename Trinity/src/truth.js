@@ -146,11 +146,33 @@ function supportsClaim(receipt,claimId){
   return receipt.effect==='mutation'&&(receipt.action===claimId||(Array.isArray(receipt.actions)&&receipt.actions.includes(claimId)));
 }
 
+
+const ADDITIONAL_ACTION_CLAIMS = [
+  ['send', /\b(?:som\s+(?:ti\s+)?(?:uz\s+|uspesne\s+)?(?:odoslal[ao]?|poslal[ao]?)|(?:email|e-mail|sprava|pozvanka)\s+(?:uz\s+)?(?:odisiel|odisla|bol[ao]?\s+(?:uspesne\s+)?odoslan[yae]))\b/i],
+  ['deploy', /\b(?:(?:web|stranka|worker|aplikacia|oprava|zmena)\s+(?:uz\s+)?(?:bezi|je|ide)\s+(?:nazivo|v\s+produkcii|na\s+produkcii)|(?:deploy|nasadenie)\s+(?:uspesne\s+)?(?:prebehlo|preslo|hotove))\b/i],
+  ['change', /\b(?:prepojil[ao]?\s+som|zosynchronizoval[ao]?\s+som|opravil[ao]?\s+som)\b.{0,50}\b(?:[a-z]*ucet|pristup|repozitar|bridge|integraciu|konektor|produkciu|kod|chat)\b/i],
+  ['execute', /\b(?:(?:vsetky\s+)?testy\s+(?:uspesne\s+)?(?:presli|prebehli)|(?:all\s+)?tests\s+(?:have\s+)?passed)\b/i],
+  ['verify', /\b(?:(?:som\s+(?:uz\s+)?(?:overil[ao]?|skontroloval[ao]?))|(?:precital[ao]?|stiahol|stiahla)\s+som\s+(?:(?:si|ti)\s+)?(?:web|stranku|subor|repozitar|obsah))\b/i]
+];
+
 export function findUnsupportedActionClaims(text,toolLog=[]){
   const source=String(text||'');
   const unsupported=CLAIM_RULES.filter(rule=>rule.patterns.some(pattern=>pattern.test(source))&&!toolLog.some(receipt=>supportsClaim(receipt,rule.id))).map(rule=>rule.id);
   const normalized=source.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   
+  for (const [claim, pattern] of ADDITIONAL_ACTION_CLAIMS) {
+    if (toolLog.some(receipt=>supportsClaim(receipt,claim))) continue;
+    const matches=normalized.matchAll(new RegExp(pattern.source,pattern.flags+'g'));
+    for (const match of matches) {
+      const prefix=normalized.slice(0,match.index).split(/[.!?;\n]/).at(-1);
+      const suffix=normalized.slice(match.index+match[0].length).split(/[.!;\n]/)[0];
+      if (/\b(?:neviem|nie je jasne|nemam potvrdene|nemozem potvrdit|not sure|do not know|don't know)[^;.!?]*\b(?:ci|whether|if)\s*$/i.test(prefix)
+          || /^\s*\?/.test(suffix)) continue;
+      unsupported.push(claim);
+      break;
+    }
+  }
+
   const pcTargets=[
     ['pc_open_app','aplikaciu|program|okno|app|application|window'],
     ['pc_open_file','subor|dokument|file|document'],
@@ -219,7 +241,7 @@ export function truthStatus(text,toolLog=[]){
 export function safeTruthResponse(language='sk'){
   return language==='en'
     ? "I don't have verified evidence that the external action was completed. Neither unverified results, non-existent entity IDs, nor empty placeholder records are accepted under Truth Policy."
-    : 'Nemám overený systémový dôkaz, že externá akcia bola vykonaná. Žiadny neoverený výsledok, neexistujúce ID ani prázdny zástupný záznam sa podľa Režimu pravdy (Truth Policy) nepoužijú.';
+    : 'Nemám overený systémový dôkaz, že sa táto akcia dokončila, takže ju nepotvrdzujem.';
 }
 
 // ============================================================================
