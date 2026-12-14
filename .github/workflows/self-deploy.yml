@@ -189,7 +189,59 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
       - name: Deploy production Worker (trinity -> auru.space)
         if: ${{ steps.credentials.outputs.available == 'true' }}
-        run: npm run deploy -- --tag "$GITHUB_SHA"
+        run: |
+          set -euo pipefail
+          # Preserve the two private production allowlists if Wrangler would overwrite them with repo defaults.
+          node --input-type=module > "$RUNNER_TEMP/trinity-owner-vars.txt" <<'NODE'
+          const keys = ['TRINITY_OWNER_EMAILS', 'GOOGLE_OWNER_RECOVERY_EMAIL'];
+          const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/trinity`;
+          async function get(path) {
+            const response = await fetch(base + path, {
+              headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
+              redirect: 'error',
+              signal: AbortSignal.timeout(15000)
+            });
+            if (!response.ok) throw new Error('Production configuration lookup failed');
+            const value = await response.json();
+            if (!value.success) throw new Error('Production configuration unavailable');
+            return value.result;
+          }
+          const { deployments } = await get('/deployments');
+          const versions = deployments?.[0]?.versions;
+          if (versions?.length !== 1 || versions[0].percentage !== 100) {
+            throw new Error('Expected one active production version');
+          }
+          const versionId = versions[0].version_id;
+          if (!/^[\da-f-]{36}$/i.test(versionId)) throw new Error('Invalid production version id');
+          const { resources } = await get('/versions/' + versionId);
+          const lists = new Map();
+          for (const key of keys) {
+            const binding = resources?.bindings?.find((item) => item.name === key && item.type === 'plain_text');
+            const emails = binding?.text?.split(',').map((email) => email.trim()) ?? [];
+            if (!emails.length || emails.length > 50 || emails.some((email) => !/^[a-z0-9._+%-]+@[a-z0-9.-]+\.[a-z]{2,63}$/i.test(email))) {
+              throw new Error('Invalid production identity list: ' + key);
+            }
+            lists.set(key, emails);
+          }
+          const owners = new Set(lists.get(keys[0]).map((email) => email.toLowerCase()));
+          if (lists.get(keys[1]).some((email) => !owners.has(email.toLowerCase()))) {
+            throw new Error('Recovery identity is not a production owner');
+          }
+          for (const [key, emails] of lists) console.log(key + ':' + emails.join(','));
+          NODE
+          mapfile -t owner_vars < "$RUNNER_TEMP/trinity-owner-vars.txt"
+          rm -- "$RUNNER_TEMP/trinity-owner-vars.txt"
+          if [[ "${#owner_vars[@]}" != 2 ]]; then
+            echo "::error::Failed to preserve approved Trinity owner configuration."
+            exit 1
+          fi
+          for pair in "${owner_vars[@]}"; do
+            list="${pair#*:}"
+            printf '::add-mask::%s\n' "$list"
+            IFS=, read -ra emails <<< "$list"
+            for email in "${emails[@]}"; do printf '::add-mask::%s\n' "$email"; done
+          done
+          npm run deploy -- --tag "$GITHUB_SHA" --var "${owner_vars[0]}" --var "${owner_vars[1]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
