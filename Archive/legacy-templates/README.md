@@ -8,7 +8,6 @@ Tento adresár obsahuje archivované frontend šablóny, starter projekty a stan
 
 ## Zoznam archivovaných položiek:
 - `chanfana-openapi-template/` — Chanfana OpenAPI šablóna
-- `jericho123/` — Jericho standalone worker
 - `muddy-wind-42e2/` — pomocný Cloudflare worker
 - `my-react-app/` — pomocná React aplikácia
 - `noisy-hat-011e/` — pomocný Cloudflare worker
@@ -19,3 +18,5 @@ Tento adresár obsahuje archivované frontend šablóny, starter projekty a stan
 - `vite-react-template/` — Vite React template
 - `vite-react-templates/` — Vite React templates kolekcia
 - `Trinity – odkaz.lnk` — Windows odkaz súbor
+
+The legacy Jericho starter exists in Git history. The maintained Worker is in `Jericho-Worker/`.
