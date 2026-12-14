@@ -67,8 +67,11 @@ Trinity bruno/
 
 Trinity/workspace/receipt-test/
 
-# Next.js build and cache directory
+# Build caches, local shortcuts and generated deployment evidence
 .next/
+/.vinext/cache/
+*.lnk
+/DEPLOYMENT_RECEIPT_CI.json
 
 # Archive scratch templates and experiments
 /Archive/templates/

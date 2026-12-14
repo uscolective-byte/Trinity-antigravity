@@ -59,3 +59,14 @@ test('Vercel missing credentials cause failure before production deploy', () => 
   assert.ok(vercelDeploy.includes('Vercel credentials are incomplete; refusing'));
   assert.ok(vercelDeploy.includes('exit 1'));
 });
+
+test('optional Azure image builds from the checkout and remains manual', async () => {
+  const azure = readFileSync(new URL('../.github/workflows/azure-container-webapp.yml', import.meta.url), 'utf8');
+  assert.match(azure, /on:\s+workflow_dispatch:\s+permissions:/);
+  assert.match(azure, /uses: actions\/checkout@v4/);
+  assert.match(azure, /docker\/build-push-action@[^\n]*\n\s+with:\s+context: \./);
+  const config = await import('../next.config.mjs');
+  assert.equal(config.default.output, 'standalone');
+  const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+  assert.match(dockerfile, /\/app\/\.next\/standalone/);
+});
