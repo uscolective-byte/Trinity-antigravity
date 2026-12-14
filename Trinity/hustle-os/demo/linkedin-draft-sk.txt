@@ -1,5 +1,0 @@
-Koľko dopytov na termín musí autoservis vybaviť cez telefón, aj keď zákazník potrebuje len zistiť ďalší krok?
-
-Pripravil som ukážku miniwebu: zákazník si vyberie službu a navrhne dátum. Servis si žiadosť pozrie a termín potvrdí až po dohode.
-
-Hľadám jeden nezávislý autoservis, s ktorým si vyskúšam, čo mu v takomto formulári pomôže a čo je navyše. Ak vedieš servis a chceš vidieť demo, napíš mi.

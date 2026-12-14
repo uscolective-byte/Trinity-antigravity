@@ -259,6 +259,7 @@ export const hustleTaskSchema = z.object({
 }).strict();
 
 export const hustlePdfProposalSchema = z.object({
+  proposal_terms: z.enum(['scope_only', 'catalog_quote']).default('scope_only'),
   title: z.string().trim().min(3).max(160),
   client_name: z.string().trim().max(120).optional().default(''),
   offer_name: z.string().trim().max(160).optional().default(''),
@@ -1977,6 +1978,9 @@ const DEMO_CATEGORY_COPY = Object.freeze({
 
 export async function exportHustleProposalPdf(env, ownerId = 'admin', input = {}) {
   const data = hustlePdfProposalSchema.parse(input);
+  if (data.proposal_terms === 'scope_only' && (data.price_eur || data.checkout_url || hasUnapprovedProposalTerms(data.content))) {
+    throw new HttpError(400, 'A scope-only PDF cannot include pricing, a delivery commitment, or a checkout link.');
+  }
   const bucket = env?.ARTIFACTS || env?.R2;
   if (!bucket) {
     throw new HttpError(503, 'R2 archív (ARTIFACTS) nie je nakonfigurovaný na generovanie PDF.');

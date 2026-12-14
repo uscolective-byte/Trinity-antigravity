@@ -70,6 +70,11 @@ jobs:
         run: |
           node Trinity/scripts/secrets-store-doctor.mjs
           node Trinity/scripts/cloudflare-env-audit.mjs --strict
+      - name: Require canonical Wrangler configuration and safe Hustle draft flow
+        working-directory: .
+        run: |
+          node scripts/sync-root-wrangler.mjs --check
+          node --test Trinity/tests/hustle-worker.test.mjs Trinity/tests/linkedin-hustle.test.mjs
       - name: Verify private Hustle Scout Worker bundle
         run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle-scout.jsonc --outdir "$RUNNER_TEMP/trinity-hustle-scout"
       - name: Verify private Hustle Worker bundle
