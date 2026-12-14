@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeWorkerSnapshot} from './audit-worker-graph.mjs';
+function fixture(){return {workerSettings:[{name:'trinity',ok:true,deps:[['B','worker-b','production',null],['B2','worker-b','production',null]]},{name:'worker-b',ok:true,deps:[]},{name:'templ',ok:true,deps:[]}],customDomains:[{service:'trinity'}],zoneRoutes:[{zone:'auru.example',visible:true,routes:[]}],candidateIngress:[{name:'templ',cronCount:0,workersDev:true}]};}
+test('duplicate targets do not imply duplicate behavior; orphan never allowed to delete',()=>{let x=analyzeWorkerSnapshot(fixture());assert.equal(x.rootBindings,2);assert.equal(x.aliases[0].target,'worker-b');assert.deepEqual(x.candidates.map(c=>[c.name,c.workersDev,c.deleteAllowed]),[['templ',true,false]]);});
+test('a direct route protects a service even without an inbound binding',()=>{let f=fixture();f.zoneRoutes[0].routes.push(['app.auru.example/*','templ']);assert.deepEqual(analyzeWorkerSnapshot(f).candidates,[]);});
+test('incomplete settings or routing cannot classify deletion candidates',()=>{let f=fixture();f.workerSettings[0].ok=false;assert.deepEqual(analyzeWorkerSnapshot(f).candidates,[]);f=fixture();f.zoneRoutes[0].visible=false;assert.deepEqual(analyzeWorkerSnapshot(f).candidates,[]);});
+test('missing targets are explicit and a different entrypoint is not an alias',()=>{let f=fixture();f.workerSettings[0].deps[1][3]='OtherEntrypoint';f.workerSettings[0].deps.push(['NEW','missing','production',null]);let z=analyzeWorkerSnapshot(f);assert.equal(z.aliases.length,0);assert.deepEqual(z.missing,[{source:'trinity',binding:'NEW',target:'missing'}]);});
