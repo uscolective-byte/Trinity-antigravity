@@ -70,6 +70,7 @@ Trinity/workspace/receipt-test/
 # Build caches, local shortcuts and generated deployment evidence
 .next/
 /.vinext/cache/
+/.cloudflare/
 *.lnk
 /DEPLOYMENT_RECEIPT_CI.json
 

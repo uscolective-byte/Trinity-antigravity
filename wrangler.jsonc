@@ -101,7 +101,10 @@
     "TRINITY_AUTO_MERGE": "false",
     "AI_FAST_FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "META_APP_ID": "1105151122389213",
-    "META_GRAPH_VERSION": "v26.0"
+    "META_GRAPH_VERSION": "v26.0",
+    "TRINITY_OWNER_EVM_WALLET": "0xeD9777Ea27f04BBC66b788F540214475EF877135",
+    "TRINITY_OWNER_EVM_NETWORK": "base",
+    "TTK_PAYMENT_RECIPIENT": "0xeD9777Ea27f04BBC66b788F540214475EF877135"
   },
   "worker_loaders": [
     {
@@ -139,10 +142,6 @@
     }
   ],
   "kv_namespaces": [
-    {
-      "binding": "PC_STATE",
-      "id": "a9c7be57d9864514a7f3f3a64e0946f7"
-    },
     {
       "binding": "Mastermind",
       "id": "0b92ed2717d742daa860f1827797297f"
@@ -402,6 +401,78 @@
     {
       "binding": "AI_INFERENCE_SERVICE",
       "service": "trinity-chat-inference"
+    },
+    {
+      "binding": "AURU_DEV_HOLDING_SERVICE",
+      "service": "auru-dev-holding"
+    },
+    {
+      "binding": "DEV_NEXT_SERVICE",
+      "service": "trinity-dev-next"
+    },
+    {
+      "binding": "HEALTH_SERVICE",
+      "service": "trinity-health"
+    },
+    {
+      "binding": "HUSTLE_COMMS_SERVICE",
+      "service": "trinity-hustle-comms-production"
+    },
+    {
+      "binding": "HUSTLE_LEDGER_SERVICE",
+      "service": "trinity-hustle-ledger-production"
+    },
+    {
+      "binding": "HUSTLE_MEMORY_SERVICE",
+      "service": "trinity-hustle-memory-production"
+    },
+    {
+      "binding": "HUSTLE_PRODUCT_SERVICE",
+      "service": "trinity-hustle-product-production"
+    },
+    {
+      "binding": "HUSTLE_QUALITY_SERVICE",
+      "service": "trinity-hustle-quality-production"
+    },
+    {
+      "binding": "HUSTLE_SCOUT_SERVICE",
+      "service": "trinity-hustle-scout"
+    },
+    {
+      "binding": "MINIWEB_TRAINING_SERVICE",
+      "service": "trinity-miniweb-training-20261212"
+    },
+    {
+      "binding": "MORHFEUS_SERVICE",
+      "service": "trinity-morhfeus"
+    },
+    {
+      "binding": "PUBLIC_ENTRY_SERVICE",
+      "service": "trinity-public-entry"
+    },
+    {
+      "binding": "TOOLS_SERVICE",
+      "service": "trinity-tools"
+    },
+    {
+      "binding": "TRAINING_INBOUND_SERVICE",
+      "service": "trinity-company-training-inbound"
+    },
+    {
+      "binding": "TRAINING_PROOF_SERVICE",
+      "service": "auru-dev-training-proof"
+    },
+    {
+      "binding": "TREASURY_SERVICE",
+      "service": "trinity-treasury"
+    },
+    {
+      "binding": "TRINITY_BRIDGE_SERVICE",
+      "service": "trinity-bridge"
+    },
+    {
+      "binding": "TRUTH_VERIFIER_SERVICE",
+      "service": "trinityguardiantruthverifierworker"
     }
   ],
   "secrets_store_secrets": [
@@ -443,9 +514,12 @@
         "TRINITY_OWNER_EMAIL": "saboivan2008@gmail.com",
         "TRINITY_OWNER_EMAILS": "saboivan2008@gmail.com,uscolective@gmail.com,usc31@auru.space",
         "GOOGLE_ENABLED": "false",
+        "GOOGLE_OWNER_RECOVERY_EMAIL": "saboivan2008@gmail.com,uscolective@gmail.com",
         "GOOGLE_CLIENT_ID": "618392104829-trinity-auru-space.apps.googleusercontent.com",
         "GOOGLE_REDIRECT_URI": "https://auru.space/auth/google/callback",
         "GOOGLE_PROJECT_ID": "tangential-osprey-dl7cp",
+        "TRINITY_DRIVE_PICKER_CLIENT_ID": "737706781528-j7qme6gob1rqeovldl9995s4bjjg8srr.apps.googleusercontent.com",
+        "TRINITY_DRIVE_PICKER_APP_ID": "737706781528",
         "FIREBASE_PROJECT_ID": "trinity-morhfeus-20261001",
         "GOOGLE_SERVICES_ENABLED": "generativelanguage.googleapis.com,aiplatform.googleapis.com,cloudresourcemanager.googleapis.com,storage.googleapis.com,firestore.googleapis.com,people.googleapis.com,drive.googleapis.com,docs.googleapis.com,sheets.googleapis.com",
         "TRINITY_ENV": "production",
@@ -461,10 +535,21 @@
         "TRINITY_AUTO_MERGE": "false",
         "AI_FAST_FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         "META_APP_ID": "1105151122389213",
-        "META_GRAPH_VERSION": "v26.0"
+        "META_GRAPH_VERSION": "v26.0",
+        "TRINITY_OWNER_EVM_WALLET": "0xeD9777Ea27f04BBC66b788F540214475EF877135",
+        "TRINITY_OWNER_EVM_NETWORK": "base",
+        "TTK_PAYMENT_RECIPIENT": "0xeD9777Ea27f04BBC66b788F540214475EF877135"
       },
+      "worker_loaders": [
+        {
+          "binding": "hustleee"
+        }
+      ],
       "ai": {
         "binding": "AI"
+      },
+      "browser": {
+        "binding": "BROWSER"
       },
       "d1_databases": [
         {
@@ -485,22 +570,12 @@
           "database_id": "5b792055-97cf-4d8a-8145-d588c83c54df"
         },
         {
-          "binding": "trinity_basterix",
-          "database_name": "trinity-pc-bridge",
-          "database_id": "39be1f38-f710-4df4-9202-5bdbb8febf57",
-          "remote": true
-        },
-        {
           "binding": "TAP_DB",
           "database_name": "trinity-tap-production",
           "database_id": "9baf0ec8-63fc-4a55-a837-bcb8c8b4f141"
         }
       ],
       "kv_namespaces": [
-        {
-          "binding": "PC_STATE",
-          "id": "7eb48d414296418f9c60d87f8c602956"
-        },
         {
           "binding": "Mastermind",
           "id": "0b92ed2717d742daa860f1827797297f"
@@ -573,6 +648,11 @@
         {
           "binding": "HUSTLE_OS",
           "service": "trinity-hustle-os-production"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_SUMMARY",
+          "service": "trinity-pc-bridge-v3",
+          "entrypoint": "ProductionBridgeStatus"
         },
         {
           "binding": "PC_BRIDGE_V3_STATUS",
@@ -741,6 +821,78 @@
         {
           "binding": "AI_INFERENCE_SERVICE",
           "service": "trinity-chat-inference"
+        },
+        {
+          "binding": "AURU_DEV_HOLDING_SERVICE",
+          "service": "auru-dev-holding"
+        },
+        {
+          "binding": "DEV_NEXT_SERVICE",
+          "service": "trinity-dev-next"
+        },
+        {
+          "binding": "HEALTH_SERVICE",
+          "service": "trinity-health"
+        },
+        {
+          "binding": "HUSTLE_COMMS_SERVICE",
+          "service": "trinity-hustle-comms-production"
+        },
+        {
+          "binding": "HUSTLE_LEDGER_SERVICE",
+          "service": "trinity-hustle-ledger-production"
+        },
+        {
+          "binding": "HUSTLE_MEMORY_SERVICE",
+          "service": "trinity-hustle-memory-production"
+        },
+        {
+          "binding": "HUSTLE_PRODUCT_SERVICE",
+          "service": "trinity-hustle-product-production"
+        },
+        {
+          "binding": "HUSTLE_QUALITY_SERVICE",
+          "service": "trinity-hustle-quality-production"
+        },
+        {
+          "binding": "HUSTLE_SCOUT_SERVICE",
+          "service": "trinity-hustle-scout"
+        },
+        {
+          "binding": "MINIWEB_TRAINING_SERVICE",
+          "service": "trinity-miniweb-training-20261212"
+        },
+        {
+          "binding": "MORHFEUS_SERVICE",
+          "service": "trinity-morhfeus"
+        },
+        {
+          "binding": "PUBLIC_ENTRY_SERVICE",
+          "service": "trinity-public-entry"
+        },
+        {
+          "binding": "TOOLS_SERVICE",
+          "service": "trinity-tools"
+        },
+        {
+          "binding": "TRAINING_INBOUND_SERVICE",
+          "service": "trinity-company-training-inbound"
+        },
+        {
+          "binding": "TRAINING_PROOF_SERVICE",
+          "service": "auru-dev-training-proof"
+        },
+        {
+          "binding": "TREASURY_SERVICE",
+          "service": "trinity-treasury"
+        },
+        {
+          "binding": "TRINITY_BRIDGE_SERVICE",
+          "service": "trinity-bridge"
+        },
+        {
+          "binding": "TRUTH_VERIFIER_SERVICE",
+          "service": "trinityguardiantruthverifierworker"
         }
       ],
       "secrets_store_secrets": [

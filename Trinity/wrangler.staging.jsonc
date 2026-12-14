@@ -95,10 +95,6 @@
     {
       "binding": "Mastermind",
       "id": "76f5a49c1225477db2bab019fdc2a50d"
-    },
-    {
-      "binding": "PC_STATE",
-      "id": "7335f27a99574fe097010cec9c602cb6"
     }
   ],
   "r2_buckets": [
