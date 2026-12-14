@@ -1,7 +1,9 @@
 [CmdletBinding()]
+
+
 param(
   [switch]$PushToWorker,
-  [ValidateSet('production','staging')][string]$Environment = 'production'
+  [ValidateSet('production', 'staging')][string]$Environment = 'production'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -40,7 +42,8 @@ try {
     try {
       if ($Environment -eq 'staging') {
         $plain | npx wrangler secret put CLOUDFLARE_API_TOKEN --env staging
-      } else {
+      }
+      else {
         $plain | npx wrangler secret put CLOUDFLARE_API_TOKEN
       }
       if ($LASTEXITCODE -ne 0) { throw "wrangler secret put skoncil s kodom $LASTEXITCODE" }
