@@ -5,7 +5,7 @@ Táto príručka rozlišuje implementáciu v zdroji, uloženú konfiguráciu, au
 <details>
 <summary>1. Architektúra, domény a dáta</summary>
 
-Podľa aktuálneho `src/architecture.js` a konfigurácie `wrangler.jsonc` obe domény `auru.space` a `auru.dev` obsluhuje jeden Worker `trinity`. Zdieľajú produkčné dáta; doména `.dev` už sama osebe neoznačuje izolované testovacie prostredie. Bezpečný lokálny vývoj preto používaj na localhost s lokálnymi dátami.
+`auru.space` je produkcia. `auru.dev` je podľa rozhodnutia majiteľa mimo produkčných zmien; automaticky ju nepripájaj k produkčným dátam ani ju nepoužívaj na produkčné nasadenie. Kontrola Cloudflare z 14. decembra 2026 potvrdila, že `auru.space` smeruje na `trinity` a `auru.dev` na `auru-dev-holding`. Pred každou zmenou over aktuálne priradenie v Cloudflare.
 
 | Súčasť | Úloha | Čo je dôkaz fungovania |
 | --- | --- | --- |
@@ -35,6 +35,13 @@ Rozpočet musí zahŕňať všetky pokusy poskytovateľa, fallbacky, kroky nást
 „Spracúvam“ alebo „Premýšľam“ označuje skutočne čakajúcu požiadavku. Stručné štádiá možno odvodiť z reálnych udalostí; nevymýšľať percentá, falošné kroky ani interné uvažovanie modelu. Pri chybe alebo ukončení sa indikátor vypne.
 
 Odpoveď má jasne rozlišovať návrh, výpočet, údaj zo zdroja, chýbajúcu autorizáciu a dokončenú akciu. Pri tvrdení o vykonaní musí existovať potvrdenie nástroja s výsledkom, časom a identifikátorom. Zlyhanie treba oznámiť; odpoveď ho nesmie nahradiť vymysleným úspechom.
+
+Pri stavových otázkach o integráciách používaj tieto pravidlá:
+
+- **Konfigurácia:** Existencia kľúča alebo bindingu potvrdzuje len nastavenie. Výpis katalógu neznamená funkčný plugin.
+- **Overený stav:** Prijmi iba úspešnú odpoveď pre konkrétny účet, službu alebo repozitár s vlastným potvrdením nástroja. Verejné čítanie GitHubu nepotvrdzuje prihlásenie ani právo zapisovať. Chýbajúci počet, vetvu alebo odkaz nedopĺňaj predvolenou hodnotou.
+- **Lokálny PC Bridge:** Čerstvý podpísaný heartbeat dokazuje iba to, že brána podala hlásenie. Neoveruje vykonávanie úloh a jeho výpadok sám osebe nehovorí nič o dostupnosti cloudových nástrojov.
+- **Zápis a reset:** Návrh, schválenie ani prijatie požiadavky nie sú výsledok. Pri mazaniach potvrď cieľové prostredie, presný rozsah a zachované dáta; po vykonaní zopakuj kontrolný dotaz. API kľúče, prihlasovanie a prepojenia u poskytovateľov sú samostatné zásahy.
 
 Pri dlhom rozhovore sa posúvajú správy, písanie zostáva dostupné. Keď používateľ číta staršie správy, nové odpovede ho nemajú násilne presúvať. Overiť počítač, mobilnú klávesnicu, dlhý text, zväčšenie a ovládanie klávesnicou.
 

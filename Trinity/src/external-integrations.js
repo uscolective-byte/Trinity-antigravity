@@ -172,7 +172,11 @@ export async function manageGitHub(env, actor = 'trinity', action = 'status', pa
   if (action === 'status' || action === 'repo_info') {
     try {
       const resp = await fetch(`https://api.github.com/repos/${repo}`, { headers });
-      const data = await resp.json().catch(() => ({}));
+      const data = await resp.json().catch(() => null);
+      if(!resp.ok || !data || typeof data.name!=='string' || !data.name.trim()
+        || (typeof data.full_name==='string' && data.full_name.toLowerCase()!==repo.toLowerCase())) {
+        return {success:false,repo,authenticated:false,error:'GitHub did not return verifiable repository metadata.'};
+      }
       // Public repository read succeeds even if a supplied token is invalid.
       let authenticated=false;
       if(token&&resp.ok){
@@ -186,12 +190,12 @@ export async function manageGitHub(env, actor = 'trinity', action = 'status', pa
         repo: repo,
         authenticated,
         details: {
-          name: resp.ok ? data.name || null : null,
-          stars: data.stargazers_count || 0,
-          open_issues: data.open_issues_count || 0,
-          default_branch: data.default_branch || 'main',
-          visibility: data.visibility || 'public',
-          html_url: data.html_url || `https://github.com/${repo}`
+          name: data.name,
+          stars: Number.isSafeInteger(data.stargazers_count)&&data.stargazers_count>=0?data.stargazers_count:null,
+          open_issues: Number.isSafeInteger(data.open_issues_count)&&data.open_issues_count>=0?data.open_issues_count:null,
+          default_branch: typeof data.default_branch==='string'&&data.default_branch.trim()?data.default_branch:null,
+          visibility: typeof data.visibility==='string'&&data.visibility.trim()?data.visibility:null,
+          html_url: typeof data.html_url==='string'&&data.html_url.trim()?data.html_url:null
         }
       };
     } catch (e) {

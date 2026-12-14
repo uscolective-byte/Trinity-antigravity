@@ -166,6 +166,39 @@ export function toolReceiptForOutcome(tool,outcome,verifiedAt=new Date().toISOSt
   }
   return {tool,status:'completed',effect:'read',evidence_source:'tool-response',verified_at:verifiedAt};
 }
+export function directReadStatusReceipt(tool,outcome,verifiedAt=new Date().toISOString()){
+  const receipt=toolReceiptForOutcome(tool,outcome,verifiedAt);
+  if(receipt.status!=='completed'){
+    // Keep diagnostics useful without echoing provider errors that may contain credentials.
+    return {tool,status:receipt.status,effect:receipt.effect,verified_at:verifiedAt};
+  }
+  if(outcome?._evidence?.effect!=='read'||typeof receipt.receipt_id!=='string'||!receipt.receipt_id.trim()
+    ||(tool==='cloudflare_manage'&&(outcome.verified!==true||outcome.success!==true))
+    ||(tool==='github_manage'&&outcome.success!==true)
+    ||(tool==='integration_status'&&!Array.isArray(outcome.integrations))){
+    return {tool,status:'not_verified',effect:'diagnostic',verified_at:verifiedAt};
+  }
+  return receipt;
+}
+
+async function presentDirectReadStatus({env,agent,id,tool,args,model,format,language}){
+  const started=Date.now();
+  let outcome;
+  try { outcome=await runTool(env,agent,tool,args); }
+  catch { outcome={success:false}; }
+  const receipt=directReadStatusReceipt(tool,outcome);
+  const completed=receipt.status==='completed';
+  const fallback=language==='en'
+    ? 'The status could not be verified. No change was made.'
+    : 'Stav sa nepodarilo overiť. Žiadnu zmenu som neurobila.';
+  const configurationOnly=tool==='cloudflare_manage'&&receipt.status==='not_verified'
+    &&outcome?.source==='edge_bindings'&&outcome.success===true;
+  const text=completed||configurationOnly?format(outcome):fallback;
+  const unresolved=unresolvedToolOutcome([receipt],language);
+  return {text,model,provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:Date.now()-started,
+    ...(unresolved?{execution_status:unresolved.execution_status}:{})};
+}
+
 export function unresolvedToolOutcome(toolLog,language='sk'){
   const unresolved=latestToolOutcomes(toolLog).filter(r=>r?.status!=='completed');
   if(!unresolved.length)return null;
@@ -484,25 +517,13 @@ async function runAgentUnchecked(env, id, task, context='', provider='workers-ai
     return {text,model:'trinity-slide-engine',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:Date.now()-started};
   }
   if(activeTools.includes('integration_status')&&isIntegrationStatusRequest(task)){
-    const started=Date.now();
-    const outcome=await runTool(env,agent,'integration_status',{});
-    const receipt={tool:'integration_status',status:'completed',effect:'read',receipt_id:`integrations:${Date.now()}`,verified_at:new Date().toISOString()};
-    const text=formatIntegrationStatus(outcome);
-    return {text,model:'trinity-integration-hub',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:Date.now()-started};
+    return presentDirectReadStatus({env,agent,id,tool:'integration_status',args:{},model:'trinity-integration-hub',format:formatIntegrationStatus,language});
   }
   if(activeTools.includes('cloudflare_manage')&&isCloudflareRequest(task)){
-    const started=Date.now();
-    const outcome=await runTool(env,agent,'cloudflare_manage',{action:'status'});
-    const receipt={tool:'cloudflare_manage',status:'completed',effect:'read',receipt_id:`cf:${Date.now()}`,verified_at:new Date().toISOString()};
-    const text=formatCloudflareStatus(outcome);
-    return {text,model:'trinity-cloudflare-ops',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:Date.now()-started};
+    return presentDirectReadStatus({env,agent,id,tool:'cloudflare_manage',args:{action:'status'},model:'trinity-cloudflare-ops',format:formatCloudflareStatus,language});
   }
   if(activeTools.includes('github_manage')&&isGithubRequest(task)){
-    const started=Date.now();
-    const outcome=await runTool(env,agent,'github_manage',{action:'status'});
-    const receipt={tool:'github_manage',status:'completed',effect:'read',receipt_id:`gh:${Date.now()}`,verified_at:new Date().toISOString()};
-    const text=formatGitHubStatus(outcome);
-    return {text,model:'trinity-github-ops',provider:'internal',agent_id:id,tool_log:[receipt],truth:truthStatus(text,[receipt]),duration_ms:Date.now()-started};
+    return presentDirectReadStatus({env,agent,id,tool:'github_manage',args:{action:'status'},model:'trinity-github-ops',format:formatGitHubStatus,language});
   }
   if(activeTools.includes('wallet_terminals_status')&&isWalletTerminalRequest(task)){
     const started=Date.now();
