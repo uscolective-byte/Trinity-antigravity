@@ -53,6 +53,7 @@ Trinity/workspace/scripts/*.ps1
 Local-Gateway/data/
 **/.gemini/
 **/.mcp.json
+**/.mcp.json.backup-*
 Trinity bruno/
 **/bruno/
 

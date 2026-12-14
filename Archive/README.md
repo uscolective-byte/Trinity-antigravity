@@ -1,12 +1,7 @@
-# Archív Trinity
+# Trinity Archive
 
-`cloudflare-exports/` obsahuje šesť pôvodných surových multipart exportov Cloudflare.
-Tieto súbory nie sú spustiteľný JavaScript a nie sú vstupom aktívneho buildu.
-Obsah je zachovaný bez zmeny; prípona `.multipart.txt` zabraňuje zámene s modulmi.
+This directory holds archived compatibility templates required by legacy health-probe tests (`tests/adversarial-m3-aura.test.mjs` and `tests/test-health.mjs`).
 
-Aktívny Worker: `Trinity/src/index.js`, konfigurácia `Trinity/wrangler.jsonc`.
-Koreňové `src/` sú kompatibilné odkazy na kanonický zdroj. Nie sú to staré kópie.
-`Trinity/src/v4/` obsahuje používané moduly; názov verzie nie je dôvod na vymazanie.
-
-The duplicate migration was removed from the current tree. The canonical file is
-`Trinity/migrations/0033_copilot_audit.sql`; the old copy is still in Git history.
+- `legacy-templates/`: Retained only for existing worker-entrypoint health-contract tests until those templates are retired from `scripts/lib/worker-deployments.mjs`.
+- `cloudflare-exports/`: Removed (six non-executable raw Cloudflare multipart dumps; canonical sources live in `Trinity/services/`, and historical exports remain in Git history).
+- Canonical production Worker: `Trinity/src/index.js` with `Trinity/wrangler.jsonc` (mirrored to root `wrangler.jsonc` via `node scripts/sync-root-wrangler.mjs`).
