@@ -9,7 +9,7 @@ import {
   verifyTerminalCharge
 } from '../src/wallet-terminals.js';
 
-const OWNER_BASE_WALLET = '0x0000000000000000000000000000000000009999';
+const OWNER_BASE_WALLET = '0xeD9777Ea27f04BBC66b788F540214475EF877135';
 const LEGACY_POLYGON_WALLET = '0x0000000000000000000000000000000000001234';
 const OTHER_OWNER_WALLET = '0x0000000000000000000000000000000000005678';
 
@@ -132,7 +132,11 @@ test('Base wallet pinning: failed D1 batch rolls back charge insert atomically w
 
 test('Base wallet pinning: legacy unpinned charges enforce strict owner isolation', async () => {
   const { sqlite, DB } = createSqliteD1();
-  const env = { DB };
+  const env = {
+    DB,
+    TRINITY_OWNER_EVM_WALLET: OWNER_BASE_WALLET,
+    TRINITY_OWNER_EVM_NETWORK: 'base'
+  };
   const observedLogs = [];
 
   await withMockedNetwork({
@@ -173,7 +177,7 @@ test('Base wallet pinning: legacy unpinned charges enforce strict owner isolatio
       ) VALUES(?, ?, 2000, 'EUR', 'Unconfigured guest legacy invoice', '10000002', 'crypto', 'pending', 'polygon', '20000000', 100, 1.0, '2026-12-14')
     `).run(gammaChargeId, 'owner-gamma');
 
-    // 1. owner-alpha falls back to owner-alpha's own legacy Polygon profile (not owner-beta).
+    // 1. owner-alpha falls back to owner-alpha's own legacy Polygon profile (not owner-beta and not TRINITY_OWNER_EVM_WALLET).
     const alphaRes = await verifyTerminalCharge(env, 'owner-alpha', { charge_id: legacyChargeId });
     assert.equal(alphaRes.verified, false);
     assert.equal(alphaRes.checked, true);
@@ -191,7 +195,7 @@ test('Base wallet pinning: legacy unpinned charges enforce strict owner isolatio
       (err) => err.status === 404
     );
 
-    // 3. Non-owner owner-gamma with no crypto_address must NOT inherit another owner's wallet.
+    // 3. Non-owner owner-gamma with no crypto_address must NOT inherit another owner's wallet or TRINITY_OWNER_EVM_WALLET.
     const gammaRes = await verifyTerminalCharge(env, 'owner-gamma', { charge_id: gammaChargeId });
     assert.equal(gammaRes.verified, false);
     assert.equal(gammaRes.checked, false);
@@ -335,5 +339,51 @@ test('Base wallet pinning: new Base USDC charges pin owner wallet while open leg
     assert.equal(observedLogs[2].url, CRYPTO_CHAINS.base.rpc);
     assert.equal(observedLogs[2].contract, CRYPTO_CHAINS.base.usdc);
     assert.ok(observedLogs[2].recipientTopic.endsWith(OWNER_BASE_WALLET.slice(2).toLowerCase()));
+  });
+});
+
+test('Base wallet pinning: TRINITY_OWNER_EVM_WALLET env fallback creates and pins Base USDC charge immutably', async () => {
+  const { sqlite, DB } = createSqliteD1();
+  const env = {
+    DB,
+    TRINITY_OWNER_EVM_WALLET: OWNER_BASE_WALLET,
+    TRINITY_OWNER_EVM_NETWORK: 'base'
+  };
+  const observedLogs = [];
+
+  await withMockedNetwork({
+    onGetLogs(url, filter) {
+      observedLogs.push({ url, contract: filter.address, recipientTopic: filter.topics[2] });
+      return [];
+    }
+  }, async () => {
+    // Owner 'admin' has no D1 row yet -> uses env TRINITY_OWNER_EVM_WALLET on Base and pins it atomically.
+    const envCharge = await createPaymentTerminalCharge(env, 'admin', {
+      amount_eur: 15,
+      purpose: 'Env-wired Base owner charge',
+      terminal_type: 'crypto'
+    });
+    assert.equal(envCharge.channels.crypto.network, 'base');
+    assert.equal(envCharge.channels.crypto.chain_id, 8453);
+    assert.equal(envCharge.channels.crypto.address, OWNER_BASE_WALLET);
+
+    // Later changing D1 profile to a different wallet/network must NOT retarget the already-pinned charge.
+    await saveWalletTerminalConfig(env, 'admin', {
+      crypto_address: OTHER_OWNER_WALLET,
+      crypto_network: 'arbitrum'
+    });
+
+    const verifyRes = await verifyTerminalCharge(env, 'admin', { charge_id: envCharge.charge_id });
+    assert.equal(verifyRes.verified, false);
+    assert.equal(verifyRes.checked, true);
+    assert.equal(observedLogs.length, 1);
+    assert.equal(observedLogs[0].url, CRYPTO_CHAINS.base.rpc);
+    assert.equal(observedLogs[0].contract, CRYPTO_CHAINS.base.usdc);
+    assert.ok(observedLogs[0].recipientTopic.endsWith(OWNER_BASE_WALLET.slice(2).toLowerCase()));
+
+    const row = sqlite.prepare(
+      'SELECT address FROM ops_terminal_charge_recipients WHERE owner_id=? AND charge_id=?'
+    ).get('admin', envCharge.charge_id);
+    assert.equal(row.address, OWNER_BASE_WALLET);
   });
 });
