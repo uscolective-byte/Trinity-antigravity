@@ -806,6 +806,45 @@ async function route(request,env,ctx,authContext=null){
     const block=await ledger.appendBlock(authority.actor,'BRIDGE_TUNNEL_REGISTERED',{tunnel_host:new URL(tunnelUrl).hostname,channel:authority.channel},'cloud_bridge_gate');
     return json({ok:true,status:'TUNNEL_REGISTERED',meta:{...meta,tunnel_url:'[REDACTED_IN_PUBLIC_LOG]'},d1_ledger_receipt:block});
   }
+  if(path==='/api/bridge/mcp'){
+    if(request.method!=='POST')throw new HttpError(405,'MCP tunnel only supports POST requests.');
+    const bridgeToken=await authorizeBridgeProxy(request,env);
+    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))throw new HttpError(415,'MCP tunnel only accepts application/json.');
+    const body=await readJSON(request,64000);
+    if(!body||typeof body!=='object'||Array.isArray(body)||body.jsonrpc!=='2.0'||typeof body.method!=='string')throw new HttpError(400,'Invalid JSON-RPC request.');
+    const supportedMethods=new Set(['initialize','notifications/initialized','ping','tools/list','tools/call']);
+    if(!supportedMethods.has(body.method))throw new HttpError(400,'MCP method is not allowed over the PC tunnel.');
+    if(body.method==='tools/call'&&!['pc_status','pc_workspace_list','pc_workspace_read'].includes(body.params?.name))throw new HttpError(403,'Tool is not allowed over the PC MCP tunnel.');
+    let tunnelMeta=null;
+    if(env.PC_STATE){try{tunnelMeta=JSON.parse(await env.PC_STATE.get('bridge:tunnel_meta')||'null');}catch{}}
+    if(!tunnelMeta&&env.Mastermind){try{tunnelMeta=JSON.parse(await env.Mastermind.get('bridge:tunnel_meta')||'null');}catch{}}
+    const tunnelUrl=registeredBridgeTunnelUrl(tunnelMeta);
+    if(!tunnelUrl)throw new HttpError(503,'Cloudflare Tunnel for the local PC MCP server is not registered.');
+    let bridgeRes;
+    try{
+      bridgeRes=await fetch(`${tunnelUrl}/mcp`,{
+        method:'POST',
+        redirect:'manual',
+        headers:{
+          'Content-Type':'application/json',
+          'X-Trinity-Bridge-Token':bridgeToken,
+          ...(request.headers.get('MCP-Protocol-Version')?{'MCP-Protocol-Version':request.headers.get('MCP-Protocol-Version')}:{})
+        },
+        body:JSON.stringify(body),
+        signal:AbortSignal.timeout(35000)
+      });
+    }catch(error){
+      throw new HttpError(502,`Local PC MCP server is unreachable: ${error.message}`);
+    }
+    if(bridgeRes.status>=300&&bridgeRes.status<400)throw new HttpError(502,'Local PC MCP server returned a redirect; redirects are not allowed over the tunnel.');
+    const responseBytes=await bridgeRes.arrayBuffer();
+    if(responseBytes.byteLength>1_000_000)throw new HttpError(502,'Local PC MCP server response exceeded the size limit.');
+    return new Response(responseBytes,{status:bridgeRes.status,headers:{
+      'Content-Type':bridgeRes.headers.get('Content-Type')||'application/json',
+      'Cache-Control':'no-store',
+      'X-Content-Type-Options':'nosniff'
+    }});
+  }
   if((path==='/api/bridge'||path==='/api/bridge/execute')&&request.method==='POST'){
     const authority=await authorizeBridgeRequest(request,env);
     const body=await readJSON(request,64000);
