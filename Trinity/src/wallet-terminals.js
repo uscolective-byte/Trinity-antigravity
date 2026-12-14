@@ -91,6 +91,9 @@ async function ensureTerminalTables(env) {
       purpose TEXT NOT NULL, variable_symbol TEXT, terminal_type TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
       payer_name TEXT, crypto_chain TEXT, crypto_units TEXT, crypto_start_block INTEGER, fx_rate REAL, fx_date TEXT,
       evidence_type TEXT, evidence_ref TEXT, confirmed_at TEXT, created_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS ops_terminal_charge_recipients (
+      owner_id TEXT NOT NULL, charge_id TEXT NOT NULL, address TEXT NOT NULL,
+      PRIMARY KEY (owner_id, charge_id))`,
     `CREATE TABLE IF NOT EXISTS ops_terminal_payouts_v2 (
       id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'EUR',
       destination_type TEXT NOT NULL, target TEXT NOT NULL, recipient_name TEXT, note TEXT, reference TEXT,
@@ -500,7 +503,7 @@ export async function createPaymentTerminalCharge(env, ownerId = 'admin', input 
     }
   }
 
-  let cryptoMeta = { chain: null, units: null, startBlock: null, fx: null };
+  let cryptoMeta = { chain: null, units: null, startBlock: null, fx: null, recipient: null };
   if (want('crypto')) {
     if (!terms.crypto.configured) {
       channels.crypto = { available: false, reason: 'Krypto adresa nie je nastavená.' };
@@ -521,7 +524,7 @@ export async function createPaymentTerminalCharge(env, ownerId = 'admin', input 
           uri, qr_svg: generateQrSvg(uri), auto_verifiable: startBlock !== null,
           note: `Pošli presne ${usdc.toFixed(2)} USDC v sieti ${chain.label}. Overenie na blockchaine vykonáš tlačidlom Overiť.`
         };
-        cryptoMeta = { chain: terms.crypto.network, units: units.toString(), startBlock, fx };
+        cryptoMeta = { chain: terms.crypto.network, units: units.toString(), startBlock, fx, recipient: terms.crypto.address };
       }
     }
   }
@@ -567,9 +570,18 @@ export async function createPaymentTerminalCharge(env, ownerId = 'admin', input 
       : { available: false, reason: 'Paysafe konto ani myPaysafe e-mail nie sú nastavené.' };
   }
 
-  await env.DB.prepare(`INSERT INTO ops_terminal_charges_v2(id, owner_id, amount_cents, currency, purpose, variable_symbol, terminal_type, status, payer_name, crypto_chain, crypto_units, crypto_start_block, fx_rate, fx_date)
+  const insertCharge = env.DB.prepare(`INSERT INTO ops_terminal_charges_v2(id, owner_id, amount_cents, currency, purpose, variable_symbol, terminal_type, status, payer_name, crypto_chain, crypto_units, crypto_start_block, fx_rate, fx_date)
     VALUES(?, ?, ?, 'EUR', ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`)
-    .bind(id, ownerId, Math.round(amount * 100), data.purpose, vs, data.terminal_type, data.payer_name || null, cryptoMeta.chain, cryptoMeta.units, cryptoMeta.startBlock, cryptoMeta.fx?.rate || null, cryptoMeta.fx?.date || null).run();
+    .bind(id, ownerId, Math.round(amount * 100), data.purpose, vs, data.terminal_type, data.payer_name || null, cryptoMeta.chain, cryptoMeta.units, cryptoMeta.startBlock, cryptoMeta.fx?.rate || null, cryptoMeta.fx?.date || null);
+  if (cryptoMeta.recipient) {
+    await env.DB.batch([
+      insertCharge,
+      env.DB.prepare('INSERT INTO ops_terminal_charge_recipients(owner_id, charge_id, address) VALUES(?, ?, ?)')
+        .bind(ownerId, id, cryptoMeta.recipient)
+    ]);
+  } else {
+    await insertCharge.run();
+  }
 
   const available = Object.entries(channels).filter(([, v]) => v.available).map(([k]) => k);
   await createTrinityDocument(env, ownerId, {
@@ -600,8 +612,10 @@ export async function verifyTerminalCharge(env, ownerId = 'admin', input = {}) {
   if (!charge.crypto_chain || !charge.crypto_units || charge.crypto_start_block === null || charge.crypto_start_block === undefined) {
     return { charge: mapCharge(charge), verified: false, checked: false, message: 'Automatické overenie existuje iba pre krypto platby s uloženým blokom. Platbu z banky, PayPalu alebo Revolutu potvrď ručne po kontrole výpisu (terminal_confirm).' };
   }
-  const terms = await env.DB.prepare('SELECT crypto_address FROM ops_wallet_terminals WHERE owner_id=?').bind(ownerId).first();
-  const address = terms?.crypto_address ? normalizeEvmAddress(terms.crypto_address) : null;
+  const recipient = await env.DB.prepare('SELECT address FROM ops_terminal_charge_recipients WHERE owner_id=? AND charge_id=?')
+    .bind(ownerId, charge.id).first();
+  const legacy = recipient ? null : await env.DB.prepare('SELECT crypto_address FROM ops_wallet_terminals WHERE owner_id=?').bind(ownerId).first();
+  const address = normalizeEvmAddress(recipient?.address ?? legacy?.crypto_address);
   if (!address) return { charge: mapCharge(charge), verified: false, checked: false, message: 'Krypto adresa už nie je nastavená.' };
   const chain = CRYPTO_CHAINS[charge.crypto_chain];
   const need = BigInt(charge.crypto_units);
