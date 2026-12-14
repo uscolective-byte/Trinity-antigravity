@@ -635,6 +635,7 @@ test('LinkedIn Hustle: runHustleTrinityTask forwards offer_snapshot and retries 
   }, 'basterix', {
     mode: 'proposal',
     offer_id: createdProd.product.id,
+    proposal_terms: 'catalog_quote',
     prompt: 'Priprav cenovú ponuku pre kliniku'
   });
   assert.equal(workerRes.ok, true);
