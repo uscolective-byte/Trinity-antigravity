@@ -1082,18 +1082,16 @@ async function route(request,env,ctx,authContext=null){
     return json({action:await claimSystemAction(env,gateway)});
   }
   if(['/api/pc-bridge', '/api/assistant/pc-bridge'].includes(path)&&request.method==='GET'){
+    const viewer = await authenticate(request, env);
+    if(!viewer.email) throw new HttpError(403,'PC Bridge requires an authenticated user profile.');
     const status = await getPCBridgeStatus(env);
     let kvTelemetry = null;
-    let userEmail = null;
-    try {
-      const u = await authenticate(request, env);
-      userEmail = u?.email;
-    } catch {}
+    const userEmail = viewer.email;
     if(env.PC_STATE){
       if(userEmail){
         try{ kvTelemetry = JSON.parse(await env.PC_STATE.get(`telemetry:user:${userEmail.toLowerCase()}`) || 'null'); }catch{}
       }
-      if(!kvTelemetry){
+      if(!kvTelemetry && viewer.role==='owner'){
         try{ kvTelemetry = JSON.parse(await env.PC_STATE.get('telemetry:latest') || 'null'); }catch{}
       }
     }
@@ -1130,13 +1128,14 @@ async function route(request,env,ctx,authContext=null){
     return json({ ok: true, token, gateway_id: gatewayId, device_name: deviceName, user_email: u.email });
   }
   if(['/api/pc-bridge/telemetry', '/api/assistant/pc-bridge/telemetry'].includes(path)&&request.method==='POST'){
-    const body = await readJSON(request, 64000);
-    let gatewayInfo = null;
-    try { gatewayInfo = await authenticateGateway(request, env); } catch {}
-    const userEmail = gatewayInfo?.userEmail || body.user_email || 'saboivan2008@gmail.com';
-    const gatewayId = gatewayInfo?.gatewayId || body.gateway_id || 'gateway:pc';
+    const gatewayInfo = await authenticateGateway(request, env);
+    const userEmail = gatewayInfo?.userEmail;
+    const gatewayId = gatewayInfo?.gatewayId;
+    if(!userEmail || !gatewayId) throw new HttpError(403,'PC Bridge requires a registered gateway identity.');
+    const input = z.record(z.string(),z.unknown()).parse(await readJSON(request, 64000));
+    const body = {...input,user_email:userEmail,gateway_id:gatewayId};
     if(env.PC_STATE){
-      await env.PC_STATE.put('telemetry:latest', JSON.stringify(body), { expirationTtl: 300 });
+      if(gatewayInfo.isOwner) await env.PC_STATE.put('telemetry:latest', JSON.stringify(body), { expirationTtl: 300 });
       await env.PC_STATE.put(`telemetry:user:${userEmail.toLowerCase()}`, JSON.stringify(body), { expirationTtl: 300 });
       await env.PC_STATE.put(`telemetry:gateway:${gatewayId}`, JSON.stringify(body), { expirationTtl: 300 });
     }
@@ -1144,7 +1143,7 @@ async function route(request,env,ctx,authContext=null){
       await env.trinity_basterix.prepare(
         "INSERT INTO pc_telemetry (id, gateway_id, hostname, platform, uptime, cpu_percent, memory_used_mb, memory_total_mb, disks_json, prislub_verified, last_seen, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT (id) DO UPDATE SET gateway_id=excluded.gateway_id, hostname=excluded.hostname, platform=excluded.platform, uptime=excluded.uptime, cpu_percent=excluded.cpu_percent, memory_used_mb=excluded.memory_used_mb, memory_total_mb=excluded.memory_total_mb, disks_json=excluded.disks_json, prislub_verified=excluded.prislub_verified, last_seen=excluded.last_seen, updated_at=datetime('now')"
       ).bind(
-        body.gateway_id || 'gateway:pc',
+        gatewayId,
         body.hostname || 'PC',
         body.platform || 'win32',
         body.uptime_seconds || 0,
@@ -1156,9 +1155,11 @@ async function route(request,env,ctx,authContext=null){
         body.timestamp || Date.now()
       ).run().catch(()=>{});
     }
-    return json({ ok: true, stored: true, at: Date.now() });
+    return json({ ok: true, stored: Boolean(env.PC_STATE), at: Date.now() });
   }
   if(path==='/api/sync/state'){
+    const viewer=await authenticate(request,env);
+    if(viewer.role!=='owner')throw new HttpError(403,'Cross-domain state requires an owner session.');
     if(request.method==='GET'){
       let syncedState = null, kvTelemetry = null;
       if(env.PC_STATE){

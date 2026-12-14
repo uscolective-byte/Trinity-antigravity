@@ -133,12 +133,6 @@
       "database_id": "5b792055-97cf-4d8a-8145-d588c83c54df"
     },
     {
-      "binding": "trinity_basterix",
-      "database_name": "trinity-pc-bridge",
-      "database_id": "39be1f38-f710-4df4-9202-5bdbb8febf57",
-      "remote": true
-    },
-    {
       "binding": "TAP_DB",
       "database_name": "trinity-tap-production",
       "database_id": "9baf0ec8-63fc-4a55-a837-bcb8c8b4f141"
