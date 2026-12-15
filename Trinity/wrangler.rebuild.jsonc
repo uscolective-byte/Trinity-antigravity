@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "trinity-rebuild-training",
   "main": "src/index.rebuild.js",
-  "compatibility_date": "2026-12-15",
+  "compatibility_date": "2026-11-10",
   "workers_dev": false,
   "preview_urls": false,
   "dev": {

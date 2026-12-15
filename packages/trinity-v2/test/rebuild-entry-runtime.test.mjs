@@ -21,8 +21,9 @@ const modules = Object.fromEntries(await Promise.all(paths.map(async (path) =>
   [path, { type: 'esm', contents: await readFile(new URL(path, root), 'utf8') }],
 )));
 const name = 'trinity-rebuild-training-runtime';
+const config = JSON.parse(await readFile(new URL('Trinity/wrangler.rebuild.jsonc', root), 'utf8'));
 const runtime = new Miniflare({ host: '127.0.0.1', port: 0, workers: [{ config: {
-  name, compatibilityDate: '2026-12-15', manifest: { mainModule, modulesRoot: fileURLToPath(root), modules },
+  name, compatibilityDate: config.compatibility_date, manifest: { mainModule, modulesRoot: fileURLToPath(root), modules },
   env: { REBUILD_MODE: { type: 'text', value: 'local-training' } },
 } }] });
 after(() => runtime.dispose());
