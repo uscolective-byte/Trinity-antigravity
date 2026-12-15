@@ -1,0 +1,71 @@
+const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { fatal: true });
+const maxTokenBytes = 16_384;
+const maxKeySetBytes = 32_768;
+
+function decode(part) {
+  if (!/^[A-Za-z0-9_-]+$/.test(part)) throw new Error('Invalid JWT segment');
+  return Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+}
+function trustedIssuer(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(value)) return null;
+  return value;
+}
+async function publicKeys(response) {
+  if (!response.ok || !response.body) return [];
+  const reader = response.body.getReader();
+  try {
+    let count = 0;
+    let text = '';
+    const streamDecoder = new TextDecoder('utf-8', { fatal: true });
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      count += value.byteLength;
+      if (count > maxKeySetBytes) {
+        reader.cancel().catch(() => {});
+        return [];
+      }
+      text += streamDecoder.decode(value, { stream: true });
+    }
+    const keys = JSON.parse(text + streamDecoder.decode())?.keys;
+    return Array.isArray(keys) ? keys : [];
+  } catch {
+    reader.cancel().catch(() => {});
+    return [];
+  } finally { reader.releaseLock(); }
+}
+
+export async function verifyRebuildAccess(request, env, ctx, fetchKeys = fetch) {
+  const audience = env?.ACCESS_AUDIENCE;
+  if (typeof audience !== 'string' || !audience) return false;
+  if (ctx?.access?.aud === audience) return true;
+  const issuer = trustedIssuer(env?.ACCESS_ISSUER);
+  const token = request.headers.get('cf-access-jwt-assertion');
+  if (!issuer || !token || token.length > maxTokenBytes) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const [header, payload, signature] = parts;
+    const h = JSON.parse(decoder.decode(decode(header)));
+    if (h?.alg !== 'RS256' || typeof h.kid !== 'string' || !h.kid || h.kid.length > 128 ||
+        h.crit !== undefined || h.jku !== undefined || h.jwk !== undefined) return false;
+    const p = JSON.parse(decoder.decode(decode(payload)));
+    const now = Math.floor(Date.now() / 1000);
+    if (p?.iss !== issuer || !Array.isArray(p?.aud) || !p.aud.includes(audience) ||
+        !Number.isSafeInteger(p.exp) || p.exp <= now ||
+        (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
+    const bytes = decode(signature);
+    const keys = await publicKeys(await fetchKeys(issuer + '/cdn-cgi/access/certs', {
+      redirect: 'error', signal: AbortSignal.timeout(2500),
+    }));
+    const jwk = keys.find((k) => k?.kid === h.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') &&
+      (!k.use || k.use === 'sig') && typeof k.n === 'string' && typeof k.e === 'string');
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['verify']);
+    return await crypto.subtle.verify(algorithm, key, bytes, encoder.encode(header + '.' + payload));
+  } catch {
+    return false;
+  }
+}

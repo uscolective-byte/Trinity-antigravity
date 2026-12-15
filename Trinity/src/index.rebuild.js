@@ -1,3 +1,4 @@
+import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
@@ -95,9 +96,8 @@ export default {
           !url.pathname.startsWith(stagingPrefix + '/')) {
         return json({ error: 'not-found' }, 404);
       }
-      // Only trust the runtime's authenticated Access context, never a request header.
-      if (typeof env.ACCESS_AUDIENCE !== 'string' || !env.ACCESS_AUDIENCE ||
-          ctx?.access?.aud !== env.ACCESS_AUDIENCE) {
+      // A route may omit ctx.access; in that case verify the signed Access assertion.
+      if (!await verifyRebuildAccess(request, env, ctx)) {
         return json({ error: 'access-required' }, 403);
       }
       prefix = stagingPrefix;

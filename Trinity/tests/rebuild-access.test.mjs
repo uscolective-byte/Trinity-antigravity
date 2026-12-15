@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { verifyRebuildAccess } from '../src/rebuild-access.js';
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const attacker = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+const env = { ACCESS_AUDIENCE: 'fixture-aud', ACCESS_ISSUER: 'https://owner-team.cloudflareaccess.com' };
+const claims = { iss: env.ACCESS_ISSUER, aud: [env.ACCESS_AUDIENCE], exp: Math.floor(Date.now() / 1000) + 60 };
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'trusted', alg: 'RS256', use: 'sig' };
+const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function jwt(payload = claims, key = privateKey, header = { alg: 'RS256', kid: 'trusted' }) {
+  const data = b64(header) + '.' + b64(payload);
+  return data + '.' + sign('sha256', Buffer.from(data), key).toString('base64url');
+}
+const req = (token) => new Request('https://auru.dev/trinity-rebuild/', {
+  headers: token ? { 'cf-access-jwt-assertion': token } : {},
+});
+const keyset = async (url, opts) => {
+  assert.equal(url, env.ACCESS_ISSUER + '/cdn-cgi/access/certs');
+  assert.equal(opts.redirect, 'error');
+  return Response.json({ keys: [jwk] });
+};
+test('auth route accepts a correctly signed Access assertion when runtime context is missing', async () => {
+  assert.equal(await verifyRebuildAccess(req(jwt()), env, undefined, keyset), true);
+});
+test('unsigned, forged, expired, wrong-audience and wrong-team assertions are refused', async () => {
+  for (const token of ['forged', jwt(claims, attacker), jwt({ ...claims, exp: 1 }),
+    jwt({ ...claims, nbf: claims.exp }), jwt({ ...claims, aud: ['other'] }),
+    jwt({ ...claims, iss: 'https://another.cloudflareaccess.com' }),
+    jwt(claims, privateKey, { alg: 'HS256', kid: 'trusted' })]) {
+    assert.equal(await verifyRebuildAccess(req(token), env, undefined, keyset), false);
+  }
+});
+test('missing configuration, untrusted key host, and key fetch failure fail closed', async () => {
+  assert.equal(await verifyRebuildAccess(req(jwt()), { ...env, ACCESS_ISSUER: 'https://example.com' }, undefined, keyset), false);
+  assert.equal(await verifyRebuildAccess(req(jwt()), env, undefined, async () => { throw Error('offline'); }), false);
+  assert.equal(await verifyRebuildAccess(req(), env, undefined, keyset), false);
+});

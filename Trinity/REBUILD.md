@@ -29,7 +29,8 @@ capabilities, not live integrations.
 The isolated cloud config adds a single Workers AI binding and no production services,
 storage, credentials, schedules, or execution endpoints. The only intended route is
 `https://auru.dev/trinity-rebuild/` plus its own children. The runtime entry requires a
-matching Cloudflare Access audience from the authenticated runtime context; configure
-`ACCESS_AUDIENCE` on deployment from the existing restricted Access app. Without it
+matching Cloudflare Access audience from authenticated runtime context or a signed Access
+assertion. Configure `ACCESS_AUDIENCE` and `ACCESS_ISSUER` from the existing restricted
+Access app and team; the assertion must match both and verify against the official signing keys. Without it
 the Worker fails closed. Never reuse the production Worker name or route. For rollback,
 remove only the pilot path binding; do not enable the old production portal automatically.
