@@ -1,28 +1,25 @@
-# Ochrana osobných údajov Trinity — stav a povinné overenia
+# Ochrana osobných údajov TRINITY (GDPR) — zosynchronizovaný prehľad
 
-**Stav:** pracovný podklad, nie finálne právne vyhlásenie. Aktualizované 12. 11. 2026.
+**Verzia:** `PRIVACY-GDPR-2026.12` · **Aktualizované:** 15. decembra 2026  
+**Prevádzkovateľ:** **Ivan Sabo** (alias **Basterix / Basterix31** · Underground Street Colective, Slovenská republika, EÚ)  
+**Kontakt pre GDPR:** `usc31@auru.space`  
+**Kanonický dokument:** [`docs/legal/PRIVACY_POLICY.md`](../../docs/legal/PRIVACY_POLICY.md) · **Živá webová stránka:** `https://auru.space/privacy`
 
-Predchádzajúce znenie uvádzalo neoverené lehoty uchovávania, právne základy, rozsah šifrovania, poskytovateľov, kontakty a prevádzkové garancie. Tieto tvrdenia sa tu zámerne neopakujú ako fakty. Pozri [právny a súkromný audit](PRAVNE-A-SUKROMIE-POUZITIE-AUDIT.md).
+---
 
-## Čo treba doplniť pred finálnym zverejnením
+## Základné pravidlá a rozsah spracúvania
 
-- potvrdiť právne meno a adresu prevádzkovateľa, kontakt a prípadnú zodpovednú osobu,
-- vytvoriť úplný register účelov, kategórií údajov a subjektov údajov; pre každý účel určiť právny základ,
-- zmapovať aktívnych poskytovateľov, ich úlohy, spracovateľské zmluvy, regióny a transferové záruky,
-- zmerať reálne retenčné lehoty vrátane záloh, auditov a providerov a zaviesť výmaz,
-- potvrdiť reálne procesy prístupu, opravy, výmazu, obmedzenia, prenosnosti, námietky a sťažnosti,
-- preveriť cookies/telemetriu, DPIA a povinnosť DPO,
-- preveriť spotrebiteľské podmienky, digitálne služby, licencie a AI Act s právnikom.
+Spracúvanie osobných údajov v projekte TRINITY sa riadi **Nariadením (EÚ) 2016/679 (GDPR)** a **zákonom SR č. 18/2018 Z. z.** o ochrane osobných údajov. Súhlas nie je univerzálny právny základ — uplatňuje sa najmä plnenie služby/zmluvy (čl. 6 ods. 1 písm. b)), oprávnený záujem na bezpečnosti a anti-spam ochrane (písm. f)), zákonná povinnosť (písm. c)) alebo výslovný súhlas (písm. a)).
 
-## Základné pravidlá
+Dotknuté osoby môžu uplatniť práva na prístup, opravu, výmaz, obmedzenie, prenosnosť, námietku, odvolanie súhlasu a sťažnosť na **Úrad na ochranu osobných údajov SR (ÚOOÚ SR)**, [dataprotection.gov.sk](https://dataprotection.gov.sk).
 
-GDPR a zákon SR č. 18/2018 Z. z. vyžadujú zákonnosť, transparentnosť, účelové obmedzenie, minimalizáciu, obmedzenie uchovávania, bezpečnosť a preukázateľnosť. Súhlas nie je univerzálny právny základ. Informácie pre dotknuté osoby majú pomenovať účely, právne základy, príjemcov, transfery, lehoty/kritériá, práva a kontakt.
+## Právna hranica (Truth Policy 2.1)
 
-Tento dokument sa nesmie prezentovať ako dôkaz, že Trinity už všetky tieto povinnosti technicky alebo právne spĺňa. Finálne znenie a slovenskú transpozíciu musí skontrolovať kvalifikovaný právnik podľa skutočnej prevádzky.
+Podrobný audit technických a právnych predpokladov vedie [právny a súkromný audit](PRAVNE-A-SUKROMIE-POUZITIE-AUDIT.md). Tento dokument transparentne opisuje identitu vlastníka a prevádzkovateľa, nepredstavuje však externú certifikáciu súladu s GDPR. Pred spustením hromadnej verejnej komerčnej prevádzky prostredníctvom obchodnej spoločnosti treba doplniť registračné údaje (IČO, sídlo), kompletný register spracovateľských činností, retenčné lehoty a spracovateľské zmluvy (DPA) v súčinnosti s kvalifikovaným právnikom.
 
 ## Oficiálne zdroje
 
 - [GDPR — nariadenie (EÚ) 2016/679](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/)
-- [Úrad na ochranu osobných údajov SR — právny základ a zákon č. 18/2018 Z. z.](https://dataprotection.gov.sk/files/metod-urad/6/zakonnost_aktualizovana_verzia_22-01-2019.pdf)
-- [AI Act — nariadenie (EÚ) 2024/1689](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng)
+- [Úrad na ochranu osobných údajov SR — zákon č. 18/2018 Z. z.](https://dataprotection.gov.sk)
+- [EU AI Act — nariadenie (EÚ) 2024/1689](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng)
 - [Digitálny obsah a služby — smernica (EÚ) 2019/770](https://eur-lex.europa.eu/eli/dir/2019/770/oj)

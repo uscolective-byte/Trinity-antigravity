@@ -118,12 +118,14 @@ test('inspectPromptAbuse and inspectEscrowInquirySpam catch token floods, url sp
   );
 });
 
-test('public legal HTML routes and policies API respond cleanly with strict CSP hygiene', async () => {
-  for (const path of ['/legal', '/terms', '/aup', '/privacy', '/license', '/security-policy']) {
+test('public legal HTML routes and policies API respond cleanly with strict CSP hygiene and Owner attribution', async () => {
+  for (const path of ['/legal', '/ownership', '/legal/ownership', '/terms', '/aup', '/privacy', '/gdpr', '/license', '/security-policy']) {
     const res = await req(path, undefined, false);
     assert.equal(res.status, 200, `${path} status`);
     const html = await res.text();
     assert.ok(html.includes('Trinity'), `${path} mentions Trinity`);
+    assert.ok(html.includes('Ivan Sabo'), `${path} mentions Sovereign Owner Ivan Sabo`);
+    assert.ok(html.includes('Basterix'), `${path} mentions Basterix`);
     assert.equal(/<script\b/i.test(html), false, `${path} has no inline script`);
   }
 
@@ -132,7 +134,9 @@ test('public legal HTML routes and policies API respond cleanly with strict CSP 
   const payload = await jsonRes.json();
   assert.equal(payload.ok, true);
   assert.equal(payload.policy_version, POLICY_VERSION);
+  assert.equal(payload.owner?.full_name, 'Ivan Sabo');
   assert.ok(Array.isArray(payload.license_tiers) && payload.license_tiers.length >= 3);
+  assert.ok(payload.policies.some((p) => p.id === 'ownership'));
   assert.ok(payload.policies.some((p) => p.id === 'aup'));
 });
 

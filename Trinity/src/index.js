@@ -86,6 +86,8 @@ import {dualEngineDeliberate} from './dual-engine-orchestrator.js';
 import {runMultiModelConsensus} from './multi-model-bus.js';
 import {renderLandingHtml} from './landing-page.js';
 import {
+  PLATFORM_LEGAL_ENTITY,
+  PLATFORM_OWNER,
   POLICY_VERSION,
   LICENSE_TIERS,
   TRINITY_POLICIES,
@@ -251,8 +253,17 @@ async function route(request,env,ctx,authContext=null){
   const isOmniDevHost = reqHostname === 'auru.dev' || reqHostname === 'dev.auru.space' || new URL(request.url).searchParams.get('mode') === 'omni-dev';
   const isMobileRequested = path === '/mobile' || (['/', '/index.html'].includes(path) && url.searchParams.get('device') === 'mobile');
   if(request.method === 'GET' && isMobileRequested) return renderMobileChatUI(env, reqHostname);
-  if(request.method==='GET'&&['/legal','/terms','/privacy','/aup','/license','/security-policy','/architecture'].includes(path)){
-    const docMap={'/legal':'legal','/terms':'terms','/privacy':'privacy','/aup':'aup','/license':'license','/security-policy':'ai_act','/architecture':'architecture'};
+  if(request.method==='GET'&&['/legal','/ownership','/terms','/privacy','/gdpr','/aup','/license','/security-policy','/ai-disclosure','/architecture','/legal/ownership','/legal/terms','/legal/privacy','/legal/gdpr','/legal/aup','/legal/license','/legal/ai-disclosure','/legal/architecture'].includes(path)){
+    const docMap={
+      '/legal':'legal',
+      '/ownership':'ownership','/legal/ownership':'ownership',
+      '/terms':'terms','/legal/terms':'terms',
+      '/privacy':'privacy','/legal/privacy':'privacy','/gdpr':'privacy','/legal/gdpr':'privacy',
+      '/aup':'aup','/legal/aup':'aup',
+      '/license':'license','/legal/license':'license',
+      '/security-policy':'ai_act','/ai-disclosure':'ai_act','/legal/ai-disclosure':'ai_act',
+      '/architecture':'architecture','/legal/architecture':'architecture'
+    };
     return new Response(renderLegalHtml({docId:docMap[path],host:reqHostname,version:TRINITY_VERSION}),{headers:{
       'Content-Type':'text/html; charset=utf-8',
       'X-Trinity-Host':reqHostname,
@@ -264,6 +275,8 @@ async function route(request,env,ctx,authContext=null){
   if(request.method==='GET'&&path==='/api/legal/policies'){
     return json({
       ok:true,
+      owner:PLATFORM_OWNER,
+      entity:PLATFORM_LEGAL_ENTITY,
       policy_version:POLICY_VERSION,
       turnstile_enabled:Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY),
       turnstile_site_key:env.TURNSTILE_SITE_KEY||null,

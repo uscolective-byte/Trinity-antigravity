@@ -162,6 +162,7 @@ export function renderLandingHtml({
       </a>
       <nav class="topnav">
         <a href="/">Workspace</a>
+        <a href="/ownership">List vlastníctva</a>
         <a href="/license">Licencie</a>
         <a href="/aup">Anti-Spam &amp; AUP</a>
         <a href="/privacy">Súkromie (GDPR)</a>
@@ -239,16 +240,17 @@ export function renderLandingHtml({
     </section>
 
     <section class="card" id="business-profile" lang="en" style="margin-top:24px">
-      <h2>Trinity — Founder &amp; Software Portfolio</h2>
-      <p>Founder and independent developer: <strong>Ivan Sabo</strong>.</p>
+      <h2>Trinity — Sovereign Owner, Founder &amp; Software Portfolio</h2>
+      <p>Sovereign Owner, Founder &amp; Chief Architect: <strong>Ivan Sabo (Basterix / Basterix31 · Underground Street Colective, Slovak Republic, EU)</strong> · <a href="/ownership">Ownership &amp; IP Declaration</a>.</p>
       <p>Trinity is an AI software project under development, focused on AI assistants, website creation, software development and business workflow automation.</p>
       <p>Portfolio: Trinity AI Studio, multi-model orchestration and Cloudflare-based web hosting software. Production availability and paid membership features are subject to verification; this page does not offer financial services or accept customer funds.</p>
       <p><a href="https://github.com/uscolective-byte/Trinity-antigravity" style="color:#a5b4fc">Project source and development portfolio</a></p>
     </section>
 
     <footer class="footer">
-      <span>TRINITY ${safeVer} · Politiky ${escapeHtml(POLICY_VERSION)} · Anti-Spam &amp; Rate Limiting vynútené</span>
+      <span>&copy; 2026 Ivan Sabo (Basterix / Basterix31) · TRINITY ${safeVer} · Politiky ${escapeHtml(POLICY_VERSION)} · Anti-Spam &amp; Rate Limiting vynútené</span>
       <div class="footer-links">
+        <a href="/ownership">List vlastníctva</a>
         <a href="/terms">Podmienky používania</a>
         <a href="/aup">Anti-Spam &amp; AUP</a>
         <a href="/privacy">Ochrana súkromia</a>

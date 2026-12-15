@@ -1,0 +1,14 @@
+{
+  "name": "trinity-discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Discord Gateway v10 bot for Trinity operations and community chat",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node bot.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

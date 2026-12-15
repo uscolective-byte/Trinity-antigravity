@@ -1,6 +1,6 @@
 # Trinity Antigravity
 
-Trinity je AI asistentka s webovým chatom, panelom Omni-Dev, nástrojmi cez MCP a prepojením na autorizovaný počítač. Basterix (Ivan Sabo) je zakladateľ a vlastník projektu.
+Trinity je AI asistentka s webovým chatom, panelom Omni-Dev, nástrojmi cez MCP a prepojením na autorizovaný počítač. **Ivan Sabo (Basterix) je iniciátor, tvorca pôvodného konceptu, zakladateľ a vlastník projektu Trinity.**
 
 <!-- trinity-release:start -->
 Verzia zdroja: **11.1.0**. Repozitár: [uscolective-byte/Trinity-antigravity](https://github.com/uscolective-byte/Trinity-antigravity), vetva **`main`**.
@@ -17,14 +17,17 @@ Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over c
 - [Trinity](https://auru.space/) a [Omni-Dev](https://auru.dev/#omnidev) otvárajú produkčnú aplikáciu.
 - [Mobilný chat](https://auru.dev/mobile) používa webové rozhranie Trinity.
 - [Architektúra](ARCHITECTURE.md) opisuje návrh vrstiev. [API referencia](API_REFERENCE.md) dokumentuje rozhrania.
+- [Príručka Trinity Docs](docs/trinity-handbook/README.md) obsahuje používateľskú, vývojársku a prevádzkovú príručku, mapu tokov Workerov, prehľad autorstva a licencií a kapitolu AI/Tetrakis.
 - [Príručka Workera](Trinity/README.md) pokrýva prihlásenie, lokálny vývoj a nasadenie. [Prevádzkový postup](docs/runbooks/deploy-and-migrate.md) opisuje nasadenie a migrácie.
 
 ## Čo je v repozitári
 
 | Časť | Úloha |
 | --- | --- |
-| [Trinity/](Trinity/) | Produkčný Cloudflare Worker, webové rozhranie, chat, autorizácia, MCP a smerovanie nástrojov. |
-| [PC-Bridge-Worker/](PC-Bridge-Worker/), [Local-Gateway/](Local-Gateway/), [Local-Desktop/](Local-Desktop/) | Cloudová časť PC Bridge, lokálna brána a desktopové rozhranie. |
+| [Trinity/](Trinity/) | Produkčný Cloudflare Worker (`auru.space`), webové rozhranie, chat, autorizácia, MCP, právny portál a smerovanie nástrojov. |
+| [trinity-cron/](trinity-cron/) | Plánovaný Cloudflare Worker pre hodinovú kontrolu expirovaných predplatných a prenájmov domén v D1 (`0069_commerce_core.sql`). |
+| [Local-Gateway/](Local-Gateway/), [Local-Desktop/](Local-Desktop/) | Lokálna schvaľovacia brána a desktopové rozhranie. |
+| [app/workspace/](app/workspace/), [src/ui/](src/ui/) | Nové tmavé terminálové UI s binárnym pozadím (`0/1`), stavom služieb a správou schvaľovacích tiketov. |
 | [Integrations-Worker/](Integrations-Worker/), [Knowledge-Worker/](Knowledge-Worker/), [Audit-Worker/](Audit-Worker/), [Capacity-Worker/](Capacity-Worker/) | Vyhradené služby pre integrácie, znalosti, audit a kapacitu. Ich konfiguráciu over v súboroch Wrangler. |
 | [Jericho-Worker/](Jericho-Worker/), [contracts/tetrakis/](contracts/tetrakis/) | Finančné moduly a zdroj tokenového kontraktu. Pripojenie poskytovateľa a stav transakcie over samostatne. |
 | [Firebase/](Firebase/) | Konfigurácia hostingu a prezentačná stránka Trinity. |
@@ -66,4 +69,13 @@ npm.cmd run build:worker
 
 Produkčné nasadenie vychádza z vetvy **main**. Po nasadení over stav a nasadený commit na oboch doménach. Pri integráciách over aj konkrétnu akciu v prihlásenej relácii. Hodnoty kľúčov a tokenov patria do úložiska tajomstiev príslušnej služby.
 
-[Protokol PC Bridge](docs/bridge/protocol.md) · [Bezpečnostné hlásenia](SECURITY.md) · [Licencia](LICENSE) · [Charta](SOVEREIGN_CHARTER.md)
+## Vlastníctvo, GDPR, Licencie a Právny rámec
+
+- **Výlučný vlastník, zakladateľ a hlavný architekt (Sovereign Owner):** **Ivan Sabo** (alias **Basterix / Basterix31** · Underground Street Colective / US Colective, Slovenská republika, EÚ) · kontakt: `usc31@auru.space`.
+- **List vlastníctva a duševného vlastníctva:** [docs/legal/OWNERSHIP.md](docs/legal/OWNERSHIP.md) · [Trinity/docs/OWNER_DEED.md](Trinity/docs/OWNER_DEED.md) · živá stránka [`https://auru.space/ownership`](https://auru.space/ownership)
+- **Ochrana osobných údajov (GDPR — EÚ 2016/679 & zákon SR č. 18/2018 Z. z.):** [docs/legal/PRIVACY_POLICY.md](docs/legal/PRIVACY_POLICY.md) · živá stránka [`https://auru.space/privacy`](https://auru.space/privacy)
+- **Obchodné podmienky & Anti-Spam (ToS / AUP):** [docs/legal/TERMS_OF_SERVICE.md](docs/legal/TERMS_OF_SERVICE.md) · živá stránka [`https://auru.space/terms`](https://auru.space/terms)
+- **Licencie (MIT Open-Core & `TRINITY-COMMERCIAL-2.0`):** [LICENSE](LICENSE) · [docs/legal/LICENSING.md](docs/legal/LICENSING.md) · živá stránka [`https://auru.space/license`](https://auru.space/license)
+- **EU AI Act (Nariadenie EÚ 2024/1689, čl. 50):** [docs/legal/AI_ACT_DISCLOSURE.md](docs/legal/AI_ACT_DISCLOSURE.md) · živá stránka [`https://auru.space/security-policy`](https://auru.space/security-policy)
+
+[List vlastníctva](docs/legal/OWNERSHIP.md) · [GDPR](docs/legal/PRIVACY_POLICY.md) · [Podmienky](docs/legal/TERMS_OF_SERVICE.md) · [Licencie](docs/legal/LICENSING.md) · [EU AI Act](docs/legal/AI_ACT_DISCLOSURE.md) · [Bezpečnostné hlásenia](SECURITY.md) · [MIT Licencia](LICENSE) · [Charta](SOVEREIGN_CHARTER.md)

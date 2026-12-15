@@ -92,6 +92,9 @@ k Workspace, Drive ani Google Cloud; tie potrebujú samostatné oprávnenia.
 
 ## Dokumentácia
 
+- [List vlastníctva a vyhlásenie vlastníka — Ivan Sabo (Basterix / Basterix31)](../docs/legal/OWNERSHIP.md) – oficiálne vlastnícke a autorské vyhlásenie ([`OWNER_DEED.md`](docs/OWNER_DEED.md), živá stránka `https://auru.space/ownership`).
+- [Ochrana osobných údajov a GDPR](../docs/legal/PRIVACY_POLICY.md) – spracúvanie podľa GDPR (EÚ 2016/679) a zákona č. 18/2018 Z. z. (živá stránka `https://auru.space/privacy`).
+- [Podmienky používania (ToS & AUP)](../docs/legal/TERMS_OF_SERVICE.md), [Licenčný rámec (MIT & TRINITY-COMMERCIAL-2.0)](../docs/legal/LICENSING.md) a [EU AI Act](../docs/legal/AI_ACT_DISCLOSURE.md) – verejný právny portál na `https://auru.space/legal`.
 - [Kompletný Katalóg 500 Vylepšení TRINITY OMNI-CORE (`#001` – `#500` + 75 pilierov)](../Dokumentacia/KATALOG-500-VYLEPSENI-TRINITY-OMNI-CORE.md) – úplný zoznam 250 systémových/desktopových a 250 architektonických OMNI-CORE vylepšení + modul [`src/omni-core-500-registry.js`](src/omni-core-500-registry.js).
 - [Sovereign Charter (Ústavná charta a 20 právnych doložiek)](../SOVEREIGN_CHARTER.md) – 5 základných neporušiteľných bodov, 20 právnych doložiek a pravidlá Sovereign Lock.
 - [Neporušiteľný Režim Pravdy a Prísaha Trinity](../Dokumentacia/NEPORUSITELNY-REZIM-PRAVDY-A-PRISAHA.md) – kompletné znenie novej prísahy, Desatora pravdivosti a architektonických brán.
