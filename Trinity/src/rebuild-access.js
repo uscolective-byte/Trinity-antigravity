@@ -6,7 +6,8 @@ const maxKeySetBytes = 32_768;
 
 function decode(part) {
   if (!/^[A-Za-z0-9_-]+$/.test(part)) throw new Error('Invalid JWT segment');
-  return Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
 }
 function trustedIssuer(value) {
   if (typeof value !== 'string' || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(value)) return null;
@@ -46,7 +47,7 @@ function readAccessAssertion(request) {
   return matches.length === 1 ? matches[0].slice('CF_Authorization='.length) : null;
 }
 
-export async function verifyRebuildAccess(request, env, ctx, fetchKeys = fetch) {
+export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, init) => fetch(url, init)) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
   if (ctx?.access?.aud === audience) return true;
@@ -66,9 +67,14 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = fetch) 
         !Number.isSafeInteger(p.exp) || p.exp <= now ||
         (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
     const bytes = decode(signature);
-    const keys = await publicKeys(await fetchKeys(issuer + '/cdn-cgi/access/certs', {
-      redirect: 'error', signal: AbortSignal.timeout(2500),
-    }));
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2500);
+    let keys;
+    try {
+      keys = await publicKeys(await fetchKeys(issuer + '/cdn-cgi/access/certs', {
+        redirect: 'error', signal: controller.signal,
+      }));
+    } finally { clearTimeout(timeout); }
     const jwk = keys.find((k) => k?.kid === h.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') &&
       (!k.use || k.use === 'sig') && typeof k.n === 'string' && typeof k.e === 'string');
     if (!jwk) return false;
