@@ -18,7 +18,7 @@ const req = (token) => new Request('https://auru.dev/trinity-rebuild/', {
 });
 const keyset = async (url, opts) => {
   assert.equal(url, env.ACCESS_ISSUER + '/cdn-cgi/access/certs');
-  assert.equal(opts.redirect, 'error');
+  assert.equal(opts.redirect, 'manual');
   return Response.json({ keys: [jwk] });
 };
 test('auth route accepts a correctly signed Access assertion when runtime context is missing', async () => {
@@ -47,4 +47,14 @@ test('browser app cookies verify only if signed for this exact application', asy
   assert.equal(await verifyRebuildAccess(make('CF_Authorization=forged'), env, undefined, keyset), false);
   assert.equal(await verifyRebuildAccess(make('CF_Authorization=' + signed + '; CF_Authorization=' + signed), env, undefined, keyset), false);
   assert.equal(await verifyRebuildAccess(make('CF_Authorization=' + signed, 'invalid-header'), env, undefined, keyset), false);
+});
+
+test('fresh pinned keys cover a transport failure but not a live key removal', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const withFallback = { ...env, ACCESS_JWKS_FALLBACK: JSON.stringify({ keys: [jwk] }), ACCESS_JWKS_VALID_UNTIL: String(now + 600) };
+  const failed = async () => { throw Error('unreachable'); };
+  assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined, failed), true);
+  assert.equal(await verifyRebuildAccess(req(jwt(claims, attacker)), withFallback, undefined, failed), false);
+  assert.equal(await verifyRebuildAccess(req(jwt()), { ...withFallback, ACCESS_JWKS_VALID_UNTIL: String(now - 1) }, undefined, failed), false);
+  assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined, async () => Response.json({ keys: [] })), false);
 });

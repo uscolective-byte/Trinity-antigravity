@@ -34,3 +34,7 @@ assertion. Configure `ACCESS_AUDIENCE` and `ACCESS_ISSUER` from the existing res
 Access app and team; the assertion must match both and verify against the official signing keys. Without it
 the Worker fails closed. Never reuse the production Worker name or route. For rollback,
 remove only the pilot path binding; do not enable the old production portal automatically.
+
+If the Worker cannot reach the official signing-key endpoint, the isolated deployment can
+use a briefly pinned public key set obtained from the same configured Access issuer.
+The fallback expires and is never used to override a successful live key response.

@@ -38,6 +38,17 @@ async function publicKeys(response) {
   } finally { reader.releaseLock(); }
 }
 
+function fallbackKeys(env, now) {
+  const validUntil = Number(env?.ACCESS_JWKS_VALID_UNTIL);
+  const raw = env?.ACCESS_JWKS_FALLBACK;
+  if (!Number.isSafeInteger(validUntil) || validUntil <= now || validUntil > now + 172800 ||
+      typeof raw !== 'string' || raw.length > maxKeySetBytes) return [];
+  try {
+    const keys = JSON.parse(raw)?.keys;
+    return Array.isArray(keys) ? keys : [];
+  } catch { return []; }
+}
+
 function readAccessAssertion(request) {
   const assertion = request.headers.get('cf-access-jwt-assertion');
   if (assertion) return assertion;
@@ -71,10 +82,15 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
     const timeout = setTimeout(() => controller.abort(), 2500);
     let keys;
     try {
-      keys = await publicKeys(await fetchKeys(issuer + '/cdn-cgi/access/certs', {
-        redirect: 'error', signal: controller.signal,
-      }));
-    } finally { clearTimeout(timeout); }
+      const response = await fetchKeys(issuer + '/cdn-cgi/access/certs', {
+        redirect: 'manual', signal: controller.signal,
+      });
+      // Do not trust a successful response from an unexpected host, nor
+      // substitute a stale key for a missing key in a valid live response.
+      if (response.url && new URL(response.url).origin !== issuer) return false;
+      keys = response.ok ? await publicKeys(response) : fallbackKeys(env, now);
+    } catch { keys = fallbackKeys(env, now); }
+    finally { clearTimeout(timeout); }
     const jwk = keys.find((k) => k?.kid === h.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') &&
       (!k.use || k.use === 'sig') && typeof k.n === 'string' && typeof k.e === 'string');
     if (!jwk) return false;
