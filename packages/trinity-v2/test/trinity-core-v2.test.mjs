@@ -5,7 +5,7 @@ import chatService from '../src/chat-service.mjs';
 
 test('capabilities lists only implemented modes and no execution rights', async () => {
   assert.deepEqual(await core({ kind: 'capabilities' }), {
-    status: 'capabilities', supported: ['chat', 'plan-preview', 'capabilities'],
+    status: 'capabilities', supported: ['chat', 'plan-preview', 'capabilities', 'foundation', 'lesson'],
     executionAvailable: false, actionReceipts: [],
   });
 });
@@ -55,4 +55,13 @@ test('existing chat service contract produces generated text without proof of ac
   assert.deepEqual(result, {
     status: 'generated-text', text: 'Ahoj! Ako ti pomôžem?', verifiedAction: false, actionReceipts: [],
   });
+});
+test('new foundation requires no previous chat or tool connection', async () => {
+  const { profile, actionReceipts } = await core({ kind: 'foundation' });
+  assert.equal(profile.name, 'Trinity');
+  assert.equal(profile.memoryImported, false);
+  assert.equal(profile.liveExecution, false);
+  assert.ok(profile.catalog.length > 10);
+  assert.ok(profile.catalog.every((entry) => entry.state === 'catalog-only'));
+  assert.deepEqual(actionReceipts, []);
 });

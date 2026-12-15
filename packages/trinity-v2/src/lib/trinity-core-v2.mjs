@@ -1,6 +1,8 @@
 import { proposePlan, reviewPlan } from './advisory-planner.mjs';
 
-const caps = Object.freeze(['chat', 'plan-preview', 'capabilities']);
+import { describeFoundation, getLesson } from './foundation.mjs';
+
+const caps = Object.freeze(['chat', 'plan-preview', 'capabilities', 'foundation', 'lesson']);
 const owns = (object, key) => Object.hasOwn(object, key);
 const exact = (input, keys) => input !== null && typeof input === 'object'
   && Object.getPrototypeOf(input) === Object.prototype
@@ -24,6 +26,15 @@ export async function handleCoreRequest(input, { chat } = {}) {
       const review = reviewPlan(plan);
       if (review.status !== 'advisory-only') return respond('plan-blocked');
       return respond('draft-plan', { steps: plan.steps, review });
+    }
+    case 'foundation':
+      if (!exact(input, ['kind'])) return respond('invalid-request');
+      return respond('foundation', { profile: describeFoundation() });
+    case 'lesson': {
+      if (!exact(input, ['kind', 'id'])) return respond('invalid-request');
+      const lesson = getLesson(input.id);
+      if (!lesson) return respond('lesson-not-found');
+      return respond('lesson', { lesson: { id: input.id, ...lesson }, trainingOnly: true });
     }
     case 'chat': {
       if (!exact(input, ['kind', 'message']) || !validMessage(input.message)) return respond('invalid-request');

@@ -60,7 +60,7 @@ export default {
       },
     });
     const status = result.status === 'chat-unavailable' ? 503
-      : ['capabilities', 'generated-text', 'draft-plan'].includes(result.status) ? 200 : 400;
+      : ['capabilities', 'foundation', 'lesson', 'generated-text', 'draft-plan'].includes(result.status) ? 200 : 400;
     return response(result, status);
   },
 };

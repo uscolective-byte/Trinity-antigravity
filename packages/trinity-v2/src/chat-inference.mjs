@@ -1,7 +1,9 @@
+import { chatPolicy as systemPrompt } from './lib/foundation.mjs';
+import { evaluateTruthPolicy } from './workers/truth-verifier.mjs';
+
 const MAX_BODY_BYTES = 16_384;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_ANSWER_LENGTH = 8_000;
-const systemPrompt = 'Reply in the user language. This is chat only. No permissions, no tools, no execution. Never report sending, opening, deploying, paying, or changing anything. When you cannot verify a claim, say so.';
 
 const result = (body, status) => Response.json(body, {
   status,
@@ -73,7 +75,12 @@ export default {
       if (typeof reply?.response !== 'string' || !reply.response.trim() || reply.response.length > MAX_ANSWER_LENGTH) {
         return error('invalid-inference-output', 502);
       }
-      return result({ kind: 'generated-text', text: reply.response.trim(), actionReceipts: [] }, 200);
+      // A language model cannot supply trusted execution evidence to ordinary chat.
+      const text = reply.response.trim();
+      if (!evaluateTruthPolicy({ text, receipts: [] }).allowed) {
+        return error('unverified-action-claim', 502);
+      }
+      return result({ kind: 'generated-text', text, actionReceipts: [] }, 200);
     } catch {
       return error('inference-unavailable', 503);
     } finally {

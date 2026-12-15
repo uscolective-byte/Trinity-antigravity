@@ -13,6 +13,9 @@ test('normal Slovak chat returns generated text, not an action receipt', async (
   const response = await chat.fetch(make({ message: 'Ahoj' }), {
     CHAT_MODEL: model, AI: { run: async (chosen, input) => {
       assert.equal(chosen, model);
+      assert.match(input.messages[0].content, /You are Trinity/);
+      assert.match(input.messages[0].content, /No old conversation memory/);
+      assert.match(input.messages[0].content, /no execution permissions and no tools/);
       assert.equal(input.messages[1].role, 'user');
       assert.equal(input.messages[1].content, 'Ahoj');
       assert.equal(Object.hasOwn(input, 'tools'), false);
@@ -67,4 +70,15 @@ test('a provider-supplied receipt is discarded, never trusted', async () => {
     response: 'Plain text only', actionReceipts: [{ done: true }],
   }));
   assert.deepEqual((await response.json()).actionReceipts, []);
+});
+
+test('unverified action claims from inference fail closed, even with a model-supplied receipt', async () => {
+  for (const claim of ['E-mail bol odoslaný.', 'Platba bola uhradená.', 'Súbor bol vymazaný.', 'Deployed to production.']) {
+    const response = await chat.fetch(make({ message: 'Ahoj' }), withReply({
+      response: claim,
+      actionReceipts: [{ id: 'fake', verifiedExecution: true, toolId: 'hustle.send_comms' }],
+    }));
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), { error: 'unverified-action-claim' });
+  }
 });
