@@ -23,3 +23,13 @@ capabilities, not live integrations.
 3. Reconnect tools one by one with correct permissions and real evidence, starting with read-only checks.
 4. Verify login, customer privacy, PC Bridge, Hustle, and active order and payment compatibility separately.
 5. Switch only after owner approval, with the old release available for rollback and no production data deletion.
+
+## Cloudflare dev pilot
+
+The isolated cloud config adds a single Workers AI binding and no production services,
+storage, credentials, schedules, or execution endpoints. The only intended route is
+`https://auru.dev/trinity-rebuild/` plus its own children. The runtime entry requires a
+matching Cloudflare Access audience from the authenticated runtime context; configure
+`ACCESS_AUDIENCE` on deployment from the existing restricted Access app. Without it
+the Worker fails closed. Never reuse the production Worker name or route. For rollback,
+remove only the pilot path binding; do not enable the old production portal automatically.

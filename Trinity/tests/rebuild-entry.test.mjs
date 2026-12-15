@@ -67,3 +67,39 @@ test('chat reports missing model and blocks unverified completion text from a pr
   assert.equal(blocked.status, 503);
   assert.deepEqual(await blocked.json(), { status: 'chat-unavailable', actionReceipts: [] });
 });
+
+test('Cloudflare training accepts only the expected runtime Access audience on the dev prefix', async () => {
+  const stage = { REBUILD_MODE: 'access-training', ACCESS_AUDIENCE: 'fixture-aud' };
+  const make = (path, headers) => new Request('https://auru.dev' + path, { headers });
+  const access = { access: { aud: 'fixture-aud' } };
+  assert.equal((await worker.fetch(make('/trinity-rebuild/', { 'cf-access-jwt-assertion': 'forged' }), stage)).status, 403);
+  assert.equal((await worker.fetch(make('/trinity-rebuild/'), stage, { access: { aud: 'wrong' } })).status, 403);
+  for (const config of [{ REBUILD_MODE: 'access-training' }, { ...stage, ACCESS_AUDIENCE: '' }]) {
+    assert.equal((await worker.fetch(make('/trinity-rebuild/'), config, access)).status, 403);
+  }
+  assert.equal((await worker.fetch(make('/whatsapp'), stage, access)).status, 404);
+  assert.equal((await worker.fetch(make('/trinity-rebuild-bad/'), stage, access)).status, 404);
+  assert.equal((await worker.fetch(new Request('https://auru.space/trinity-rebuild/'), stage, access)).status, 404);
+  const home = await worker.fetch(make('/trinity-rebuild/'), stage, access);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /src="\/trinity-rebuild\/assets\/chat.js"/);
+  assert.equal((await worker.fetch(make('/trinity-rebuild/learn/truth'), stage, access)).status, 200);
+});
+
+test('Cloudflare authenticated training chat uses the approved inference binding without action receipts', async () => {
+  const url = 'https://auru.dev';
+  const ask = new Request(url + '/trinity-rebuild/api/chat', {
+    method: 'POST', headers: { origin: url, 'content-type': 'application/json' },
+    body: JSON.stringify({ message: 'Ahoj' }),
+  });
+  const env = {
+    REBUILD_MODE: 'access-training', ACCESS_AUDIENCE: 'fixture-aud', CHAT_MODEL: '@cf/test/model',
+    AI: { run: async (_model, input) => {
+      assert.equal(input.messages[1].content, 'Ahoj');
+      return { response: 'Ahoj, som Trinity.' };
+    }},
+  };
+  const reply = await worker.fetch(ask, env, { access: { aud: 'fixture-aud' } });
+  assert.equal(reply.status, 200);
+  assert.deepEqual((await reply.json()).actionReceipts, []);
+});

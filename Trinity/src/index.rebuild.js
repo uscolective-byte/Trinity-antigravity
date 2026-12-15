@@ -1,6 +1,8 @@
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
+const stagingHost = 'auru.dev';
+const stagingPrefix = '/trinity-rebuild';
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
 const headers = {
   'cache-control': 'no-store',
@@ -26,7 +28,7 @@ const staticChat = [
   "  button.disabled = true;",
   "  result.textContent = 'Čakám na odpoveď…';",
   "  try {",
-  "    const res = await fetch('/api/chat', {",
+  "    const res = await fetch(new URL('api/chat', location.href), {",
   "      method: 'POST', headers: { 'content-type': 'application/json' },",
   "      body: JSON.stringify({ message: field.value })",
   "    });",
@@ -37,12 +39,12 @@ const staticChat = [
   "  finally { button.disabled = false; }",
   "});",
 ].join('\n');
-const home = () => html(
-  '<h1>Trinity · nový začiatok</h1><p>Lokálny tréning bez starej pamäte. Nástroje sa tu nespúšťajú.</p>' +
+const home = (prefix) => html(
+  '<h1>Trinity · nový začiatok</h1><p>' + (prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
   '<h2>Štyri úvodné lekcie</h2><ul>' +
-  lessonIds.map((id) => '<li><a href="/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
-  '</ul><p><a href="/api/capabilities">Katalóg nástrojov</a></p>' +
-  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button></form><p id="result" aria-live="polite"></p><script src="/assets/chat.js" defer></script>',
+  lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
+  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a></p>' +
+  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
 function coreRequest(input, env) {
@@ -85,15 +87,27 @@ async function chat(request, url, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // This entry point has no production route and is closed by default.
-    if (env?.REBUILD_MODE !== 'local-training' || !loopback.has(url.hostname)) {
+    let prefix = '';
+    if (env?.REBUILD_MODE === 'access-training') {
+      if (url.protocol !== 'https:' || url.hostname !== stagingHost ||
+          !url.pathname.startsWith(stagingPrefix + '/')) {
+        return json({ error: 'not-found' }, 404);
+      }
+      // Only trust the runtime's authenticated Access context, never a request header.
+      if (typeof env.ACCESS_AUDIENCE !== 'string' || !env.ACCESS_AUDIENCE ||
+          ctx?.access?.aud !== env.ACCESS_AUDIENCE) {
+        return json({ error: 'access-required' }, 403);
+      }
+      prefix = stagingPrefix;
+    } else if (env?.REBUILD_MODE !== 'local-training' || !loopback.has(url.hostname)) {
       return json({ error: 'not-found' }, 404);
     }
-    switch (url.pathname) {
+    const path = url.pathname.slice(prefix.length);
+    switch (path) {
       case '/':
-        return request.method === 'GET' ? home() : method('GET');
+        return request.method === 'GET' ? home(prefix) : method('GET');
       case '/assets/chat.js':
         return request.method === 'GET' ? new Response(staticChat, {
           headers: { ...headers, 'content-type': 'application/javascript; charset=utf-8' },
@@ -107,11 +121,11 @@ export default {
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env) : method('POST');
       default: {
-        const match = /^\/learn\/([a-z]+)$/.exec(url.pathname);
+        const match = /^\/learn\/([a-z]+)$/.exec(path);
         const lesson = match && getLesson(match[1]);
         if (!lesson) return json({ error: 'not-found' }, 404);
         if (request.method !== 'GET') return method('GET');
-        return html('<a href="/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>');
+        return html('<a href="' + prefix + '/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>');
       }
     }
   },
