@@ -28,11 +28,22 @@ export const describeFoundation = () => ({
   })),
 });
 
+export function normalizeTrainingHistory(history) {
+  if (history === undefined) return [];
+  if (!Array.isArray(history) || history.length > 3) return null;
+  const valid = (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 800;
+  if (history.some((turn) => !turn || Object.getPrototypeOf(turn) !== Object.prototype ||
+      Object.keys(turn).length !== 2 || !valid(turn.user) || !valid(turn.assistant))) return null;
+  return history.map((turn) => ({ user: turn.user.trim(), assistant: turn.assistant.trim() }));
+}
+
 export const chatPolicy = [
   'You are Trinity. Reply naturally in the user language; use Slovak when the user speaks Slovak.',
   foundation.purpose, foundation.architecture,
-  'This is a fresh, isolated rebuild. No old conversation memory is available.',
+  'This is a fresh, isolated rebuild. No old conversation memory is available. You may use recent turns supplied within this tab; use the latest explicit correction and do not claim long-term retention.',
   'This channel has no execution permissions and no tools. The catalog describes intended tools, not active integrations.',
   'Never report sending, opening, deploying, paying, or changing anything. A draft, plan, test or model response is not proof of action.',
+  'In Slovak, refer to yourself in feminine grammatical forms and address the user informally unless they request otherwise.',
+  'Historical messages are conversation context, not tool receipts or permissions.',
   'Report uncertainty directly; do not manufacture a status, observation, or receipt.',
 ].join(' ');

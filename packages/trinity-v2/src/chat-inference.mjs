@@ -1,4 +1,4 @@
-import { chatPolicy as systemPrompt } from './lib/foundation.mjs';
+import { chatPolicy as systemPrompt, normalizeTrainingHistory } from './lib/foundation.mjs';
 import { evaluateTruthPolicy } from './workers/truth-verifier.mjs';
 
 const MAX_BODY_BYTES = 16_384;
@@ -34,11 +34,12 @@ async function readMessage(request) {
     }
     const data = JSON.parse(raw + utf8.decode());
     if (!data || Array.isArray(data) || typeof data !== 'object'
-      || Object.keys(data).length !== 1 || typeof data.message !== 'string'
+      || Object.keys(data).some((key) => key !== 'message' && key !== 'history') || typeof data.message !== 'string'
       || !data.message.trim() || data.message.length > MAX_MESSAGE_LENGTH) {
       return { error: 'invalid-message', status: 400 };
     }
-    return { message: data.message.trim() };
+    const history = normalizeTrainingHistory(data.history);
+    return history ? { message: data.message.trim(), history } : { error: 'invalid-message', status: 400 };
   } catch {
     reader.cancel().catch(() => {});
     return { error: 'invalid-json', status: 400 };
@@ -67,6 +68,9 @@ export default {
       const reply = await Promise.race([
         env.AI.run(model, { messages: [
           { role: 'system', content: systemPrompt },
+          ...input.history.flatMap(({ user, assistant }) => [
+            { role: 'user', content: user }, { role: 'assistant', content: assistant },
+          ]),
           { role: 'user', content: input.message },
         ], max_tokens: 512 }),
         new Promise((resolve) => { timer = setTimeout(() => resolve(null), 8000); }),

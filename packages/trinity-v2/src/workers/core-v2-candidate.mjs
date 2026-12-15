@@ -49,10 +49,10 @@ export default {
     const input = await readJson(request);
     if (input.error) return response({ error: input.error }, input.status);
     const result = await handleCoreRequest(input.value, {
-      chat: async (message) => {
+      chat: async (message, history) => {
         const internal = new Request('https://chat.internal/internal/chat', {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ message }),
+          body: JSON.stringify(history.length ? { message, history } : { message }),
         });
         const outcome = await inference.fetch(internal, env);
         if (!outcome.ok) { await outcome.body?.cancel(); return null; }

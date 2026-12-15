@@ -1,6 +1,6 @@
 import { proposePlan, reviewPlan } from './advisory-planner.mjs';
 
-import { describeFoundation, getLesson } from './foundation.mjs';
+import { describeFoundation, getLesson, normalizeTrainingHistory } from './foundation.mjs';
 
 const caps = Object.freeze(['chat', 'plan-preview', 'capabilities', 'foundation', 'lesson']);
 const owns = (object, key) => Object.hasOwn(object, key);
@@ -37,10 +37,13 @@ export async function handleCoreRequest(input, { chat } = {}) {
       return respond('lesson', { lesson: { id: input.id, ...lesson }, trainingOnly: true });
     }
     case 'chat': {
-      if (!exact(input, ['kind', 'message']) || !validMessage(input.message)) return respond('invalid-request');
+      if (!(exact(input, ['kind', 'message']) || exact(input, ['kind', 'message', 'history']))
+        || !validMessage(input.message)) return respond('invalid-request');
+      const history = normalizeTrainingHistory(input.history);
+      if (!history) return respond('invalid-request');
       if (typeof chat !== 'function') return respond('chat-unavailable');
       try {
-        const result = await chat(input.message.trim());
+        const result = await chat(input.message.trim(), history);
         if (result?.kind !== 'generated-text' || typeof result.text !== 'string'
           || !result.text.trim() || result.text.length > 8000) return respond('chat-unavailable');
         return respond('generated-text', { text: result.text.trim(), verifiedAction: false });

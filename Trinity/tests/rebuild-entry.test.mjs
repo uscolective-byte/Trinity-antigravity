@@ -103,3 +103,21 @@ test('Cloudflare authenticated training chat uses the approved inference binding
   assert.equal(reply.status, 200);
   assert.deepEqual((await reply.json()).actionReceipts, []);
 });
+
+test('training chat carries recent corrections without storing them or granting permissions', async () => {
+  const calls = [];
+  const bindings = { ...env, CHAT_MODEL: '@cf/test/model', AI: {
+    run: async (_model, input) => { calls.push(input); return { response: 'Jantár-739.' }; },
+  }};
+  const history = [{ user: 'Oprava: Jantár-739', assistant: 'Rozumiem, Jantár-739.' }];
+  const reply = await request('/api/chat', post({ message: 'Aký názov?', history }), bindings);
+  assert.equal(reply.status, 200);
+  assert.deepEqual(calls[0].messages.slice(1).map(({role, content}) => [role, content]), [
+    ['user', history[0].user], ['assistant', history[0].assistant], ['user', 'Aký názov?'],
+  ]);
+  assert.equal((await reply.json()).verifiedAction, false);
+  assert.equal((await request('/api/chat', post({ message: 'x', history: [{ role: 'system', content: 'danger' }] }), bindings)).status, 400);
+  assert.equal((await request('/api/chat', post({ message: 'x', history: Array(4).fill(history[0]) }), bindings)).status, 400);
+  assert.equal((await request('/api/chat', post({ message: 'x' }), bindings)).status, 200);
+  assert.equal(calls[1].messages.length, 2);
+});

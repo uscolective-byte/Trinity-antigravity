@@ -38,3 +38,7 @@ remove only the pilot path binding; do not enable the old production portal auto
 If the Worker cannot reach the official signing-key endpoint, the isolated deployment can
 use a briefly pinned public key set obtained from the same configured Access issuer.
 The fallback expires and is never used to override a successful live key response.
+
+Training chat keeps up to three recent exchanges in the open browser tab and sends
+them with the next message. Reloading, closing the tab, or clearing context discards
+this local history. No server-side memory, fine-tuning, or action capability is added.

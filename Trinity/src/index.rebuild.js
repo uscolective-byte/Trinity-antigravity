@@ -23,21 +23,32 @@ const staticChat = [
   "const form = document.querySelector('#chat');",
   "const field = document.querySelector('#message');",
   "const result = document.querySelector('#result');",
+  "const clear = document.querySelector('#clear-chat');",
+  "const history = [];",
+  "clear.addEventListener('click', () => { history.length = 0; field.value = ''; result.textContent = ''; });",
   "form.addEventListener('submit', async (event) => {",
   "  event.preventDefault();",
   "  const button = form.querySelector('button');",
-  "  button.disabled = true;",
+  "  button.disabled = true; clear.disabled = true;",
+  "  const message = field.value;",
+  "  const recent = [...history];",
+  "  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });",
+  "  while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();",
   "  result.textContent = 'Čakám na odpoveď…';",
   "  try {",
   "    const res = await fetch(new URL('api/chat', location.href), {",
   "      method: 'POST', headers: { 'content-type': 'application/json' },",
-  "      body: JSON.stringify({ message: field.value })",
+  "      body: payload()",
   "    });",
   "    const reply = await res.json();",
   "    result.textContent = res.ok && reply.status === 'generated-text'",
   "      ? reply.text : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
+  "    if (res.ok && reply.status === 'generated-text') {",
+  "      history.push({ user: message.trim().slice(0,800), assistant: reply.text.slice(0,800) });",
+  "      if (history.length > 3) history.shift();",
+  "    }",
   "  } catch { result.textContent = 'Služba neodpovedala.'; }",
-  "  finally { button.disabled = false; }",
+  "  finally { button.disabled = false; clear.disabled = false; }",
   "});",
 ].join('\n');
 const home = (prefix) => html(
@@ -45,7 +56,7 @@ const home = (prefix) => html(
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
   '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a></p>' +
-  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
+  '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
 function coreRequest(input, env) {
@@ -81,10 +92,10 @@ async function chat(request, url, env) {
     reader.cancel().catch(() => {});
     return json({ error: 'invalid-message' }, 400);
   } finally { reader.releaseLock(); }
-  if (!input || typeof input !== 'object' || Object.keys(input).length !== 1 || typeof input.message !== 'string') {
+  if (!input || typeof input !== 'object' || Object.keys(input).some((key) => key !== 'message' && key !== 'history') || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
   }
-  return coreRequest({ kind: 'chat', message: input.message }, env);
+  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, env);
 }
 
 export default {
