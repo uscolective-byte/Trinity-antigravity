@@ -64,8 +64,8 @@ test('chat reports missing model and blocks unverified completion text from a pr
     status: 'generated-text', text: 'Ahoj, som Trinity.', verifiedAction: false, actionReceipts: [],
   });
   const blocked = await request('/api/chat', input, ai('E-mail bol odoslaný.'));
-  assert.equal(blocked.status, 503);
-  assert.deepEqual(await blocked.json(), { status: 'chat-unavailable', actionReceipts: [] });
+  assert.equal(blocked.status, 422);
+  assert.deepEqual(await blocked.json(), { status: 'blocked-action-claim', actionReceipts: [] });
 });
 
 test('Cloudflare training accepts only the expected runtime Access audience on the dev prefix', async () => {

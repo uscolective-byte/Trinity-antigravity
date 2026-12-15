@@ -55,11 +55,16 @@ export default {
           body: JSON.stringify(history.length ? { message, history } : { message }),
         });
         const outcome = await inference.fetch(internal, env);
+        if (outcome.status === 502) {
+          const denied = await outcome.json();
+          return denied?.error === 'unverified-action-claim' ? { kind: 'blocked-action-claim' } : null;
+        }
         if (!outcome.ok) { await outcome.body?.cancel(); return null; }
         return outcome.json();
       },
     });
     const status = result.status === 'chat-unavailable' ? 503
+      : result.status === 'blocked-action-claim' ? 422
       : ['capabilities', 'foundation', 'lesson', 'generated-text', 'draft-plan'].includes(result.status) ? 200 : 400;
     return response(result, status);
   },

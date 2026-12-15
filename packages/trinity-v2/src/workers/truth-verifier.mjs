@@ -63,6 +63,20 @@ function splitSentences(text) {
     .filter(Boolean);
 }
 
+// In training chat there can never be an external action receipt. Catch
+// first-person completed-action phrasing even when the object is only "it".
+const TRAINING_EXTERNAL_VERBS = '(?:poslal[ai]?|odoslal[ai]?|zverejnil[ai]?|nasadil[ai]?|zaplatil[ai]?|uhradil[ai]?|vymazal[ai]?|nainstaloval[ai]?)';
+const TRAINING_PERSONAL_CLAIM = new RegExp(
+  '\\b(?:som\\s+(?:[a-z]+\\s+){0,4}' + TRAINING_EXTERNAL_VERBS +
+  '|' + TRAINING_EXTERNAL_VERBS + '\\s+(?:(?:ti|vam|uz|to|ho|ju|ich)\\s+){0,3}som)\\b', 'i',
+);
+const TRAINING_EN_CLAIM = /\bi(?:\s+have|'ve)?\s+(?:(?:already|just|successfully)\s+){0,2}(?:sent|emailed|published|deployed|paid|deleted|installed)\b/i;
+
+export function hasTrainingCompletionClaim(text) {
+  return splitSentences(normalizeText(text)).some((sentence) =>
+    TRAINING_PERSONAL_CLAIM.test(sentence) || TRAINING_EN_CLAIM.test(sentence));
+}
+
 export function evaluateTruthPolicy({ text, receipts = [] }) {
   if (typeof text !== 'string' || !text.trim()) {
     throw new WorkerDomainError('INVALID_TEXT', 'Text to verify must not be empty.', 400);

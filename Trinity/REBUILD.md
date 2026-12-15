@@ -50,3 +50,7 @@ They use one fixed `readStatus()` call only if a verified, status-only
 `PC_BRIDGE_V3_SUMMARY` service is configured. The pilot ships without that binding:
 `not-configured` does not mean the PC is offline. A timestamped signal at most 45
 seconds old is not proof of PC execution. No device IDs or command endpoints are exposed.
+
+The training channel also checks first-person claims such as “už som ti to
+poslala” and shows a fixed no-action message when a generated claim is blocked.
+This is a defense against observed cases, not a general factuality guarantee.

@@ -1,5 +1,5 @@
 import { chatPolicy as systemPrompt, normalizeTrainingHistory } from './lib/foundation.mjs';
-import { evaluateTruthPolicy } from './workers/truth-verifier.mjs';
+import { evaluateTruthPolicy, hasTrainingCompletionClaim } from './workers/truth-verifier.mjs';
 
 const MAX_BODY_BYTES = 16_384;
 const MAX_MESSAGE_LENGTH = 4_000;
@@ -81,7 +81,7 @@ export default {
       }
       // A language model cannot supply trusted execution evidence to ordinary chat.
       const text = reply.response.trim();
-      if (!evaluateTruthPolicy({ text, receipts: [] }).allowed) {
+      if (hasTrainingCompletionClaim(text) || !evaluateTruthPolicy({ text, receipts: [] }).allowed) {
         return error('unverified-action-claim', 502);
       }
       return result({ kind: 'generated-text', text, actionReceipts: [] }, 200);

@@ -44,6 +44,7 @@ export async function handleCoreRequest(input, { chat } = {}) {
       if (typeof chat !== 'function') return respond('chat-unavailable');
       try {
         const result = await chat(input.message.trim(), history);
+        if (result?.kind === 'blocked-action-claim') return respond('blocked-action-claim');
         if (result?.kind !== 'generated-text' || typeof result.text !== 'string'
           || !result.text.trim() || result.text.length > 8000) return respond('chat-unavailable');
         return respond('generated-text', { text: result.text.trim(), verifiedAction: false });
