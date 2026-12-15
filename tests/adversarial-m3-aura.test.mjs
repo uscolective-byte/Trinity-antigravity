@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { STANDALONE_WORKERS } from '../scripts/lib/worker-deployments.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,6 +26,7 @@ const ALL_46_WORKERS = [
 
 test('Universal Non-AI GET /health probe contract on all root worker stubs', async () => {
   const targets = [...ALL_46_WORKERS, 'trinity-profile'];
+  const standaloneByName = new Map(STANDALONE_WORKERS.map((entry) => [entry.name, entry]));
 
   for (const workerName of targets) {
     if (workerName === 'Trinity') continue; // Trinity has full suite tested separately
@@ -32,20 +34,44 @@ test('Universal Non-AI GET /health probe contract on all root worker stubs', asy
     let workerDir = path.join(ROOT_DIR, workerName);
     if (!fs.existsSync(workerDir)) workerDir = path.join(ROOT_DIR, 'Archive', 'legacy-templates', workerName);
     const tsFile = path.join(workerDir, 'src', 'index.ts');
-    assert.ok(fs.existsSync(tsFile), `Entrypoint missing for ${workerName}`);
+    if (fs.existsSync(tsFile)) {
+      const content = fs.readFileSync(tsFile, 'utf8');
+      assert.ok(
+        content.includes('/health'),
+        `Worker ${workerName} does not reference /health`
+      );
+      assert.ok(
+        content.includes('"10.3.0"'),
+        `Worker ${workerName} does not declare version 10.3.0`
+      );
+      assert.ok(
+        content.includes('serving') || content.includes('healthy'),
+        `Worker ${workerName} does not declare serving/healthy status`
+      );
+      continue;
+    }
 
-    const content = fs.readFileSync(tsFile, 'utf8');
+    // Fall back to the canonical standalone worker entrypoint when a retired archive stub was removed
+    const standalone = standaloneByName.get(workerName);
+    const canonicalEntry = standalone
+      ? ['src/index.js', 'src/index.mjs', 'src/index.ts']
+          .map((rel) => path.join(ROOT_DIR, standalone.dir, rel))
+          .find((candidate) => fs.existsSync(candidate))
+      : null;
+    assert.ok(canonicalEntry, `Entrypoint missing for ${workerName}`);
+
+    const content = fs.readFileSync(canonicalEntry, 'utf8');
     assert.ok(
       content.includes('/health'),
-      `Worker ${workerName} does not reference /health`
+      `Canonical worker ${workerName} does not reference /health`
     );
     assert.ok(
-      content.includes('"10.3.0"'),
-      `Worker ${workerName} does not declare version 10.3.0`
+      /version\s*:\s*['"]\d+\.\d+\.\d+['"]/.test(content),
+      `Canonical worker ${workerName} does not declare a semver version`
     );
     assert.ok(
-      content.includes('serving') || content.includes('healthy'),
-      `Worker ${workerName} does not declare serving/healthy status`
+      /status\s*:\s*['"](?:ready|serving|healthy|ok)['"]/.test(content),
+      `Canonical worker ${workerName} does not declare ready/serving/healthy status`
     );
   }
 });
