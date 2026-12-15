@@ -6,6 +6,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:rebuild": "wrangler dev --config wrangler.rebuild.jsonc --local",
     "dev": "wrangler dev --ip 127.0.0.1 --config wrangler.jsonc --env=\"\"",
     "build": "node scripts/build-mcp-app.mjs && wrangler deploy --dry-run --config wrangler.jsonc --env=\"\" --outdir dist",
     "deploy": "node ../scripts/check-trinity-domain-ownership.mjs && node scripts/build-mcp-app.mjs && wrangler deploy --config wrangler.jsonc --env=\"\"",

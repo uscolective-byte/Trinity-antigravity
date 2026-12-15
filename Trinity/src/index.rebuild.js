@@ -1,0 +1,118 @@
+import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
+import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
+
+const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+const headers = {
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+};
+const json = (body, status = 200, extra) => Response.json(body, { status, headers: { ...headers, ...extra } });
+const method = (allowed) => json({ error: 'method-not-allowed' }, 405, { allow: allowed });
+const htmlEscape = (s) => s.replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[c]);
+const html = (content) => new Response(
+  '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity · nový začiatok</title><main>' + content + '</main></html>',
+  { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
+);
+const staticChat = [
+  "const form = document.querySelector('#chat');",
+  "const field = document.querySelector('#message');",
+  "const result = document.querySelector('#result');",
+  "form.addEventListener('submit', async (event) => {",
+  "  event.preventDefault();",
+  "  const button = form.querySelector('button');",
+  "  button.disabled = true;",
+  "  result.textContent = 'Čakám na odpoveď…';",
+  "  try {",
+  "    const res = await fetch('/api/chat', {",
+  "      method: 'POST', headers: { 'content-type': 'application/json' },",
+  "      body: JSON.stringify({ message: field.value })",
+  "    });",
+  "    const reply = await res.json();",
+  "    result.textContent = res.ok && reply.status === 'generated-text'",
+  "      ? reply.text : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
+  "  } catch { result.textContent = 'Služba neodpovedala.'; }",
+  "  finally { button.disabled = false; }",
+  "});",
+].join('\n');
+const home = () => html(
+  '<h1>Trinity · nový začiatok</h1><p>Lokálny tréning bez starej pamäte. Nástroje sa tu nespúšťajú.</p>' +
+  '<h2>Štyri úvodné lekcie</h2><ul>' +
+  lessonIds.map((id) => '<li><a href="/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
+  '</ul><p><a href="/api/capabilities">Katalóg nástrojov</a></p>' +
+  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button></form><p id="result" aria-live="polite"></p><script src="/assets/chat.js" defer></script>',
+);
+
+function coreRequest(input, env) {
+  return core.fetch(new Request('https://core.internal/internal/core-v2/request', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+  }), env);
+}
+
+async function chat(request, url, env) {
+  if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return json({ error: 'unsupported-content-type' }, 415);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return json({ error: 'invalid-message' }, 400);
+  let input;
+  try {
+    let count = 0;
+    let raw = '';
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      count += value.byteLength;
+      if (count > 16_384) {
+        reader.cancel().catch(() => {});
+        return json({ error: 'body-too-large' }, 413);
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    input = JSON.parse(raw + decoder.decode());
+  } catch {
+    reader.cancel().catch(() => {});
+    return json({ error: 'invalid-message' }, 400);
+  } finally { reader.releaseLock(); }
+  if (!input || typeof input !== 'object' || Object.keys(input).length !== 1 || typeof input.message !== 'string') {
+    return json({ error: 'invalid-message' }, 400);
+  }
+  return coreRequest({ kind: 'chat', message: input.message }, env);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    // This entry point has no production route and is closed by default.
+    if (env?.REBUILD_MODE !== 'local-training' || !loopback.has(url.hostname)) {
+      return json({ error: 'not-found' }, 404);
+    }
+    switch (url.pathname) {
+      case '/':
+        return request.method === 'GET' ? home() : method('GET');
+      case '/assets/chat.js':
+        return request.method === 'GET' ? new Response(staticChat, {
+          headers: { ...headers, 'content-type': 'application/javascript; charset=utf-8' },
+        }) : method('GET');
+      case '/health':
+        return request.method === 'GET'
+          ? json({ status: 'ok', component: foundation.name, mode: foundation.mode, executionAvailable: false })
+          : method('GET');
+      case '/api/capabilities':
+        return request.method === 'GET' ? coreRequest({ kind: 'foundation' }, env) : method('GET');
+      case '/api/chat':
+        return request.method === 'POST' ? chat(request, url, env) : method('POST');
+      default: {
+        const match = /^\/learn\/([a-z]+)$/.exec(url.pathname);
+        const lesson = match && getLesson(match[1]);
+        if (!lesson) return json({ error: 'not-found' }, 404);
+        if (request.method !== 'GET') return method('GET');
+        return html('<a href="/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>');
+      }
+    }
+  },
+};

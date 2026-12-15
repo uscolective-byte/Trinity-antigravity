@@ -1,0 +1,25 @@
+# Trinity entry-point rebuild
+
+`src/index.rebuild.js` is a fresh HTTP entry point, not a wrapper around the production router.
+The dedicated config is local-only: no public routes, no preview URLs, no database, no existing
+bridge and no cloud credentials. The normal production build still uses `src/index.js`.
+
+## Start the isolated version
+
+From `Trinity/`, run `npm ci`, then `npm run dev:rebuild`. Open
+`http://127.0.0.1:8798/` on the same computer. Run the independent entry tests with
+`node --test tests/rebuild-entry.test.mjs`.
+
+The four lessons and catalog run without a model. Local chat validates requests but returns
+unavailable unless a real inference provider is explicitly attached to a verified test environment.
+Model responses are not execution receipts. Detected unverified action claims are blocked; this
+is not a guarantee of factual correctness for unrestricted model text. Catalog entries are planned
+capabilities, not live integrations.
+
+## Cutover checklist
+
+1. Give the candidate an authenticated, isolated training route with its own model access.
+2. Run real Slovak chat and compare the old and new transport contracts, including voice and streaming.
+3. Reconnect tools one by one with correct permissions and real evidence, starting with read-only checks.
+4. Verify login, customer privacy, PC Bridge, Hustle, and active order and payment compatibility separately.
+5. Switch only after owner approval, with the old release available for rollback and no production data deletion.
