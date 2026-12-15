@@ -1,3 +1,4 @@
+import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
@@ -55,9 +56,18 @@ const home = (prefix) => html(
   '<h1>Trinity · nový začiatok</h1><p>' + (prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
-  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a></p>' +
+  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
+  prefix + '/bridge-status">Stav PC Bridge</a></p>' +
   '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
+
+const bridgeLabels = {
+  'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',
+  'unverified': 'Stav sa nepodarilo overiť. Neviem, či je PC online.',
+  'no-signal': 'Zdroj nehlási žiadny signál.',
+  'stale-signal': 'Posledný signál je starý. Nepotvrdzuje, že je PC teraz online.',
+  'recent-signal': 'Zdroj hlási čerstvý signál. To nie je potvrdenie ovládania PC.',
+};
 
 function coreRequest(input, env) {
   return core.fetch(new Request('https://core.internal/internal/core-v2/request', {
@@ -129,6 +139,17 @@ export default {
           : method('GET');
       case '/api/capabilities':
         return request.method === 'GET' ? coreRequest({ kind: 'foundation' }, env) : method('GET');
+      case '/bridge-status':
+      case '/api/bridge/status': {
+        if (request.method !== 'GET') return method('GET');
+        // The authenticated route calls one fixed, read-only RPC, if configured.
+        const state = await readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY);
+        if (path === '/api/bridge/status') return json(state);
+        return html('<a href="' + prefix + '/">Späť</a><h1>Stav PC Bridge</h1><p>' +
+          htmlEscape(bridgeLabels[state.status]) + '</p>' +
+          (state.observedAt ? '<p>Posledný signál (UTC): ' + htmlEscape(state.observedAt) + '</p>' : '') +
+          '<p>Vzdialené ovládanie je vypnuté.</p>');
+      }
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env) : method('POST');
       default: {

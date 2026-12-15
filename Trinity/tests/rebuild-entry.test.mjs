@@ -41,7 +41,7 @@ test('capabilities separates catalog from verified action capability', async () 
   assert.equal(result.profile.liveExecution, false);
   assert.ok(result.profile.catalog.every(({ state }) => state === 'catalog-only'));
   assert.deepEqual(result.actionReceipts, []);
-  for (const path of ['/execute', '/api/bridge/status', '/auth/google/start', '/internal/core-v2/request']) {
+  for (const path of ['/execute', '/api/bridge/execute', '/auth/google/start', '/internal/core-v2/request']) {
     assert.equal((await request(path)).status, 404);
   }
 });

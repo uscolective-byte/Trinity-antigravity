@@ -42,3 +42,11 @@ The fallback expires and is never used to override a successful live key respons
 Training chat keeps up to three recent exchanges in the open browser tab and sends
 them with the next message. Reloading, closing the tab, or clearing context discards
 this local history. No server-side memory, fine-tuning, or action capability is added.
+
+## PC Bridge status
+
+The authenticated training entry exposes a read-only status page and JSON endpoint.
+They use one fixed `readStatus()` call only if a verified, status-only
+`PC_BRIDGE_V3_SUMMARY` service is configured. The pilot ships without that binding:
+`not-configured` does not mean the PC is offline. A timestamped signal at most 45
+seconds old is not proof of PC execution. No device IDs or command endpoints are exposed.
