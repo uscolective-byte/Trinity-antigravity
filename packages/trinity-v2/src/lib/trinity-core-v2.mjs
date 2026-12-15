@@ -1,0 +1,43 @@
+import { proposePlan, reviewPlan } from './advisory-planner.mjs';
+
+const caps = Object.freeze(['chat', 'plan-preview', 'capabilities']);
+const owns = (object, key) => Object.hasOwn(object, key);
+const exact = (input, keys) => input !== null && typeof input === 'object'
+  && Object.getPrototypeOf(input) === Object.prototype
+  && Reflect.ownKeys(input).length === keys.length
+  && keys.every((key) => owns(input, key));
+const respond = (status, data = {}) => ({ status, ...data, actionReceipts: [] });
+const validMessage = (message) => typeof message === 'string'
+  && message.length <= 4000 && message.trim().length > 0;
+
+// Internal domain entry point. No public route, credentials, or execution interface.
+export async function handleCoreRequest(input, { chat } = {}) {
+  if (!input || typeof input !== 'object' || !owns(input, 'kind')) return respond('invalid-request');
+  switch (input.kind) {
+    case 'capabilities':
+      if (!exact(input, ['kind'])) return respond('invalid-request');
+      return respond('capabilities', { supported: [...caps], executionAvailable: false });
+    case 'plan-preview': {
+      if (!exact(input, ['kind', 'intent', 'objective'])) return respond('invalid-request');
+      const plan = proposePlan({ intent: input.intent, objective: input.objective });
+      if (plan.status === 'needs-clarification') return respond('needs-clarification');
+      const review = reviewPlan(plan);
+      if (review.status !== 'advisory-only') return respond('plan-blocked');
+      return respond('draft-plan', { steps: plan.steps, review });
+    }
+    case 'chat': {
+      if (!exact(input, ['kind', 'message']) || !validMessage(input.message)) return respond('invalid-request');
+      if (typeof chat !== 'function') return respond('chat-unavailable');
+      try {
+        const result = await chat(input.message.trim());
+        if (result?.kind !== 'generated-text' || typeof result.text !== 'string'
+          || !result.text.trim() || result.text.length > 8000) return respond('chat-unavailable');
+        return respond('generated-text', { text: result.text.trim(), verifiedAction: false });
+      } catch {
+        return respond('chat-unavailable');
+      }
+    }
+    default:
+      return respond('unsupported-request');
+  }
+}

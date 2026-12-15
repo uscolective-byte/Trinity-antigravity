@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import chat from '../src/chat-inference.mjs';
+import gateway from '../src/gateway.mjs';
+
+const make = (body, path = '/internal/chat', init = {}) =>
+  new Request('https://test.invalid' + path, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...init });
+const model = '@cf/test/model';
+const withReply = (reply) => ({ CHAT_MODEL: model, AI: { run: async () => reply } });
+
+test('normal Slovak chat returns generated text, not an action receipt', async () => {
+  const response = await chat.fetch(make({ message: 'Ahoj' }), {
+    CHAT_MODEL: model, AI: { run: async (chosen, input) => {
+      assert.equal(chosen, model);
+      assert.equal(input.messages[1].role, 'user');
+      assert.equal(input.messages[1].content, 'Ahoj');
+      assert.equal(Object.hasOwn(input, 'tools'), false);
+      return { response: 'Ahoj, ako sa mas?' };
+    } },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), {
+    kind: 'generated-text', text: 'Ahoj, ako sa mas?', actionReceipts: [],
+  });
+});
+test('public gateway does not expose internal chat', async () => {
+  assert.equal((await gateway.fetch(make({ message: 'hi' }), {})).status, 404);
+});
+test('chat has fixed method and path', async () => {
+  assert.equal((await chat.fetch(make({}, '/other'), {})).status, 404);
+  assert.equal((await chat.fetch(new Request('https://test.invalid/internal/chat'), {})).status, 405);
+});
+test('requests may not choose model, roles, tools, or receipt data', async () => {
+  const never = { CHAT_MODEL: model, AI: { run: () => assert.fail('Unexpected inference') }};
+  for (const fields of [{ model }, { role: 'system' }, { tools: [] }, { actionReceipts: [] }]) {
+    assert.equal((await chat.fetch(make({ message: 'x', ...fields }), never)).status, 400);
+  }
+});
+test('oversize streams, non-JSON, blank and overlong messages are rejected', async () => {
+  assert.equal((await chat.fetch(make({ message: 'x'.repeat(16_400) }), {})).status, 413);
+  assert.equal((await chat.fetch(make({ message: 'x'.repeat(4_001) }), {})).status, 400);
+  assert.equal((await chat.fetch(make({ message: '  ' }), {})).status, 400);
+  assert.equal((await chat.fetch(make({ message: 'x' }, undefined, { headers: {} }), {})).status, 415);
+  assert.equal((await chat.fetch(make({}, undefined, { body: '{no' }), {})).status, 400);
+});
+test('missing configuration does not fabricate a response', async () => {
+  const response = await chat.fetch(make({ message: 'hi' }), {});
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: 'inference-unavailable' });
+});
+test('provider errors are not sent back verbatim', async () => {
+  const response = await chat.fetch(make({ message: 'hi' }), {
+    CHAT_MODEL: model, AI: { run: () => { throw Error('private upstream text'); } },
+  });
+  assert.equal(response.status, 503);
+  assert.doesNotMatch(await response.text(), /private/);
+});
+test('empty output and receipt-shaped model objects do not get accepted', async () => {
+  for (const reply of [{ response: ' ' }, { actions: [{ success: true }] }]) {
+    assert.equal((await chat.fetch(make({ message: 'hi' }), withReply(reply))).status, 502);
+  }
+});
+test('a provider-supplied receipt is discarded, never trusted', async () => {
+  const response = await chat.fetch(make({ message: 'hi' }), withReply({
+    response: 'Plain text only', actionReceipts: [{ done: true }],
+  }));
+  assert.deepEqual((await response.json()).actionReceipts, []);
+});

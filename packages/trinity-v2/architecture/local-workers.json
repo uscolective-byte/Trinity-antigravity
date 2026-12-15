@@ -1,0 +1,19 @@
+[
+  {
+    "name": "trinity-rebuild-gateway",
+    "file": "src/workspace-gateway.mjs",
+    "serviceBindings": {
+      "HEALTH_SERVICE": "trinity-rebuild-health",
+      "CHAT_INFERENCE_SERVICE": "trinity-rebuild-chat",
+      "AI_INFERENCE_SERVICE": "trinity-rebuild-chat"
+    }
+  },
+  {
+    "name": "trinity-rebuild-health",
+    "file": "src/health.mjs"
+  },
+  {
+    "name": "trinity-rebuild-chat",
+    "file": "src/chat-service.mjs"
+  }
+]

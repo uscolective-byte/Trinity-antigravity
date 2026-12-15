@@ -1,0 +1,83 @@
+const MAX_BODY_BYTES = 16_384;
+const MAX_MESSAGE_LENGTH = 4_000;
+const MAX_ANSWER_LENGTH = 8_000;
+const systemPrompt = 'Reply in the user language. This is chat only. No permissions, no tools, no execution. Never report sending, opening, deploying, paying, or changing anything. When you cannot verify a claim, say so.';
+
+const result = (body, status) => Response.json(body, {
+  status,
+  headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+});
+const error = (code, status) => result({ error: code }, status);
+
+async function readMessage(request) {
+  const size = request.headers.get('content-length');
+  if (size !== null && (!/^\d+$/.test(size) || Number(size) > MAX_BODY_BYTES)) {
+    return { error: 'body-too-large', status: 413 };
+  }
+  if (!request.body) return { error: 'invalid-message', status: 400 };
+  const reader = request.body.getReader();
+  const utf8 = new TextDecoder('utf-8', { fatal: true });
+  let raw = '';
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        reader.cancel().catch(() => {});
+        return { error: 'body-too-large', status: 413 };
+      }
+      raw += utf8.decode(value, { stream: true });
+    }
+    const data = JSON.parse(raw + utf8.decode());
+    if (!data || Array.isArray(data) || typeof data !== 'object'
+      || Object.keys(data).length !== 1 || typeof data.message !== 'string'
+      || !data.message.trim() || data.message.length > MAX_MESSAGE_LENGTH) {
+      return { error: 'invalid-message', status: 400 };
+    }
+    return { message: data.message.trim() };
+  } catch {
+    reader.cancel().catch(() => {});
+    return { error: 'invalid-json', status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    if (new URL(request.url).pathname !== '/internal/chat') return error('not-found', 404);
+    if (request.method !== 'POST') {
+      return new Response(null, { status: 405, headers: { allow: 'POST' } });
+    }
+    if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+      return error('unsupported-content-type', 415);
+    }
+    const input = await readMessage(request);
+    if (input.error) return error(input.error, input.status);
+    const model = env?.CHAT_MODEL;
+    if (typeof env?.AI?.run !== 'function' || typeof model !== 'string' || !model.startsWith('@cf/')) {
+      return error('inference-unavailable', 503);
+    }
+    let timer;
+    try {
+      const reply = await Promise.race([
+        env.AI.run(model, { messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: input.message },
+        ], max_tokens: 512 }),
+        new Promise((resolve) => { timer = setTimeout(() => resolve(null), 8000); }),
+      ]);
+      if (reply === null) return error('inference-timeout', 504);
+      if (typeof reply?.response !== 'string' || !reply.response.trim() || reply.response.length > MAX_ANSWER_LENGTH) {
+        return error('invalid-inference-output', 502);
+      }
+      return result({ kind: 'generated-text', text: reply.response.trim(), actionReceipts: [] }, 200);
+    } catch {
+      return error('inference-unavailable', 503);
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+};
