@@ -25,8 +25,8 @@ export function assertDomainOwnership(productionRoot, production, staging, auxil
     assert.deepEqual(config.services.filter(service => service.binding === 'HUSTLE_OS'), [
       { binding: 'HUSTLE_OS', service: 'trinity-hustle-os-production' }
     ]);
-    assert.deepEqual(config.services.filter(service => service.binding === 'PC_BRIDGE_V3_STATUS'), [
-      { binding: 'PC_BRIDGE_V3_STATUS', service: 'trinity-pc-bridge-v3' }
+    assert.deepEqual(config.services.filter(service => service.binding === 'TRINITY_BRIDGE_SERVICE'), [
+      { binding: 'TRINITY_BRIDGE_SERVICE', service: 'trinity-bridge' }
     ]);
   }
   for (const [field, key] of [['d1_databases', 'database_id'], ['kv_namespaces', 'id'], ['r2_buckets', 'bucket_name']]) {
