@@ -143,6 +143,10 @@
   ],
   "kv_namespaces": [
     {
+      "binding": "PC_STATE",
+      "id": "87564a1663dc4f49a5c80b732301a728"
+    },
+    {
       "binding": "Mastermind",
       "id": "0b92ed2717d742daa860f1827797297f"
     },
@@ -230,29 +234,12 @@
       "service": "trinity-hustle-os-production"
     },
     {
-      "binding": "PC_BRIDGE_V3_SUMMARY",
-      "service": "trinity-pc-bridge-v3",
-      "entrypoint": "ProductionBridgeStatus"
-    },
-    {
-      "binding": "PC_BRIDGE_V3_STATUS",
-      "service": "trinity-pc-bridge-v3"
-    },
-    {
       "binding": "TRINITY_BROWSER",
       "service": "trinity-browser"
     },
     {
       "binding": "KNOWLEDGE_SERVICE",
       "service": "trinity-knowledge"
-    },
-    {
-      "binding": "PC_BRIDGE_V2",
-      "service": "trinity-pc-bridge-v2"
-    },
-    {
-      "binding": "PC_BRIDGE_SERVICE",
-      "service": "trinity-pc-bridge"
     },
     {
       "binding": "OMNI_BRIDGE_SERVICE",
@@ -473,6 +460,18 @@
     {
       "binding": "TRUTH_VERIFIER_SERVICE",
       "service": "trinityguardiantruthverifierworker"
+    },
+    {
+      "binding": "TRAINING_WEB_INBOUND_SERVICE",
+      "service": "trinity-training-web-inbound"
+    },
+    {
+      "binding": "WHATSAPP_CHANNEL_SERVICE",
+      "service": "auru-dev-whatsapp-channel"
+    },
+    {
+      "binding": "CRON_SERVICE",
+      "service": "trinity-cron"
     }
   ],
   "secrets_store_secrets": [
@@ -577,6 +576,10 @@
       ],
       "kv_namespaces": [
         {
+          "binding": "PC_STATE",
+          "id": "87564a1663dc4f49a5c80b732301a728"
+        },
+        {
           "binding": "Mastermind",
           "id": "0b92ed2717d742daa860f1827797297f"
         },
@@ -650,29 +653,12 @@
           "service": "trinity-hustle-os-production"
         },
         {
-          "binding": "PC_BRIDGE_V3_SUMMARY",
-          "service": "trinity-pc-bridge-v3",
-          "entrypoint": "ProductionBridgeStatus"
-        },
-        {
-          "binding": "PC_BRIDGE_V3_STATUS",
-          "service": "trinity-pc-bridge-v3"
-        },
-        {
           "binding": "TRINITY_BROWSER",
           "service": "trinity-browser"
         },
         {
           "binding": "KNOWLEDGE_SERVICE",
           "service": "trinity-knowledge"
-        },
-        {
-          "binding": "PC_BRIDGE_V2",
-          "service": "trinity-pc-bridge-v2"
-        },
-        {
-          "binding": "PC_BRIDGE_SERVICE",
-          "service": "trinity-pc-bridge"
         },
         {
           "binding": "OMNI_BRIDGE_SERVICE",
@@ -893,6 +879,18 @@
         {
           "binding": "TRUTH_VERIFIER_SERVICE",
           "service": "trinityguardiantruthverifierworker"
+        },
+        {
+          "binding": "TRAINING_WEB_INBOUND_SERVICE",
+          "service": "trinity-training-web-inbound"
+        },
+        {
+          "binding": "WHATSAPP_CHANNEL_SERVICE",
+          "service": "auru-dev-whatsapp-channel"
+        },
+        {
+          "binding": "CRON_SERVICE",
+          "service": "trinity-cron"
         }
       ],
       "secrets_store_secrets": [
