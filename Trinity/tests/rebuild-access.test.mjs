@@ -37,3 +37,14 @@ test('missing configuration, untrusted key host, and key fetch failure fail clos
   assert.equal(await verifyRebuildAccess(req(jwt()), env, undefined, async () => { throw Error('offline'); }), false);
   assert.equal(await verifyRebuildAccess(req(), env, undefined, keyset), false);
 });
+
+test('browser app cookies verify only if signed for this exact application', async () => {
+  const make = (cookie, header) => new Request('https://auru.dev/trinity-rebuild/', {
+    headers: { cookie, ...(header ? { 'cf-access-jwt-assertion':header } : {}) },
+  });
+  const signed = jwt();
+  assert.equal(await verifyRebuildAccess(make('test=1; CF_Authorization=' + signed), env, undefined, keyset), true);
+  assert.equal(await verifyRebuildAccess(make('CF_Authorization=forged'), env, undefined, keyset), false);
+  assert.equal(await verifyRebuildAccess(make('CF_Authorization=' + signed + '; CF_Authorization=' + signed), env, undefined, keyset), false);
+  assert.equal(await verifyRebuildAccess(make('CF_Authorization=' + signed, 'invalid-header'), env, undefined, keyset), false);
+});

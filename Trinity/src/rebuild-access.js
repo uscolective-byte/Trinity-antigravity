@@ -37,12 +37,21 @@ async function publicKeys(response) {
   } finally { reader.releaseLock(); }
 }
 
+function readAccessAssertion(request) {
+  const assertion = request.headers.get('cf-access-jwt-assertion');
+  if (assertion) return assertion;
+  // Browser requests can carry a signed app cookie even when the route strips the header.
+  const cookies = request.headers.get('cookie')?.split(';') ?? [];
+  const matches = cookies.map((cookie) => cookie.trim()).filter((cookie) => cookie.startsWith('CF_Authorization='));
+  return matches.length === 1 ? matches[0].slice('CF_Authorization='.length) : null;
+}
+
 export async function verifyRebuildAccess(request, env, ctx, fetchKeys = fetch) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
   if (ctx?.access?.aud === audience) return true;
   const issuer = trustedIssuer(env?.ACCESS_ISSUER);
-  const token = request.headers.get('cf-access-jwt-assertion');
+  const token = readAccessAssertion(request);
   if (!issuer || !token || token.length > maxTokenBytes) return false;
   const parts = token.split('.');
   if (parts.length !== 3) return false;
@@ -53,7 +62,7 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = fetch) 
         h.crit !== undefined || h.jku !== undefined || h.jwk !== undefined) return false;
     const p = JSON.parse(decoder.decode(decode(payload)));
     const now = Math.floor(Date.now() / 1000);
-    if (p?.iss !== issuer || !Array.isArray(p?.aud) || !p.aud.includes(audience) ||
+    if (p?.iss !== issuer || !(p?.aud === audience || (Array.isArray(p?.aud) && p.aud.includes(audience))) ||
         !Number.isSafeInteger(p.exp) || p.exp <= now ||
         (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
     const bytes = decode(signature);
