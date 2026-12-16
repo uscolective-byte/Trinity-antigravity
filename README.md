@@ -1,6 +1,8 @@
 # Trinity Antigravity
 
-Trinity je AI asistentka s webovým chatom, panelom Omni-Dev, nástrojmi cez MCP a prepojením na autorizovaný počítač. **Ivan Sabo (Basterix) je iniciátor, tvorca pôvodného konceptu, zakladateľ a vlastník projektu Trinity.**
+Trinity je AI projekt Underground Street Collective. **Ivan Sabo (Basterix) je tvorca pôvodného konceptu, zakladateľ a vlastník projektu.**
+
+Tento repozitár obsahuje Trinity nasadenú na Cloudflare. Osobná Trinity v ChatGPT je samostatná služba: nepreberá automaticky pamäť, prihlásenia ani nástroje do tohto Workera. Slack, Discord a Instagram nie sú miestom, kde beží produkčný Worker.
 
 <!-- trinity-release:start -->
 Verzia zdroja: **11.1.0**. Repozitár: [uscolective-byte/Trinity-antigravity](https://github.com/uscolective-byte/Trinity-antigravity), vetva **`main`**.
@@ -12,81 +14,65 @@ Verzia zdroja: **11.1.0**. Repozitár: [uscolective-byte/Trinity-antigravity](ht
 Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over cez `/health`, `/ready` a commit tag; nejde o živý stav integrácií.
 <!-- trinity-release:end -->
 
-## Kanonická konfigurácia a prostredia
+## Čo skutočne beží na Cloudflare
 
-- Jediný zdroj pravdy pre produkčný Worker je `Trinity/wrangler.jsonc` (vstup `Trinity/src/index.js`). Koreňový `wrangler.jsonc` je jeho generované zrkadlo (`node scripts/sync-root-wrangler.mjs`, kontrola `--check`); ručne ho neupravuj a nemaž, kým ho používajú testy a deploy workflow.
-- `auru.space` je produkcia (Worker `trinity`). `auru.dev` je tréningové prostredie so samostatným Workerom `Auru-Dev-Worker/`; produkčné nasadenie ho nesmie prepísať.
-- Verzia Trinity je **11.1.0** (`Trinity/package.json` a generovaný blok vyššie). Koreňové `package.json` verzia 2.5.0 je verzia monorepa, nie verzia Trinity.
-- Nasadenie sa označuje celým commit SHA ako deployment tag. Aktuálny stav over cez `/health`, `/ready` a deployment tag; README ani stavové súbory nie sú dôkazom živého stavu. Zastaraný `stav-projektu.json` bol odstránený; `SYNC-BUILD.ps1` generuje stav do `logs/project-status.json`.
-- Google prihlásenie: v konfigurácii je `GOOGLE_ENABLED=false`. Kým nie je overený funkčný Google OAuth klient, Google cesta sa nemá používať ako prihlasovacia cesta; funkčné prihlásenie popisuje `Trinity/README.md`.
-- PC Bridge: heartbeat (zariadenie je online) nie je dôkaz vykonania úlohy. Vykonanie potvrdzuje až odpoveď/receipt konkrétnej úlohy.
-- Aktívny kód je najmä `Trinity/`, `Local-Gateway/`, `Local-Desktop/`, `PC-Bridge-V3/` a samostatné Workery s vlastnými konfiguráciami. `Archive/` je historický materiál, nie aktívny build; koreňové `src/` sú kompatibilné odkazy a `Trinity/src/v4/` obsahuje používané moduly.
+Snímka overená **17. decembra 2026**. Aktuálny stav sa môže zmeniť; overuj aktívne verzie a smerovanie v Cloudflare, nie len obsah tohto súboru.
 
-
-## Kde začať
-
-- [Trinity](https://auru.space/) a [Omni-Dev](https://auru.dev/#omnidev) otvárajú produkčnú aplikáciu.
-- [Mobilný chat](https://auru.dev/mobile) používa webové rozhranie Trinity.
-- [Architektúra](ARCHITECTURE.md) opisuje návrh vrstiev. [API referencia](API_REFERENCE.md) dokumentuje rozhrania.
-- [Príručka Trinity Docs](docs/trinity-handbook/README.md) obsahuje používateľskú, vývojársku a prevádzkovú príručku, mapu tokov Workerov, prehľad autorstva a licencií a kapitolu AI/Tetrakis.
-- [Príručka Workera](Trinity/README.md) pokrýva prihlásenie, lokálny vývoj a nasadenie. [Prevádzkový postup](docs/runbooks/deploy-and-migrate.md) opisuje nasadenie a migrácie.
-
-## Čo je v repozitári
-
-| Časť | Úloha |
-| --- | --- |
-| [Trinity/](Trinity/) | Produkčný Cloudflare Worker (`auru.space`), webové rozhranie, chat, autorizácia, MCP, právny portál a smerovanie nástrojov. |
-| [trinity-cron/](trinity-cron/) | Plánovaný Cloudflare Worker pre hodinovú kontrolu expirovaných predplatných a prenájmov domén v D1 (`0069_commerce_core.sql`). |
-| [Local-Gateway/](Local-Gateway/), [Local-Desktop/](Local-Desktop/) | Lokálna schvaľovacia brána a desktopové rozhranie. |
-| [app/workspace/](app/workspace/), [src/ui/](src/ui/) | Nové tmavé terminálové UI s binárnym pozadím (`0/1`), stavom služieb a správou schvaľovacích tiketov. |
-| [Integrations-Worker/](Integrations-Worker/), [Knowledge-Worker/](Knowledge-Worker/), [Audit-Worker/](Audit-Worker/), [Capacity-Worker/](Capacity-Worker/) | Vyhradené služby pre integrácie, znalosti, audit a kapacitu. Ich konfiguráciu over v súboroch Wrangler. |
-| [Jericho-Worker/](Jericho-Worker/), [contracts/tetrakis/](contracts/tetrakis/) | Finančné moduly a zdroj tokenového kontraktu. Pripojenie poskytovateľa a stav transakcie over samostatne. |
-| [Firebase/](Firebase/) | Konfigurácia hostingu a prezentačná stránka Trinity. |
-
-## Funkcie a stav pripojení
-
-| Funkcia | Čo je implementované | Ako overiť prevádzku |
+| Verejná adresa | Cloudflare Worker | Úloha |
 | --- | --- | --- |
-| Omni-Dev a PC Bridge | Prehliadanie pracovného priečinka, terminál a export CSV. | V prihlásenej relácii otvor priečinok a skontroluj výsledok. Stav Online potvrdzuje prihlásenie zariadenia, úspech operácie potvrdzuje jej odpoveď. |
-| Google Drive | Výber súboru a import podporovaného textu do konceptu. | Vyber súbor po prihlásení do Google a skontroluj, či jeho text pribudol v koncepte. |
-| Spotify | Ovládanie hudby z rozhrania Trinity. | Spusť prehrávanie vo vlastnej relácii a over, že funguje v prehliadači. |
-| Modely a externé služby | Pripojenia závisia od konfigurácie konkrétneho poskytovateľa. | Urob autorizovanú skúšobnú požiadavku cez Trinity a skontroluj výsledok. |
-| Firebase Hosting | Samostatná prezentácia pripravená v repozitári. | Over vydanú verziu na adrese hostingu po nasadení. |
-| Google AI Studio Bridge | Priamy most do `generativelanguage.googleapis.com/v1beta` (`/api/assistant/ai-studio/status`, `/models`, `/verify`, `/generate`, `/co-create`, `/sessions`), nástroj `google_ai_studio` a MCP nástroje `google_ai_studio_*`. | Ulož kľúč cez šifrovaný Trezor (`google_ai_studio` / `gemini`), Worker secret alebo Cloudflare Secrets Store a over cez `POST /api/assistant/ai-studio/verify`. |
-| Tetrakis (`$TTK`) Native Space | Neväzobný Web3 priestor pre Base L2 ERC-20 (`1 000 000 000 TTK`, `/tetrakis-logo.png`, Truth Policy 2.1 fail-closed overenie) a 4 natívne ekosystémové roly popri `@wallet`. | Over stav kontraktu cez `GET /api/assistant/crypto/tetrakis` alebo `node scripts/verify-tetrakis.mjs`. |
+| [auru.space](https://auru.space/) | `trinity` | Hlavný produkčný Worker. Prijíma požiadavky na doméne a obsluhuje `POST /api/chat` priamo, bez druhého Workera v ceste chatu. |
+| [auru.space/handbook](https://auru.space/handbook) a ďalšie stránky rozhrania | `trinity` → `trinity-rebuild-portal` | Produkčné rozhranie a moduly, ktoré hlavný Worker deleguje cez internú väzbu. Nie je to samostatná verejná Trinity. |
+| [auru.dev](https://auru.dev/) | `auru-dev-holding` | Úvodná stránka vývojovej domény. Doména nie je celá jediná aplikácia. |
+| [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Samostatná chránená tréningová verzia. Ďalšie presné cesty na auru.dev môžu patriť iným Workerom. |
 
-## Tetrakis (`$TTK`) — 4 natívne ekosystémové roly
+Produkčný chat: commit [`ac591c9`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac591c954fdf6bfbdba475ad4ff31d3be1ce35a4), aktívna verzia Workera `f9f83739-71f2-4684-9171-678002fe0e2c`, nasadenie `fac42779-dfbc-411b-a21f-0caac4c12b54`. Pri nasadení sa zachovalo **164** pôvodných väzieb a pridalo **10** nastavení a väzieb pre priame vybavovanie chatu. Naživo prešli otázka na aktuálny slovenský čas a výpočet `/vypocitaj 21 * 2` → `42`.
 
-1. **Natívne platby v chate a okamžité P2P prevody** — priame prevody medzi peňaženkami, prepitné a platobné požiadavky v Trinity Messengeri a `@wallet`.
-2. **Ekonomika Mini-Apps, AI Studia a botov** — natívne platidlo pre weby a aplikácie generované v AI Studiu, agentov, skilly, pluginy a mikroslužby.
-3. **Domény, mená (`@handle`) a digitálne aktíva** — využitie pre ekosystémové používateľské mená/handly, doménové a hostingové služby a overiteľné digitálne aktíva/zberateľské položky.
-4. **Ekonomika tvorcov, výpočtov a neväzobný Tetrakis Space** — vlastná peňaženka pod kontrolou používateľa (privátne kľúče nikdy neopúšťajú používateľa), odmeny tvorcov a zúčtovanie edge výpočtov/úložiska. *(Truth Policy 2.1: overený on-chain stav kontraktu sa vždy odlišuje od vízie ekosystému; Trinity nikdy nevymýšľa trhovú cenu ani neoverený deploy.)*
+`/health`, `/ready`, `/mcp` a `/connect/meta` zostali na pôvodnom Workeri. Odpoveď `200` z `/health` nepreukazuje, že funguje prihlásenie, živý chat, pošta alebo konkrétny konektor.
 
-## Dvojjazyčná architektúra (Dual-Language Architecture)
+## Konfigurácia: GitHub a Cloudflare
 
-- **Inžinierska a interná vrstva (100 % angličtina / English):** zdrojový kód, komentáre, JSDoc, identifikátory, interné logy, interné inštrukcie agentov, schémy nástrojov a technická dokumentácia.
-- **Používateľská komunikácia (slovenčina / Slovak):** konverzačné odpovede Trinity, pozdravy, notifikácie a používateľské rozhranie komunikujú prirodzenou slovenčinou (pokiaľ používateľ nenapíše v inom jazyku).
+| Čo hľadáš | Kde je zdroj |
+| --- | --- |
+| Hlavný Worker a jeho build | [Trinity/wrangler.jsonc](Trinity/wrangler.jsonc), vstup [Trinity/src/main-core-entry.mjs](Trinity/src/main-core-entry.mjs) |
+| Smerovanie a chránený chat | [main-core-routing.mjs](Trinity/src/main-core-routing.mjs), [index.rebuild.js](Trinity/src/index.rebuild.js), [overenie Access](Trinity/src/rebuild-access.js) |
+| Pôvodný obslužný kód | [Trinity/src/index.js](Trinity/src/index.js), importovaný hlavným vstupom; nie je to samostatná náhrada nového vstupu |
+| Produkčné rozhranie a tréning | [wrangler.rebuild-portal.jsonc](Trinity/wrangler.rebuild-portal.jsonc), [wrangler.rebuild-stage.jsonc](Trinity/wrangler.rebuild-stage.jsonc) |
+| Koreňové zrkadlo konfigurácie | [wrangler.jsonc](wrangler.jsonc); generuje ho [sync-root-wrangler.mjs](scripts/sync-root-wrangler.mjs), neupravuj ho ručne |
+| Build a pravidlá vydávania | [Build](docs/trinity/build.md), [nasadenie a migrácie](docs/runbooks/deploy-and-migrate.md), [kontrola vlastníctva domén](scripts/check-trinity-domain-ownership.mjs) |
 
-## Vývoj a nasadenie
+Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. GitHub drží zdrojový kód, deklarovanú konfiguráciu a testy. Súbor Wrangler sám osebe nepreukazuje, čo je nasadené.
 
-Na Windows spusti z koreňa repozitára:
+`TRINITY_MAIN_CHAT_DIRECT=true` je v overenom nasadení nastavené **v Cloudflare**. Pri ďalšom vydaní zachovaj nastavenia potrebné pre Access, model a stav PC; over aj samotný prepínač. Nový balík nesmie potichu stratiť väzby, zmeniť východiskové smerovanie ani skopírovať produkčné tajomstvá do tréningu alebo GitHubu. Over najprv verziu a väzby kandidáta, potom v prihlásenej relácii otestuj `/cas`, kalkulačku a postup, ktorý vydanie mení.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/install-all.ps1
-npm.cmd run check
-npm.cmd test
-npm.cmd run build:worker
+## Funkcie a hranice
+
+| Funkcia | Stav pri poslednom overení |
+| --- | --- |
+| Chat a lokálne nástroje | Chat odpovedal na auru.space. Dátum a čas pochádzajú zo servera v pásme Europe/Bratislava, nie z odhadu modelu. |
+| Jednoduchý web | Overené vytvorenie a stiahnutie HTML. Nie je to zverejnenie webu ani úprava existujúcej verejnej stránky. |
+| Hustle | Portál vie pripraviť návrh ponuky. Samostatný e-mailový test potvrdil odoslanie dopytu z USCollective, nie jeho doručenie či spracovanie Trinity. |
+| Gmail a prihlásenie | Cloudflare Access chráni portál. Prihlásenie Google, čítanie Gmailu a odosielanie Gmailom sú rôzne oprávnenia. Príjem pošty Trinity nie je potvrdený ako funkčná integrácia. |
+| PC Bridge | Stav zobrazuje prijatý signál, keď je dostupný. Signál nepotvrdzuje vzdialené otvorenie súboru ani vykonanie príkazu. |
+| MetaMask | [Tréningový modul peňaženky](https://auru.dev/trinity-rebuild/mobile/wallet/) môže po potvrdení zobraziť verejnú adresu a sieť. Nepodpisuje transakcie, neprepína sieť ani nerozhoduje o príjme platieb. |
+| GitHub a ostatné konektory | GitHub panel pripravuje zmeny na schválenie. Položka v katalógu alebo uložený názov kľúča nepreukazuje živé spojenie ani úspešný zápis. |
+| Tetrakis | [Zdroj kontraktu](contracts/tetrakis/) a [návrh ekosystému](docs/TETRAKIS-WHITEPAPER.md) sú v repozitári. Z týchto súborov ani z nastavenia príjemcu nemožno vyvodiť vydanie, cenu, likviditu alebo prijatú platbu. Staré platby a zmeny siete rieš oddelene. |
+
+## Dokumentácia
+
+- [Architektúra projektu](ARCHITECTURE.md) a [API referencia](API_REFERENCE.md) opisujú návrh a rozhrania; nie sú úplným zoznamom živých trás.
+- [Prevádzková dokumentácia](docs/trinity/index.md), [prevádzka](docs/trinity/operations.md) a [schvaľovacie tikety](docs/trinity/tickets.md) vysvetľujú konkrétne postupy.
+- [Repozitárová príručka](docs/trinity-handbook/README.md) nie je celý rozsiahly balík **Trinity Docs v2**. Balík bol odovzdaný samostatne ako ZIP, jeho vstupný súbor je `Trinity-Docs.html` a detailný prehľad je `Worker-Catalog.html`. Chat ho aktuálne nenačítava.
+- [Pokyny Workera](Trinity/README.md), [bezpečnostné hlásenia](SECURITY.md), [vlastníctvo](docs/legal/OWNERSHIP.md), [ochrana údajov](docs/legal/PRIVACY_POLICY.md), [podmienky](docs/legal/TERMS_OF_SERVICE.md) a [licencie](LICENSE). Prítomnosť dokumentu sama osebe nepotvrdzuje jeho zverejnenie ani právnu kontrolu.
+
+## Pred vydaním
+
+Z koreňa repozitára, s nainštalovanými zamknutými závislosťami:
+
+```bash
+node scripts/sync-root-wrangler.mjs --check
+node scripts/check-trinity-domain-ownership.mjs
+bash scripts/check-trinity-cloud.sh
+npm --prefix Trinity run build
 ```
 
-Produkčné nasadenie vychádza z vetvy **main**. Po nasadení over stav a nasadený commit na oboch doménach. Pri integráciách over aj konkrétnu akciu v prihlásenej relácii. Hodnoty kľúčov a tokenov patria do úložiska tajomstiev príslušnej služby.
-
-## Vlastníctvo, GDPR, Licencie a Právny rámec
-
-- **Výlučný vlastník, zakladateľ a hlavný architekt (Sovereign Owner):** **Ivan Sabo** (alias **Basterix / Basterix31** · Underground Street Colective / US Colective, Slovenská republika, EÚ) · kontakt: `usc31@auru.space`.
-- **List vlastníctva a duševného vlastníctva:** [docs/legal/OWNERSHIP.md](docs/legal/OWNERSHIP.md) · [Trinity/docs/OWNER_DEED.md](Trinity/docs/OWNER_DEED.md) · živá stránka [`https://auru.space/ownership`](https://auru.space/ownership)
-- **Ochrana osobných údajov (GDPR — EÚ 2016/679 & zákon SR č. 18/2018 Z. z.):** [docs/legal/PRIVACY_POLICY.md](docs/legal/PRIVACY_POLICY.md) · živá stránka [`https://auru.space/privacy`](https://auru.space/privacy)
-- **Obchodné podmienky & Anti-Spam (ToS / AUP):** [docs/legal/TERMS_OF_SERVICE.md](docs/legal/TERMS_OF_SERVICE.md) · živá stránka [`https://auru.space/terms`](https://auru.space/terms)
-- **Licencie (MIT Open-Core & `TRINITY-COMMERCIAL-2.0`):** [LICENSE](LICENSE) · [docs/legal/LICENSING.md](docs/legal/LICENSING.md) · živá stránka [`https://auru.space/license`](https://auru.space/license)
-- **EU AI Act (Nariadenie EÚ 2024/1689, čl. 50):** [docs/legal/AI_ACT_DISCLOSURE.md](docs/legal/AI_ACT_DISCLOSURE.md) · živá stránka [`https://auru.space/security-policy`](https://auru.space/security-policy)
-
-[List vlastníctva](docs/legal/OWNERSHIP.md) · [GDPR](docs/legal/PRIVACY_POLICY.md) · [Podmienky](docs/legal/TERMS_OF_SERVICE.md) · [Licencie](docs/legal/LICENSING.md) · [EU AI Act](docs/legal/AI_ACT_DISCLOSURE.md) · [Bezpečnostné hlásenia](SECURITY.md) · [MIT Licencia](LICENSE) · [Charta](SOVEREIGN_CHARTER.md)
+Tieto kontroly nevydávajú novú produkčnú verziu. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.
