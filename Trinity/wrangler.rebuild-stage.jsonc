@@ -6,6 +6,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "ai": { "binding": "AI" },
+  "services": [{ "binding": "HUSTLE_TRAINING_DRAFT", "service": "trinity-rebuild-hustle-draft" }],
   "vars": {
     "REBUILD_MODE": "access-training",
     "CHAT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"

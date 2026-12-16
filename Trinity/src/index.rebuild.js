@@ -113,6 +113,33 @@ async function chat(request, url, env) {
   return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, env);
 }
 
+async function hustleTrainingExercise(env, prefix) {
+  const back = '<a href="' + prefix + '/learn/hustle">Späť na lekciu</a>';
+  try {
+    const binding = env?.HUSTLE_TRAINING_DRAFT;
+    if (typeof binding?.fetch !== 'function') throw Error('missing-binding');
+    const req = new Request('https://hustle-draft.internal/internal/training/miniweb', {
+      signal: AbortSignal.timeout(2500),
+    });
+    const res = await binding.fetch(req);
+    if (!res.ok) throw Error('service-unavailable');
+    const data = await res.json();
+    const keys = ['kind', 'service', 'fields', 'days', 'actionReceipts'];
+    const validList = (value, size) => Array.isArray(value) && value.length === size &&
+      value.every((part) => typeof part === 'string' && part.length > 0 && part.length <= 60);
+    if (!data || Object.keys(data).length !== keys.length || !keys.every(key => Object.hasOwn(data, key)) ||
+        data.kind !== 'hustle-training-draft-v1' || typeof data.service !== 'string' ||
+        !data.service || data.service.length > 80 || !validList(data.fields, 3) || !validList(data.days, 2) ||
+        !Array.isArray(data.actionReceipts) || data.actionReceipts.length !== 0) throw Error('invalid-draft');
+    return html(back + '<h1>Hustle: cvičný návrh miniwebu</h1><ul><li>Služba: ' +
+      htmlEscape(data.service) + '</li><li>Polia formulára: ' +
+      htmlEscape(data.fields.join(', ')) + '</li><li>Dni dopytov: ' +
+      htmlEscape(data.days.join(', ')) + '</li></ul><p>Fiktívny návrh. Nič nebolo odoslané ani spoplatnené.</p>');
+  } catch {
+    return json({ error: 'hustle-training-unavailable' }, 503);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -166,7 +193,10 @@ export default {
         const lesson = match && getLesson(match[1]);
         if (!lesson) return json({ error: 'not-found' }, 404);
         if (request.method !== 'GET') return method('GET');
-        return html('<a href="' + prefix + '/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>');
+        const canTrainHustle = match[1] === 'hustle' && env.REBUILD_MODE === 'access-training';
+        if (canTrainHustle && url.search === '?exercise=miniweb') return hustleTrainingExercise(env, prefix);
+        return html('<a href="' + prefix + '/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>' +
+          (canTrainHustle ? '<p><a href="' + prefix + '/learn/hustle?exercise=miniweb">Spustiť cvičný návrh miniwebu</a></p>' : ''));
       }
     }
   },
