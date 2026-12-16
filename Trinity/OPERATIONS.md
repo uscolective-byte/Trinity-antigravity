@@ -50,6 +50,8 @@ Pred prepnutím trasy porovnaj všetky väzby a exporty kandidáta s aktívnou v
 
 Zostavenie z koreňa repozitára aj z priečinka `Trinity/` používa rovnakú vstupnú bránu. Kontrola v GitHub Actions zastaví vydanie, ak v predvolenom alebo explicitnom profile `production` chýba väzba na chránený portál, je duplicitná alebo ukazuje na tréning. Kontrola repozitára sama nepotvrdzuje stav živej trasy v Cloudflare.
 
+Pre hlavný Worker hľadaj v GitHub Actions beh **Trinity self-deploy** a artefakt `trinity-main-build-<commit>` s kontrolným súčtom. Ten potvrdzuje zostavenie, nie nasadenie. Rozšírené testy zostávajú v **Trinity Extended CI**. Produkčné nasadenia sa naďalej spúšťajú samostatne a postupne po schválení presného commitu.
+
 `/github` je pracovisko vlastníka pre jediný repozitár `uscolective-byte/Trinity-antigravity`. Uloží presný obsah návrhu do oddelenej databázy prostredia. Zápis nastane až po samostatnom potvrdení, ktoré je viazané na účet, UUID, hash a 15-minútovú platnosť. Rozpracované alebo neoverené vykonanie sa neopakuje automaticky.
 
 - **Zadanie:** vyhradené tajomstvo `TRINITY_GITHUB_ISSUES_TOKEN`, prístup len do zvoleného repozitára, Issues write.

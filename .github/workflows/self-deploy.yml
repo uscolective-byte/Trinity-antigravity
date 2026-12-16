@@ -20,12 +20,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: trinity-self-deploy
+  # A build for one revision cannot evict verification for a different revision.
+  # The production job retains its separate, shared deployment lock.
+  group: trinity-self-deploy-${{ github.event_name }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: Trinity
@@ -74,6 +77,8 @@ jobs:
         working-directory: .
         run: |
           node scripts/sync-root-wrangler.mjs --check
+          node scripts/check-trinity-domain-ownership.mjs
+          node --test tests/root-wrangler-entrypoint.test.mjs tests/production-deploy-workflow.test.mjs Trinity/tests/main-core-routing.test.mjs
           node --test Trinity/tests/hustle-worker.test.mjs Trinity/tests/linkedin-hustle.test.mjs Trinity/tests/production-worker-verification.test.mjs
       - name: Verify private Hustle Scout Worker bundle
         run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle-scout.jsonc --outdir "$RUNNER_TEMP/trinity-hustle-scout"
@@ -81,9 +86,22 @@ jobs:
         run: npm exec -- wrangler deploy --dry-run --config wrangler.hustle.jsonc --outdir "$RUNNER_TEMP/trinity-hustle"
       - name: Build production bundle (required)
         run: npm run build
-      - name: Run extended unit test suite (advisory)
-        continue-on-error: true
-        run: node --test --test-concurrency=1 tests/*.test.mjs
+      # The broad, serial suite already runs in Trinity Extended CI. Keep it
+      # independent so it cannot block this build or the manual release gate.
+      - name: Record verified production bundle checksum
+        run: |
+          set -euo pipefail
+          test -s dist/main-core-entry.js
+          {
+            printf 'commit=%s\n' "$GITHUB_SHA"
+            sha256sum dist/main-core-entry.js
+          } > "$RUNNER_TEMP/trinity-main-build.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trinity-main-build-${{ github.sha }}
+          path: ${{ runner.temp }}/trinity-main-build.txt
+          if-no-files-found: error
+          retention-days: 7
 
   deploy-production:
     needs: [verify]
