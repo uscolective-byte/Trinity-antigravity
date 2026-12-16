@@ -12,6 +12,16 @@ const result = (body, status) => Response.json(body, {
 });
 const error = (code, status) => result({ error: code }, status);
 
+const bridgeCapabilityCorrection = 'Stav PC Bridge môže zobraziť stránka Stav PC Bridge. Samotný chat signál z Dellu nečíta, nevie potvrdiť jeho aktuálny stav a PC neovláda.';
+
+// Catch the observed first-person capability error without treating ordinary architecture explanations as receipts.
+function claimsChatCanReadBridge(text) {
+  const clean = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const slovak = /\b(?:mozem (?:si )?(?:citat|precitat|vidiet|overit|zistit|nacitat)|citam|vidim|overujem|sledujem)\b[^.!?;\n]{0,80}\b(?:stav (?:(?:z|pc|dellu?)\b)|(?:podpisany |cerstvy |aktualny )?signal (?:z|dellu?)\b|heartbeat\b)/u;
+  const english = /\bi (?:can (?:read|see|check|verify)|read|see)\b[^.!?;\n]{0,80}\b(?:(?:pc|dell|bridge) status|(?:the )?heartbeat)\b/u;
+  return slovak.test(clean) || english.test(clean);
+}
+
 async function readMessage(request) {
   const size = request.headers.get('content-length');
   if (size !== null && (!/^\d+$/.test(size) || Number(size) > MAX_BODY_BYTES)) {
@@ -84,6 +94,9 @@ export default {
       const text = reply.response.trim();
       if (hasTrainingCompletionClaim(text) || !evaluateTruthPolicy({ text, receipts: [] }).allowed) {
         return error('unverified-action-claim', 502);
+      }
+      if (claimsChatCanReadBridge(text)) {
+        return result({ kind: 'generated-text', text: bridgeCapabilityCorrection, actionReceipts: [] }, 200);
       }
       return result({ kind: 'generated-text', text, actionReceipts: [] }, 200);
     } catch {

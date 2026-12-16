@@ -109,6 +109,13 @@ and checks that identity in verified runtime context or signed Access claims.
 The portal can read the separately verified Dell signal and generate or download
 a scope-only Hustle proposal without sending or storing it. There are no production
 databases, payments, command execution or legacy services attached.
+
+GitHub is the source of the release and the portal runs on Cloudflare. Starting
+or reinstalling Windows is not a requirement for chat, handbook, or in-process
+Hustle proposal preparation. A failed PC summary call affects the status panel
+only; do not make a cloud release conditional on the Dell being online. See
+[Windows recovery](../PC-Bridge-V3/WINDOWS-RECOVERY.md) only if the optional
+read-only heartbeat is needed after a reinstall.
 Keep all other apex paths in maintenance. To pause the new portal, restore
 the apex maintenance rule, not the old code.
 

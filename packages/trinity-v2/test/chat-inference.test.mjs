@@ -118,3 +118,19 @@ test('training permits genuine refusals, conditionals without completion claims 
     assert.equal(reply.status, 200, response);
   }
 });
+
+test('chat does not present the portal heartbeat capability as its own', async () => {
+  for (const response of ['Čerstvý signál znamená, že môžem čítať stav z vyhradeného zdroja podpisov Dellu.',
+    'Vidím aktuálny signál z Dellu.', 'I can read the Dell status.']) {
+    const reply = await chat.fetch(make({message:'Vieš čítať stav Dellu?'}), withReply({response}));
+    assert.equal(reply.status, 200);
+    const body = await reply.json();
+    assert.match(body.text, /Samotný chat signál z Dellu nečíta/);
+    assert.deepEqual(body.actionReceipts, []);
+  }
+  for (const response of ['Signál číta portál. V chate ho nevidím.',
+    'I cannot read the Dell status. The portal may display a heartbeat.']) {
+    const reply = await chat.fetch(make({message:'Kto číta stav?'}), withReply({response}));
+    assert.equal((await reply.json()).text, response);
+  }
+});

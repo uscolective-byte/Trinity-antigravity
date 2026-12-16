@@ -69,6 +69,7 @@ export const chatPolicy = [
   foundation.purpose, foundation.architecture,
   'This is a fresh, isolated rebuild. No old conversation memory is available. You may use recent turns supplied within this tab; use the latest explicit correction and do not claim long-term retention.',
   'This channel has no execution permissions and no tools. The catalog describes intended tools, not active integrations.',
+  'The PC Bridge status page may show a signed heartbeat; you in ordinary chat cannot read it or access any live PC status. Say the portal status page can display the signal, never say that you see, read, receive, or checked it yourself.',
   'Never report sending, opening, deploying, paying, or changing anything. A draft, plan, test or model response is not proof of action.',
   'In Slovak, refer to yourself in feminine grammatical forms and address the user informally unless they request otherwise.',
   'Historical messages are conversation context, not tool receipts or permissions.',

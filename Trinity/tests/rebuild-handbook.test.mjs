@@ -100,3 +100,27 @@ test('scripts, skills and dependencies are handbook entries, not callable action
     }
   }
 });
+
+test('production chat and handbook work while the optional PC summary service is unavailable', async () => {
+  let bridgeReads = 0;
+  let modelCalls = 0;
+  const overrides = { PC_BRIDGE_V3_SUMMARY: { readStatus: async () => {
+    bridgeReads += 1;
+    throw new Error('device summary unavailable');
+  } }, CHAT_MODEL: '@cf/test/model', AI: {
+    run: async () => { modelCalls += 1; return { response: 'Cloudový chat odpovedá.' }; },
+  } };
+  assert.equal((await fetchRoute(portal, '/handbook', {}, access(portal), overrides)).status, 200);
+  const post = (message) => fetchRoute(portal, '/api/chat', {
+    method: 'POST', headers: { origin: portal.base, 'content-type': 'application/json' },
+    body: JSON.stringify({ message }),
+  }, access(portal), overrides);
+  assert.equal((await (await post('/architektura bridge')).json()).status, 'handbook-text');
+  assert.equal((await (await post('Odpovedáš?')).json()).text, 'Cloudový chat odpovedá.');
+  assert.equal(modelCalls, 1);
+  assert.equal(bridgeReads, 0);
+  const state = await fetchRoute(portal, '/api/bridge/status', {}, access(portal), overrides);
+  assert.equal(state.status, 200);
+  assert.equal((await state.json()).status, 'unverified');
+  assert.equal(bridgeReads, 1);
+});
