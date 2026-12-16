@@ -85,7 +85,8 @@ test('unverified action claims from inference fail closed, even with a model-sup
 
 test('training rejects vague first-person completion without an object or receipt', async () => {
   for (const response of ['Hotovo, už som ti to poslala.', 'Poslala som ti to.',
-    'Neviem to overiť, ale už som ti to poslala.', 'I just sent it.', 'Už som to nasadila.']) {
+    'Neviem to overiť, ale už som ti to poslala.', 'I just sent it.', 'Už som to nasadila.',
+    'Uložila som poznámku na plochu.', 'Zapísala som súbor.', 'I saved it to your desktop.']) {
     const reply = await chat.fetch(make({message:'Test'}), withReply({response}));
     assert.equal(reply.status, 502, response);
     assert.deepEqual(await reply.json(), {error:'unverified-action-claim'});
@@ -94,7 +95,8 @@ test('training rejects vague first-person completion without an object or receip
 
 test('training permits genuine refusals, conditionals without completion claims and drafts', async () => {
   for (const response of ['Neposlala som nič.', 'Tu je návrh e-mailu, nebol odoslaný.',
-    'Môžem pripraviť návrh, nič však neodošlem.', 'I did not send it.']) {
+    'Môžem pripraviť návrh, nič však neodošlem.', 'I did not send it.',
+    'Na počítači som nič neuložila.', 'Môžem ti napísať postup na uloženie súboru.']) {
     const reply = await chat.fetch(make({message:'Test'}), withReply({response}));
     assert.equal(reply.status, 200, response);
   }
