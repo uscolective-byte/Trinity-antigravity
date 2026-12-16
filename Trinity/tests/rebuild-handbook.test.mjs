@@ -159,3 +159,15 @@ test('portal rejects model-generated completion claims including formatted text'
     assert.deepEqual(body.actionReceipts, []);
   }
 });
+
+test('authenticated chat routes local tools without inference or execution receipts', async () => {
+  for (const [message, expected] of [['/vypocitaj 21 * 2', /42/], ['/skripty smoke', /smoke-rebuild/], ['/katalog', /Katalóg/]]) {
+    const init = { method: 'POST', headers: { origin: portal.base, 'content-type': 'application/json' },
+      body: JSON.stringify({ message }) };
+    assert.equal((await fetchRoute(portal, '/api/chat', init, {})).status, 403);
+    const body = await (await fetchRoute(portal, '/api/chat', init, access(portal))).json();
+    assert.equal(body.status, 'tool-text');
+    assert.match(body.text, expected);
+    assert.deepEqual(body.actionReceipts, []);
+  }
+});

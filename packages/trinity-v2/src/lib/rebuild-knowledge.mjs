@@ -1,4 +1,4 @@
-export const handbookRevision = 'trinity-handbook-3';
+export const handbookRevision = 'trinity-handbook-4';
 
 const section = (id, title, text) => Object.freeze({ id, title, text });
 
@@ -10,7 +10,7 @@ const shared = Object.freeze([
   section('dependencies', 'Väzby a závislosti', 'Interná väzba spája Worker s konkrétnou službou. AI je väzba na Workers AI; tréningový Hustle používa oddelenú službu na návrhy a PC Bridge iba číta súhrn podpísaného signálu. Samotný zápis v manifeste neznamená, že je väzba v danom prostredí nasadená alebo zdravá. Tréningové a produkčné väzby nezamieňaj.'),
   section('skills', 'Zručnosti a katalóg nástrojov', 'Zručnosť opisuje postup práce. Záznam v katalógu opisuje nástroj a jeho požiadavky, ale nepridáva oprávnenie ani ho nesprístupňuje. Známa zručnosť a čerstvý signál PC neoprávňujú na reštart. Tento chat môže vysvetliť postup alebo pripraviť návrh, nie spustiť nástroj či príkaz.'),
   section('status', 'Stav a dôkaz výsledku', 'Odlišuj záznam v katalógu, nakonfigurovanú väzbu, overenú dostupnosť a preukázaný výsledok konkrétnej akcie. Stav bez aktuálneho overenia nazvi neovereným. Návrh nie je odoslaná ponuka, export ani pripravený text nie sú potvrdením odoslania.'),
-  section('memory', 'Pamäť a učenie', 'Kontext najviac troch posledných výmen uchováva otvorená karta, nie dlhodobá pamäť na serveri. Túto príručku číta jadro z verziovaného kódu. Zmena príručky je zmena kontextu modelu, nie pretrénovanie jeho váh.'),
+  section('memory', 'Pamäť a učenie', 'Kontext najviac troch posledných výmen uchováva otvorená karta, bez automatickej archivácie. Overený vlastník môže samostatne použiť /memory save text, /memory read a /memory forget, ak je dostupná databáza. Iba /memory ask otázka načíta poznámku pre model. Túto príručku číta jadro z verziovaného kódu. Zmena príručky je zmena kontextu modelu, nie pretrénovanie jeho váh.'),
   section('tickets', 'Tikety a rozhodnutia', 'Panel ukladá rozhodnutie o poznámke do oddelenej databázy D1. Vyžaduje oprávnenie vlastníka, zhodu approvalId, argsHash a rozsahu účtu. Aj po schválení zostáva výsledok not-executed. Chat nemá prístup k obsahu tvojich tiketov.'),
   section('verification', 'Ako overiť výsledok', 'Pri tvrdení o vykonanej akcii hľadaj autentifikované potvrdenie cieľa, samostatnú kontrolu výsledku a trvalý auditný záznam. Ak chýbajú, výsledok je neoverený. Pri nejasnom výsledku neopakuj akciu naslepo.'),
   section('documentation', 'Kde hľadať dokumentáciu', 'Prihlásený portál obsahuje /handbook. Príkaz /architektura vypíše témy. Prevádzkové pravidlá sú v Trinity/OPERATIONS.md. Kapitoly docs/01 až docs/08 opisujú návrh systému. Skutočnú ponuku portálu ukáže /nastroje.'),

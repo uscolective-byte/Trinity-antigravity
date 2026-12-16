@@ -1,3 +1,5 @@
+import { toolReply } from './rebuild-tools.mjs';
+import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
@@ -92,12 +94,12 @@ async function sendMessage(message, useDraft) {
       body: payload(), signal: AbortSignal.timeout(20000),
     });
     const reply = await res.json();
-    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)
+    result.textContent = reply.status === 'memory-text' ? reply.text : res.ok && ['tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)
       ? reply.text : reply.status === 'blocked-action-claim'
         ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
         : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
     restore = !res.ok;
-    if (res.ok && reply.status === 'generated-text') {
+    if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
       if (history.length > 3) history.shift();
     }
@@ -141,14 +143,15 @@ const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontro
 
 const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?: (?:urobiť|robiť))?[?.]?|aké (?:máš|vieš použiť) nástroje[?.]?)$/iu;
 
-function chatCapabilities(env) {
+function chatCapabilities(env, scope) {
   const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
   const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
   const parts = [
     chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura.',
+    'Viem otvoriť svoju príručku cez /architektura. Použi /katalog, /skripty alebo /vypocitaj 12,5 * 4.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
+    ...(scope && env.OPS_TICKETS?.prepare ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
     'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
   ];
@@ -230,7 +233,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env) {
+async function chat(request, url, env, scope) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -260,17 +263,22 @@ async function chat(request, url, env) {
   if (!input || typeof input !== 'object' || Object.keys(input).some((key) => key !== 'message' && key !== 'history') || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
   }
+  if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
+    return json({ error: 'invalid-message' }, 400);
+  }
   const command = input.message.trim();
+  if (/^\/memory(?:\s|$)/iu.test(command)) {
+    return memoryRequest(command, env.OPS_TICKETS, scope,
+      message => coreRequest({ kind: 'chat', message }, env));
+  }
+  const toolText = toolReply(command);
+  if (toolText !== null) {
+    return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
+  }
   if (capabilitiesQuestion.test(command)) {
-    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
-      return json({ error: 'invalid-message' }, 400);
-    }
-    return chatCapabilities(env);
+    return chatCapabilities(env, scope);
   }
   if (pcQuestion.test(command)) {
-    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
-      return json({ error: 'invalid-message' }, 400);
-    }
     const state = await getBridgeState(env);
     return json({
       status: 'bridge-status-text',
@@ -283,9 +291,6 @@ async function chat(request, url, env) {
   }
   const topic = handbookTopic(command);
   if (topic || /^\/architektura(?:\s|$)/u.test(command)) {
-    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
-      return json({ error: 'invalid-message' }, 400);
-    }
     const handbook = getHandbook(env.REBUILD_MODE);
     const id = topic ?? command.slice('/architektura'.length).trim();
     const section = handbook.sections.find((candidate) => candidate.id === id);
@@ -484,7 +489,7 @@ export default {
           })[authSource] + '.</p>' : ''));
       }
       case '/api/chat':
-        return request.method === 'POST' ? chat(request, url, env) : method('POST');
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {
         const canDraft = ['access-training','access-portal'].includes(env.REBUILD_MODE);
         if (path === '/learn/hustle' && url.search === '?proposal=download' && canDraft) {
