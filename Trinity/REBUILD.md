@@ -95,3 +95,42 @@ run the script without arguments to verify the local gateway and send one
 heartbeat. Schedule only this script under the same Windows identity. Revoking
 the public JWK blocks inbound signals. The status UI continues to report remote
 execution as disabled; this endpoint cannot read data or run PC commands.
+
+## Release dependency gate
+
+`rebuild-dependencies.json` describes the four Workers in the replacement, not
+the legacy fleet. From the repository root run:
+
+```sh
+node Trinity/scripts/check-rebuild-dependencies.mjs
+node --test Trinity/tests/rebuild-deploy-targets.test.mjs
+```
+
+The check orders services before callers and rejects missing targets, cycles,
+entrypoint drift and new stateful resources in the portal. With
+`--live-snapshot <file>` it also checks a read-only Cloudflare snapshot: keys are
+Worker names; each value contains `version`, `workersDev`, `previews` and
+`bindings` (name, type, and service/entrypoint when applicable). Export metadata
+only, never binding values, secrets or customer data. A passing gate does not
+replace owner-login, signed-heartbeat and Hustle draft checks on the live site.
+Verify the tagged artifact is the same one tested, preserve the previous
+version for rollback, and never fall back to the legacy Worker automatically.
+
+### Integration order
+
+1. Keep the owner check and named internal RPC, not a public agent endpoint.
+2. Keep Hustle proposals stateless until ongoing jobs actually require durable
+   retries, task receipts and explicit owner approval for external actions.
+3. Treat coding agents as reviewers, not production credentials or runtimes.
+   Use bounded assignments and attach a commit/test result for each handoff.
+4. Add Discord later as a signed, restricted notification/interaction adapter;
+   account-to-owner authorization is separate from verifying Discord's signature.
+   Replit may host isolated previews, not production identity or source of truth.
+
+References: [Cloudflare named RPC](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/),
+[Cloudflare Workflow rules](https://developers.cloudflare.com/workflows/build/rules-of-workflows/),
+[Google ADK workflow agents](https://adk.dev/agents/workflow-agents/),
+[Myco actors and boundaries](https://myco.sh/architecture/actors-and-boundaries),
+[Discord interactions on Workers](https://docs.discord.com/developers/tutorials/hosting-on-cloudflare-workers),
+[Replit deployment types](https://docs.replit.com/features/publishing/deployment-types).
+Myco is a reference for separating operators and runners, not a dependency.

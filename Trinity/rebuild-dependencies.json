@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "components": {
+    "trinity-rebuild-pc-heartbeat": {
+      "config": "PC-Bridge-V3/wrangler.toml",
+      "boundary": "dedicated signed Dell status only",
+      "services": [],
+      "platform": ["BRIDGE_STATE", "TRAINING_HEARTBEAT_PUBLIC_JWK"]
+    },
+    "trinity-rebuild-hustle-draft": {
+      "config": "Trinity/wrangler.rebuild-hustle-draft.jsonc",
+      "boundary": "training only; no durable storage or external actions",
+      "services": [],
+      "platform": []
+    },
+    "trinity-rebuild-training": {
+      "config": "Trinity/wrangler.rebuild-stage.jsonc",
+      "boundary": "Access-protected auru.dev rehearsal",
+      "services": [
+        { "binding": "HUSTLE_TRAINING_DRAFT", "service": "trinity-rebuild-hustle-draft" },
+        { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+      ],
+      "platform": ["AI", "ACCESS_AUDIENCE", "ACCESS_ISSUER"]
+    },
+    "trinity-rebuild-portal": {
+      "config": "Trinity/wrangler.rebuild-portal.jsonc",
+      "boundary": "owner-only auru.space; proposals computed in-process",
+      "services": [
+        { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+      ],
+      "platform": ["AI", "ACCESS_AUDIENCE", "ACCESS_ISSUER", "ACCESS_OWNER_EMAIL"]
+    }
+  }
+}

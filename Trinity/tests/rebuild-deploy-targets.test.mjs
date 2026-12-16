@@ -22,3 +22,22 @@ test('local training, cloud training and public-domain portal are distinct deplo
  assert.deepEqual(portal.services,[stage.services[1]]);
  assert.equal(portal.vars.PC_BRIDGE_SIGNAL_PROFILE,'signed-dell-minute');
 });
+
+test('rebuild graph validates local config and orders dependencies before callers', async()=>{
+ const { inspectRebuildDependencies } = await import('../scripts/check-rebuild-dependencies.mjs');
+ const order = await inspectRebuildDependencies();
+ assert.ok(order.indexOf('trinity-rebuild-pc-heartbeat') < order.indexOf('trinity-rebuild-portal'));
+ assert.ok(order.indexOf('trinity-rebuild-hustle-draft') < order.indexOf('trinity-rebuild-training'));
+});
+
+test('release dependency validation blocks cycles, missing Workers and default RPC drift', async()=>{
+ const { deploymentOrder, assertWorkerBindings } = await import('../scripts/check-rebuild-dependencies.mjs');
+ const node=(...services)=>({services});
+ const call=(service,entrypoint)=>({binding:'STATUS',service,entrypoint});
+ assert.throws(()=>deploymentOrder({a:node(call('b')),b:node(call('a'))}),/cycle: a -> b -> a/);
+ assert.throws(()=>deploymentOrder({a:node(call('b'))}),/Unlisted Worker dependency: b/);
+ assert.throws(()=>deploymentOrder({a:node(call('b'),call('b')),b:node()}),/Duplicate service binding/);
+ assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[call('b')]),/entrypoint drift/);
+ assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[call('legacy','BridgeSummary')]),/entrypoint drift/);
+ assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[{...call('b','BridgeSummary'), environment:'legacy'}]),/entrypoint drift/);
+});
