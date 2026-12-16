@@ -28,6 +28,8 @@ Prihlásenie používateľov spravuje Cloudflare Access. Staré lokálne heslá 
 | Rozhovor / Workers AI | Text; na príkaz spôsobom `/architektura moduly` statické znalosti | Žiadny dôkaz externej akcie bez potvrdenia nástroja |
 | Web | Samostatný HTML súbor, napr. `Vytvor mi web pre Moja dielňa | Opravy bicyklov na objednávku` | Žiadne nasadenie, registrácia domény ani odoslanie formulára |
 | PC Bridge | Pevný read-only RPC, čas podpísaného signálu | Žiadne ovládanie, príkazy alebo inštalácie |
+
+Príkaz `otvoriť súbor na PC` ponúkne v chate výber textového súboru na zariadení, na ktorom beží prehliadač. Obsah sa zobrazí ako text priamo v prehliadači, bez uploadu, modelu alebo uloženia v histórii chatu. Nejde o otvorenie súboru na vzdialenom PC; posledný signál z mosta túto akciu nepotvrdzuje.
 | Hustle | Návrh ponuky a export TXT | Žiadne oslovenie zákazníka, e-mail alebo platba |
 | Wallet | Iba tréningový MetaMask náhľad verejnej adresy a siete | Žiadny podpis, prepnutie siete, platba ani prevod |
 | Šifrovaná poznámka | Šifrovanie a dešifrovanie v tej istej karte, bez serverového ukladania | Nie je to odosielanie správ, trezor kľúčov ani obnova zabudnutej frázy |

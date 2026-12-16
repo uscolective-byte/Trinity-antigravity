@@ -64,6 +64,32 @@ function showPageDownload(html) {
   result.append(document.createElement('br'), link);
 }
 
+function showLocalFilePicker() {
+  const label = document.createElement('label');
+  label.append('Vyber textový súbor: ');
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.txt,.md,.csv,.log,.json';
+  const preview = document.createElement('pre');
+  preview.setAttribute('aria-live', 'polite');
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    picker.value = '';
+    preview.textContent = '';
+    if (!file) return;
+    if (!/[.](?:txt|md|csv|log|json)$/i.test(file.name) || file.size > 256 * 1024) {
+      preview.textContent = 'Vyber textový súbor do 256 KiB.';
+      return;
+    }
+    picker.disabled = true;
+    try { preview.textContent = await file.text(); }
+    catch { preview.textContent = 'Súbor sa nepodarilo prečítať.'; }
+    finally { picker.disabled = false; }
+  });
+  label.append(picker);
+  result.append(document.createElement('br'), label, preview);
+}
+
 function addTurn(actor, message, user = false) {
   const turn = document.createElement('div');
   turn.className = user ? 'turn is-user' : 'turn';
@@ -125,6 +151,9 @@ async function sendMessage(message, useDraft) {
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
       showPageDownload(reply.artifact.html);
     }
+    if (res.ok && reply.status === 'module-text' && reply.next === 'local-file-preview') {
+      showLocalFilePicker();
+    }
     restore = !res.ok;
     if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
@@ -167,6 +196,7 @@ const getBridgeState = (env) => readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMAR
     (env.REBUILD_MODE === 'access-portal' && env.PC_BRIDGE_SIGNAL_PROFILE === 'signed-dell-minute'),
 });
 const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontroluj) (?:stav )?(?:pc|dellu|basterixu)[?.]?|stav pc(?: bridge)?[?.]?)$/iu;
+const pcFileCommand = /^(?:\/pc\s+(?:open|otvor)(?:\s|$)|(?:trinity[, ]+)?otvor(?:i[ťt])?(?:\s+mi)?\s+s[úu]bor(?:\s|[.!?]|$))/iu;
 
 const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?: (?:urobiť|robiť))?[?.]?|aké (?:máš|vieš použiť) nástroje[?.]?)$/iu;
 
@@ -341,6 +371,14 @@ async function chat(request, url, env, scope) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (pcFileCommand.test(command)) {
+    return json({
+      status: 'module-text',
+      text: 'Súbor som na PC neotvorila. PC Bridge hlási stav, ale neposiela príkazy. Ak máš súbor na tomto zariadení, môžeš si ho tu zobraziť bez nahrávania.',
+      next: 'local-file-preview',
+      actionReceipts: [],
+    });
+  }
   if (env.REBUILD_MODE !== 'local-training' && appearanceCommand.test(command)) {
     return json({status:'module-text',text:'Akcent rozhrania môžeš pripraviť na kontrolu v pracovisku GitHub. Zmena ešte nebola zapísaná ani nasadená.',
       next:'github-workspace',actionReceipts:[]});

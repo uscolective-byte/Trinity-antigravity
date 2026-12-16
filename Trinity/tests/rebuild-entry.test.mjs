@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import worker from '../src/index.rebuild.js';
 
 const base = 'http://127.0.0.1:8798';
@@ -9,6 +10,47 @@ const post = (body, extra = {}) => ({
   method: 'POST',
   headers: { 'content-type': 'application/json', origin: base, ...extra },
   body: JSON.stringify(body),
+});
+
+test('opening a PC file offers a local picker without model calls or action receipts', async () => {
+  const bindings = { ...env, CHAT_MODEL: '@cf/test/model', AI: {
+    run: async () => assert.fail('PC file command must not reach AI'),
+  }, PC_BRIDGE_V3_SUMMARY: { readStatus: async () => assert.fail('heartbeat is not execution') } };
+  for (const message of ['otvorit subor na pc', 'Trinity, otvor mi súbor D:/test.txt', '/pc open']) {
+    const reply = await request('/api/chat', post({ message }), bindings);
+    assert.equal(reply.status, 200);
+    const data = await reply.json();
+    assert.equal(data.next, 'local-file-preview');
+    assert.match(data.text, /Súbor som na PC neotvorila/);
+    assert.ok(!data.text.includes('D:/test.txt'));
+    assert.deepEqual(data.actionReceipts, []);
+  }
+});
+
+test('browser picker displays only bounded plain text and never uploads content', async () => {
+  const elements = [];
+  function element(tag) {
+    const events = {};
+    return { tag, events, append(...values) { this.children = values; }, setAttribute() {},
+      querySelector: () => element('button'), addEventListener(name, fn) { events[name] = fn; } };
+  }
+  const script = await (await request('/assets/chat.js')).text();
+  vm.runInNewContext(script + '\nshowLocalFilePicker();', {
+    document: { querySelector: element, createElement(tag) {
+      const el = element(tag); elements.push(el); return el;
+    }},
+    fetch: () => assert.fail('local preview must not upload'),
+  });
+  const picker = elements.find(({ tag }) => tag === 'input');
+  const preview = elements.find(({ tag }) => tag === 'pre');
+  picker.files = [{ name: 'note.txt', size: 32, text: async () => '<img onerror=alert(1)>' }];
+  await picker.events.change();
+  assert.equal(preview.textContent, '<img onerror=alert(1)>');
+  for (const [name, size] of [['app.exe', 32], ['nopointtxt', 32], ['large.txt', 262145]]) {
+    picker.files = [{ name, size, text: async () => assert.fail('file must not be read') }];
+    await picker.events.change();
+    assert.match(preview.textContent, /256 KiB/);
+  }
 });
 
 test('main rebuild entry never serves a live domain or an unset environment', async () => {
