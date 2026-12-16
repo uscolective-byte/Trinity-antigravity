@@ -1,0 +1,39 @@
+# Trinity: mobilný klient a konektory
+
+Mobil je rozhranie jednej cloudovej Trinity. Nevyžaduje Dell, nekopíruje
+oprávnenia vlastníka a nevytvára druhú pamäť. Pilot je na
+`auru.dev/trinity-rebuild/mobile/` za existujúcim prístupom pre tréning.
+Nie je to verejná registrácia ani aplikácia vydaná v obchode.
+
+| Vrstva | Pilot | Hranica |
+| --- | --- | --- |
+| Jadro | Odkaz na chránený cloudový chat | Chat nie je univerzálny vykonávač nástrojov |
+| Vývoj | Čítanie názvu, vetvy, hviezdičiek a stavu archívu verejného repozitára priamo z GitHub API | Bez tokenu, súkromných repozitárov a zápisu |
+| Hustle | Odkaz na existujúci formulár návrhu ponuky | Bez odoslania, publikovania alebo platby |
+| Sociálne siete | Meta/Instagram, WhatsApp, LinkedIn, Discord evidované ako nepripojené | Pripojenie až po súhlase konkrétneho používateľa pre konkrétny účet |
+| Tvorba | Zatiaľ nepripojené externé nástroje | Základný návrh môže pripraviť cloudový chat |
+| Tetrakis | Zatiaľ mimo mobilného pilotu | Bez vydania tokenu, nákupu či presunu aktív |
+| Šifrované správy | Zatiaľ mimo pilotu | HTTPS nie je end-to-end šifrovanie správ |
+
+## Cieľová architektúra
+
+- **Mobil**: zámer a náhľad → **jadro**: politika a smerovanie → **konektor**:
+  overené vlastné oprávnenie používateľa → **doklad**: potvrdenie výsledku.
+  Návrh nie je potvrdenie vykonania a tréningové cvičenie nie je produkcia.
+- **Agenti**: Myco je príklad oddelenia koordinátora a vykonávateľov, nie
+  nasadená závislosť. Koordinátor priraďuje jednu úlohu jednému agentovi,
+  odovzdáva len potrebné údaje a zbiera nezávislý výsledok. Na mobil sa vracia
+  stav úlohy a dôkaz, nie voľný prístup k iným agentom či účtom.
+- **Účty**: pred pozvaním ďalších ľudí oddeliť identity, údaje, súhlasy,
+  účtovné kvóty a odpojenie účtu. Overiť krížový prístup dvoch účtov a
+  neumožniť bežnému používateľovi dediť vlastnícke oprávnenia.
+- **Konektory**: najprv bezpečná čítacia operácia, potom samostatná kontrola
+  oprávnení pre každý zápis. Pri odoslaní či publikovaní používateľ uvidí
+  presný obsah a cieľ; stav „odoslané“ vznikne až po potvrdení poskytovateľa.
+- **Tetrakis a správy**: token, platobné operácie a klientské šifrovanie majú
+  vlastné hranice, overenia aj súhlasy. Nikdy nezdieľať peňaženkové alebo
+  šifrovacie súkromné kľúče s koordinátorom.
+
+Primeraný prvý test: otvoriť pilot na úzkom displeji, vyhľadať `nodejs/node`,
+overiť skutočnú odpoveď GitHubu, a potom bez prístupu zopakovať web aj API.
+Mobilný pilot nepoužíva cache súkromného obsahu ani nesľubuje offline funkciu.

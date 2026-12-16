@@ -1,3 +1,4 @@
+import { handleMobile } from './rebuild-mobile.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -66,7 +67,8 @@ const home = (prefix, mode) => html(
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
   '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
-  prefix + '/bridge-status">Stav PC Bridge</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a></p>' +
+  prefix + '/bridge-status">Stav PC Bridge</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a>' +
+  (mode === 'access-training' ? ' · <a href="' + prefix + '/mobile/">Mobilný pilot</a>' : '') + '</p>' +
   '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Pre overené informácie z príručky napíš <code>/architektura</code>.</p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
@@ -262,6 +264,11 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    // Keep the mobile pilot behind existing training Access, separate from the owner portal.
+    if (env.REBUILD_MODE === 'access-training') {
+      const mobile = handleMobile(request, url, prefix);
+      if (mobile) return mobile;
+    }
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
