@@ -1,5 +1,6 @@
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
-import { opsCss, renderOps } from './rebuild-ops-ui.mjs';
+import { renderOps } from './rebuild-ops-ui.mjs';
+import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { handleMobile } from './rebuild-mobile.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
@@ -31,55 +32,98 @@ const html = (content, options = {}) => new Response(
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
       (options.stylesheet ? "; style-src 'self'" : ''), } },
 );
-const staticChat = [
-  "const form = document.querySelector('#chat');",
-  "const field = document.querySelector('#message');",
-  "const result = document.querySelector('#result');",
-  "const clear = document.querySelector('#clear-chat');",
-  "const pc = document.querySelector('#check-pc');",
-  "const history = [];",
-  "clear.addEventListener('click', () => { history.length = 0; field.value = ''; result.textContent = ''; });",
-  "pc.addEventListener('click', () => { const draft = field.value; field.value = '/pc'; try { form.requestSubmit(); } finally { field.value = draft; } });",
-  "form.addEventListener('submit', async (event) => {",
-  "  event.preventDefault();",
-  "  const button = form.querySelector('button');",
-  "  button.disabled = true; clear.disabled = true; pc.disabled = true;",
-  "  const message = field.value;",
-  "  const recent = [...history];",
-  "  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });",
-  "  while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();",
-  "  result.textContent = 'Čakám na odpoveď…';",
-  "  try {",
-  "    const res = await fetch(new URL('api/chat', location.href), {",
-  "      method: 'POST', headers: { 'content-type': 'application/json' },",
-  "      body: payload()",
-  "    });",
-  "    const reply = await res.json();",
-  "    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)",
-  "      ? reply.text : reply.status === 'blocked-action-claim'",
-  "        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'",
-  "        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
-  "    if (res.ok && reply.status === 'generated-text') {",
-  "      history.push({ user: message.trim().slice(0,800), assistant: reply.text.slice(0,800) });",
-  "      if (history.length > 3) history.shift();",
-  "    }",
-  "  } catch { result.textContent = 'Služba neodpovedala.'; }",
-  "  finally { button.disabled = false; clear.disabled = false; pc.disabled = false; }",
-  "});",
-].join('\n');
-const home = (prefix, mode) => html(
-  '<h1>Trinity</h1><p>' + (mode === 'access-portal'
-    ? 'Pýtaj sa po slovensky alebo si over posledný signál z PC.'
-    : prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + '</p>' +
-  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button> <button type="button" id="check-pc">Overiť PC</button> <button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Posledné tri výmeny zostávajú iba v tejto karte.</p>' +
-  '<p><a href="' + prefix + '/bridge-status">Podrobný stav PC</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a>' +
-  (mode === 'access-portal' || mode === 'access-training'
-    ? ' · <a href="' + prefix + '/ops">Prevádzka a lístky</a> · <a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť návrh ponuky</a>' : '') +
-  (mode === 'access-training' ? ' · <a href="' + prefix + '/mobile/">Mobilný pilot</a>' : '') + '</p>' +
-  '<details><summary>Lekcie a katalóg nástrojov</summary><ul>' +
-  lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
-  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a></p></details><script src="' + prefix + '/assets/chat.js" defer></script>',
-);
+const staticChat = `
+const form = document.querySelector('#chat');
+const field = document.querySelector('#message');
+const result = document.querySelector('#result');
+const clear = document.querySelector('#clear-chat');
+const pc = document.querySelector('#check-pc');
+const summary = document.querySelector('#pc-summary');
+const turns = document.querySelector('#turns');
+const welcome = document.querySelector('#welcome');
+const send = form.querySelector('button[type="submit"]');
+const history = [];
+let previous = '';
+let busy = false;
+
+function addTurn(actor, message, user = false) {
+  const turn = document.createElement('div');
+  turn.className = user ? 'turn is-user' : 'turn';
+  const name = document.createElement('b');
+  name.textContent = actor;
+  const text = document.createElement('p');
+  text.textContent = message;
+  turn.append(name, text);
+  turns.append(turn);
+  while (turns.childElementCount > 10) turns.firstElementChild.remove();
+}
+
+clear.addEventListener('click', () => {
+  history.length = 0;
+  turns.replaceChildren();
+  previous = '';
+  field.value = '';
+  result.textContent = '';
+  welcome.hidden = false;
+  field.focus();
+});
+
+pc.addEventListener('click', () => sendMessage('/pc', false));
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  sendMessage(field.value.trim(), true);
+});
+async function sendMessage(message, useDraft) {
+  if (!message || busy) return;
+  busy = true;
+  send.disabled = true; clear.disabled = true; pc.disabled = true;
+  welcome.hidden = true;
+  if (previous) addTurn('Trinity', previous);
+  addTurn('Ty', useDraft ? message : 'Overiť stav PC');
+  const recent = [...history];
+  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });
+  while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();
+  if (useDraft) field.value = '';
+  result.textContent = 'Čakám na odpoveď…';
+  let restore = false;
+  try {
+    const res = await fetch(new URL('api/chat', location.href), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: payload(), signal: AbortSignal.timeout(20000),
+    });
+    const reply = await res.json();
+    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)
+      ? reply.text : reply.status === 'blocked-action-claim'
+        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
+        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
+    restore = !res.ok;
+    if (res.ok && reply.status === 'generated-text') {
+      history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
+      if (history.length > 3) history.shift();
+    }
+    if (res.ok && reply.status === 'bridge-status-text') {
+      summary.dataset.state = reply.source?.status ?? 'unverified';
+      summary.textContent = reply.text;
+    } else if (!res.ok && message === '/pc') {
+      summary.dataset.state = 'unverified';
+      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+    }
+  } catch {
+    restore = true;
+    result.textContent = 'Služba neodpovedala.';
+    if (message === '/pc') {
+      summary.dataset.state = 'unverified';
+      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+    }
+  } finally {
+    if (restore && useDraft && !field.value) field.value = message;
+    previous = result.textContent;
+    send.disabled = false; clear.disabled = false; pc.disabled = false; busy = false;
+  }
+}
+`;
+const home = (prefix, mode) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
+  ({id,title:getLesson(id).title})), htmlEscape), {stylesheet:prefix+'/ops.css'});
 
 const bridgeLabels = {
   'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',
@@ -397,7 +441,7 @@ export default {
       case '/ops':
         return request.method === 'GET' ? opsPage(env, prefix, opsScope(env, verifiedEmail), authSource) : method('GET');
       case '/ops.css':
-        return request.method === 'GET' ? new Response(opsCss, {headers:{...headers,'content-type':'text/css; charset=utf-8'}}) : method('GET');
+        return request.method === 'GET' ? new Response(portalCss, {headers:{...headers,'content-type':'text/css; charset=utf-8'}}) : method('GET');
       case '/ops/tickets':
         return request.method === 'POST' ? opsForm(request, url, env, prefix, opsScope(env, verifiedEmail)) : method('POST');
       case '/handbook': {

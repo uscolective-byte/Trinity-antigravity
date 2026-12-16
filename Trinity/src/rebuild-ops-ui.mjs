@@ -1,13 +1,3 @@
-export const opsCss = `
-.ops { max-width: 62rem; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; line-height: 1.5 }
-.ops ol, .ops ul { padding-inline-start: 1.4rem }
-.ops section { border-top: 1px solid; margin-block: 1rem; padding-block: .5rem }
-.ops form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem }
-.ops input, .ops button { font: inherit; max-width: 100%; padding: .3rem .55rem }
-.ops code { overflow-wrap: anywhere }
-.ops li { margin-block: .5rem }
-`;
-
 const decisionLabels = new Map([
   ['approved', 'Schválené'], ['rejected', 'Zamietnuté'], ['pending', 'Čaká na rozhodnutie'],
 ]);
