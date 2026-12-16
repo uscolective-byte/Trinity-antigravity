@@ -134,3 +134,20 @@ References: [Cloudflare named RPC](https://developers.cloudflare.com/workers/run
 [Discord interactions on Workers](https://docs.discord.com/developers/tutorials/hosting-on-cloudflare-workers),
 [Replit deployment types](https://docs.replit.com/features/publishing/deployment-types).
 Myco is a reference for separating operators and runners, not a dependency.
+
+### Hustle offer approval prototype
+
+The separate approval module and migration are verified against isolated local
+D1. They are **not bound to Cloudflare and have no HTTP route or email adapter**.
+Prepare receives an already authenticated owner and the exact recipient,
+subject and text. It returns a short-lived review token; D1 stores fingerprints,
+not the address or offer text. Confirm atomically records one approval for the
+same owner and text; a second click returns the same receipt. There is no
+delivery state or code path in this component.
+
+Before exposing a pilot route: use a dedicated test/staging store, require
+owner-only server-verified identity and same-origin POST, present the exact
+envelope in the UI, and approve a retention policy for the approval receipts.
+Use synthetic recipients until then. A future adapter must bind the exact
+approved envelope to a deduplication key and distinguish accepted-for-delivery
+from actual delivery. Do not retry an uncertain send without reconciliation.
