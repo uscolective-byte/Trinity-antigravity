@@ -35,3 +35,12 @@ Prihlásenie používateľov spravuje Cloudflare Access. Staré lokálne heslá 
 | Schvaľovanie / D1 | Oddelené prostredia, ID a hash konkrétneho zadania, rozhodnutie | Stav schválené nie je dôkaz vykonania |
 
 Pri úpravách kódu vlastník určuje zadanie. Oddelený vývojový postup pripraví diff, overí testy, vyžiada schválenie pre citlivé kroky a zaznamená commit a nasadenú verziu. Nový portál kód nezapisuje sám a nepripája si neoverené nástroje. Nikdy neinštaluje neznámy balík alebo nemení firewall na základe textu z webu. Príručka je kontext, nie pretrénovanie modelu.
+
+## Zmeny GitHubu
+
+`/github` je pracovisko vlastníka pre jediný repozitár `uscolective-byte/Trinity-antigravity`. Uloží presný obsah návrhu do oddelenej databázy prostredia. Zápis nastane až po samostatnom potvrdení, ktoré je viazané na účet, UUID, hash a 15-minútovú platnosť. Rozpracované alebo neoverené vykonanie sa neopakuje automaticky.
+
+- **Zadanie:** vyhradené tajomstvo `TRINITY_GITHUB_ISSUES_TOKEN`, prístup len do zvoleného repozitára, Issues write.
+- **Draft PR:** iné vyhradené tajomstvo `TRINITY_GITHUB_DRAFT_TOKEN`, prístup len do zvoleného repozitára, Contents write a Pull requests write. Meniť možno iba nový súbor pod `docs/trinity/drafts/` alebo vybraný farebný akcent `Trinity/src/rebuild-theme.mjs`. PR vzniká na novej vetve; main, workflow a Cloudflare sa tým nemenia.
+- Poverenie vkladaj iba do chráneného správcu tajomstiev pre produkčný Worker. Tréning môže návrh pripraviť, ale nerobí externý zápis. Do chatu ani do tela zadania nepatrí token, heslo alebo kľúč.
+- Filter rozsahu je súčasťou aplikácie, nie náhrada za práva na GitHube. Do budúcna uprednostni vyhradenú inštaláciu GitHub App so samostatnou identitou a krátkodobými tokenmi.

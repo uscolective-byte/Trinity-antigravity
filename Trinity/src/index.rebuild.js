@@ -1,3 +1,4 @@
+import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
 import { toolReply } from './rebuild-tools.mjs';
@@ -115,6 +116,12 @@ async function sendMessage(message, useDraft) {
       ? reply.text : reply.status === 'blocked-action-claim'
         ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
         : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
+    if (res.ok && reply.status === 'module-text' && reply.next === 'github-workspace') {
+      const shortcut = document.createElement('a');
+      shortcut.href = new URL('github', location.href);
+      shortcut.textContent = 'Otvoriť návrh zmeny na GitHube';
+      result.append(document.createElement('br'), shortcut);
+    }
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
       showPageDownload(reply.artifact.html);
     }
@@ -163,7 +170,8 @@ const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontro
 
 const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?: (?:urobiť|robiť))?[?.]?|aké (?:máš|vieš použiť) nástroje[?.]?)$/iu;
 
-const moduleCommand = /^\/(moduly|wallet|hustle|sifrovanie|web|vyvoj)$/iu;
+const moduleCommand = /^\/(moduly|wallet|hustle|sifrovanie|web|vyvoj|github)$/iu;
+const appearanceCommand = /^(?:trinity[, ]+)?(?:zme[ňn]|uprav)(?:\s+\S+){0,4}\s+(?:farbu|ui|vzh[ľl]ad|rozhranie)(?:\s|[.!?]|$)/iu;
 const websiteCommand = /^(?:\/web\s+|vytvor(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
 const environmentInfo = (env) => env.REBUILD_MODE === 'access-portal' ? 'Produkcia' :
   env.REBUILD_MODE === 'access-training' ? 'Tréning' : 'Lokálne';
@@ -176,6 +184,7 @@ function moduleKnowledge(env) {
     hustle: local ? 'Hustle formulár je dostupný v chránenom portáli.' : 'Hustle vytvorí návrh ponuky a export TXT. Neoslovuje zákazníka, neodosiela e-mail a neprijíma platbu.',
     sifrovanie: 'Šifrovaná poznámka pracuje len v prehliadači a nič neposiela. Dvojstranné šifrované správy nie sú v novom portáli zapojené.',
     web: 'Viem vytvoriť stiahnuteľnú HTML stránku. Napíš „Vytvor mi web pre Názov | Text stránky“ alebo otvor formulár Vytvoriť web. Zverejnenie je iný krok.',
+    github: 'V pracovisku GitHub vieš pripraviť zadanie, návrh dokumentácie alebo zmenu akcentu rozhrania. Zápis potrebuje pripojené poverenie a výslovné schválenie. Návrh nie je merge ani deploy.',
     vyvoj: 'V zadaní na zmenu uveď cieľ, dotknuté súbory a podmienku úspechu. Portál nemá zápis do GitHubu, inštaláciu ani automatické zverejnenie. Schválený záznam nie je zmena ani vykonanie.',
   };
 }
@@ -191,13 +200,16 @@ function modulesPage(prefix, env, settings = false) {
     ['encrypted','Šifrované správy',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
     ['search','Hľadať','Všeobecné webové vyhľadávanie nie je zapojené. Tréning má živý overiteľný verejný GitHub lookup.',null,'Otvoriť čítanie GitHubu v tréningu ↗',lookup],
     ['development','Vývoj',info.vyvoj,'/ops','Otvoriť prevádzku a schvaľovanie'],
+    ['github','GitHub',info.github,'/github','Otvoriť pracovisko GitHub'],
   ];
   const back = '<nav aria-label="Navigácia">' + anchor(prefix+'/', 'Späť na rozhovor') + '</nav>';
   if (settings) return html('<div class="ops">'+back+'<h1>Nastavenia</h1><p>Prostredie: '+environmentInfo(env)+
     '</p><section><h2>Účet a prístup</h2><p>Prihlásenie overuje Cloudflare Access. Oprávnenia sa tu nemenia.</p></section>'+
     '<section><h2>Pripojenia a súkromie</h2><ul><li>'+anchor(prefix+'/bridge-status','Overiť PC Bridge')+'</li><li>'+
     anchor(prefix+'/modules','Moduly a hranice prístupu')+'</li><li>'+anchor(prefix+'/handbook','Príručka Trinity')+
-    '</li></ul></section></div>',{stylesheet:prefix+'/ops.css'});
+    '</li><li>'+anchor(prefix+'/github','GitHub · schvaľovaný zápis')+'</li></ul></section>'+
+    '<section><h2>Konektory</h2><ul class="service-list">'+connectorCatalog.map(([name,detail])=>'<li><strong>'+htmlEscape(name)+'</strong><p>'+htmlEscape(detail)+'</p></li>').join('')+
+    '</ul></section></div>',{stylesheet:prefix+'/ops.css'});
   return html('<div class="ops">'+back+'<h1>Moduly Trinity</h1><p>Prostredie: '+environmentInfo(env)+
     '. Názov modulu nie je dôkaz, že je pripojený.</p><ul class="service-list">'+modules.map(([id,label,detail,path,action,external])=>
       '<li id="'+id+'"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(detail)+'</p>'+
@@ -329,6 +341,10 @@ async function chat(request, url, env, scope) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (env.REBUILD_MODE !== 'local-training' && appearanceCommand.test(command)) {
+    return json({status:'module-text',text:'Akcent rozhrania môžeš pripraviť na kontrolu v pracovisku GitHub. Zmena ešte nebola zapísaná ani nasadená.',
+      next:'github-workspace',actionReceipts:[]});
+  }
   const web = websiteCommand.exec(command);
   const module = moduleCommand.exec(command);
   if (web || module) {
@@ -517,6 +533,8 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    const github = await handleGitHubWorkspace(request,url,prefix,env,opsScope(env,verifiedEmail));
+    if(github)return github;
     const note = handlePrivateNote(request, url, prefix);
     if (note) return note;
     const builder = await handleWebBuilder(request, url, prefix);

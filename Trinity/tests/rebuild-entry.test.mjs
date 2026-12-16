@@ -271,3 +271,16 @@ test('owner modules, builder and private note obey Access and exact methods', as
   assert.match(modules,/Všeobecné webové vyhľadávanie nie je zapojené/);
   assert.equal((await worker.fetch(new Request('https://auru.space/mobile/wallet/'),b,ctx)).status,404);
 });
+
+test('owner can request a scoped UI proposal without a claim of a live edit',async()=>{
+  const base='https://auru.space';
+  const env={REBUILD_MODE:'access-portal',ACCESS_AUDIENCE:'scope',ACCESS_OWNER_EMAIL:'owner@example.test'};
+  const ctx={access:{aud:'scope',getIdentity:async()=>({email:'owner@example.test'})}};
+  const request=()=>new Request(base+'/api/chat',{method:'POST',
+    headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({message:'Trinity, zmeň farbu UI'})});
+  assert.equal((await worker.fetch(request(),env)).status,403);
+  const x=await (await worker.fetch(request(),env,ctx)).json();
+  assert.equal(x.next,'github-workspace');
+  assert.match(x.text,/nebola zapísaná ani nasadená/);
+  assert.deepEqual(x.actionReceipts,[]);
+});

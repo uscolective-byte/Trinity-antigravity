@@ -1,5 +1,7 @@
+import { themeAccent } from './rebuild-theme.mjs';
+
 export const portalCss = `
-:root{color-scheme:dark;--bg:#0b0f19;--card:#111827;--inset:#0e1523;--line:#28344b;--muted:#aab8cf;--text:#eef3ff;--accent:#aabaff;--hot:#b9c6ff;--ink:#131b3d;--radius:18px;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{color-scheme:dark;--bg:#0b0f19;--card:#111827;--inset:#0e1523;--line:#28344b;--muted:#aab8cf;--text:#eef3ff;--accent:#aabaff;--hot:#b9c6ff;--ink:#131b3d;--radius:18px;--theme-accent:${themeAccent};font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;color:var(--text);background:var(--bg);min-height:100vh}
 body:has(.workspace),body:has(.ops){background:radial-gradient(ellipse at 82% 0%,#1b2546 0,transparent 37%),var(--bg)}
@@ -24,7 +26,7 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .welcome h1{font-size:clamp(2rem,4.7vw,3.8rem);letter-spacing:-.06em;line-height:1.09}
 .welcome p,.hint,.side-card p,.ops section>p{color:var(--muted)}
 .welcome p{margin-top:9px}
-.orb{display:grid;place-items:center;position:relative;width:52px;height:52px;border:1px solid #6476ae;border-radius:50%;margin:0 auto 13px;background:#1f2949;color:#cad5ff;font-size:1.5rem;box-shadow:0 0 25px #788dff31}
+.orb{display:grid;place-items:center;position:relative;width:52px;height:52px;border:1px solid var(--theme-accent);border-radius:50%;margin:0 auto 13px;background:#1f2949;color:#cad5ff;font-size:1.5rem;box-shadow:0 0 25px #788dff31}
 .orb::before{content:"";position:absolute;inset:5px;border:1px solid #475887;border-radius:50%}
 .conversation{display:grid;gap:12px;margin-bottom:12px}
 .turns{display:grid;gap:12px}
@@ -55,6 +57,8 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .ops form{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin-block:12px}
 .ops label{min-width:0;max-width:100%;flex:1 1 14rem}.ops code{overflow-wrap:anywhere;color:#d4deff}
 .ops summary{cursor:pointer}
+.ops pre.github-preview{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:8px}
+.ops textarea,.ops select{color:inherit;background:var(--inset);border:1px solid #465572;border-radius:8px;display:block;width:100%;padding:8px}
 @media(max-width:720px){.workspace{grid-template-columns:minmax(0,1fr);align-content:start}.rail{padding:8px 10px;border-right:none;border-bottom:1px solid #252b3a}.brand{padding:3px 4px 6px}.rail-label{display:none}.rail nav{display:flex;flex-wrap:wrap;gap:2px}.rail nav>a,.rail summary{font-size:.84rem;padding:8px}.stage{padding-top:23px}.top{padding:10px 13px}}
 @media(max-width:370px){.composer{padding:9px}.actions .btn{padding-inline:7px}.actions .primary{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.btn,.rail a{transition:background-color .15s ease}}
