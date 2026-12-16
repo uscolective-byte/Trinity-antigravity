@@ -13,6 +13,30 @@ export const DEFAULT_LANDING_URL = 'https://auru.space';
 export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434/api/chat';
 export const DEFAULT_OLLAMA_MODEL = 'qwen2.5:1.5b';
 
+export function validateGatewayUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('Discord returned an invalid Gateway URL.');
+  }
+
+  if (
+    url.protocol !== 'wss:'
+    || !/^gateway(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?\.discord\.gg$/.test(url.hostname)
+    || url.port
+    || url.username
+    || url.password
+    || (url.pathname !== '' && url.pathname !== '/')
+    || url.search
+    || url.hash
+  ) {
+    throw new Error('Discord returned an invalid Gateway URL.');
+  }
+
+  return url.origin;
+}
+
 export const FATAL_CLOSE_CODES = Object.freeze({
   4004: 'Authentication failed (4004). Reset the bot token in Discord Developer Portal and re-enter it.',
   4010: 'Invalid shard configuration (4010). Check gateway shard settings.',
@@ -168,7 +192,9 @@ export async function startBot(env = process.env) {
   }
 
   async function connect() {
-    const base = resumeUrl || (await discordRest('/gateway/bot', { token: config.token })).url;
+    const base = validateGatewayUrl(
+      resumeUrl || (await discordRest('/gateway/bot', { token: config.token })).url,
+    );
     const ws = new WebSocket(`${base}/?v=10&encoding=json`);
     let heartbeat = null;
     let acked = true;
