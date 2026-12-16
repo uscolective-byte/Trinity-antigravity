@@ -31,6 +31,12 @@ core → Workers AI → claim check → generated text with no execution receipt
 The handbook requires no inference and remains available if the model fails.
 It does not train model weights, store chat history, or import old Trinity data.
 
+In the chat, type `/architektura` to list available sections or
+`/architektura bridge` to read one section. The command returns a revisioned
+reference from the server even when Workers AI is unavailable. It never
+checks live status or executes a tool; use the separate PC Bridge status page
+for the latest signed observation.
+
 For deployed Worker and service binding names, use `rebuild-dependencies.json`
 and `scripts/check-rebuild-dependencies.mjs`; the handbook is not a secret
 inventory. Review both when connections change, compare staging and production

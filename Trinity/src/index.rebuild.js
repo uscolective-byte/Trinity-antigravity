@@ -2,7 +2,7 @@ import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './re
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
-import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
+import { foundation, getLesson, lessonIds, normalizeTrainingHistory } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
 import { getHandbook } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
@@ -47,7 +47,7 @@ const staticChat = [
   "      body: payload()",
   "    });",
   "    const reply = await res.json();",
-  "    result.textContent = res.ok && reply.status === 'generated-text'",
+  "    result.textContent = res.ok && ['generated-text', 'handbook-text'].includes(reply.status)",
   "      ? reply.text : reply.status === 'blocked-action-claim'",
   "        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'",
   "        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
@@ -67,7 +67,7 @@ const home = (prefix, mode) => html(
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
   '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
   prefix + '/bridge-status">Stav PC Bridge</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a></p>' +
-  '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
+  '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Pre overené informácie z príručky napíš <code>/architektura</code>.</p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
 const bridgeLabels = {
@@ -113,6 +113,24 @@ async function chat(request, url, env) {
   } finally { reader.releaseLock(); }
   if (!input || typeof input !== 'object' || Object.keys(input).some((key) => key !== 'message' && key !== 'history') || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
+  }
+  const command = input.message.trim();
+  if (/^\/architektura(?:\s|$)/u.test(command)) {
+    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
+      return json({ error: 'invalid-message' }, 400);
+    }
+    const handbook = getHandbook(env.REBUILD_MODE);
+    const id = command.slice('/architektura'.length).trim();
+    const section = handbook.sections.find((candidate) => candidate.id === id);
+    const detail = section ? section.title + ': ' + section.text :
+      (id ? 'Neznáma časť. ' : '') + 'Dostupné časti: ' +
+        handbook.sections.map(({ id: key }) => '/architektura ' + key).join(', ');
+    return json({
+      status: 'handbook-text',
+      source: { kind: 'static-handbook', revision: handbook.revision },
+      text: 'Statická dokumentácia (' + handbook.revision + '). Neoveruje aktuálny stav služieb. ' + handbook.title + '. ' + detail,
+      actionReceipts: [],
+    });
   }
   return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, env);
 }
