@@ -137,3 +137,24 @@ test('production owner can create and download a draft without training, custome
   assert.match(downloaded.headers.get('content-disposition'), /hustle-navrh/);
   assert.match(await downloaded.text(),/Návrh ponuky: Čistý Rez/);
 });
+
+test('owner customer-copy preview matches the revised text download and safely renders text', async () => {
+  const page = 'https://auru.space/learn/hustle';
+  const owner = {access:{aud:'prod',getIdentity:async()=>({email:'owner@example.test'})}};
+  const cfg = {REBUILD_MODE:'access-portal',ACCESS_AUDIENCE:'prod',ACCESS_OWNER_EMAIL:'owner@example.test'};
+  const data = {...customBody,deliverables:'Prehľad služieb </textarea> & rozsah <test>'};
+  const submit = (action) => portal.fetch(new Request(page+'?proposal='+action,
+    {method:'POST',headers:{origin:'https://auru.space'},body:new URLSearchParams(data)}),cfg,owner);
+  const preview = await submit('custom');
+  const download = await submit('download');
+  assert.equal(preview.status,200);
+  assert.equal(download.status,200);
+  const html = await preview.text();
+  const copy = html.match(/<textarea id="hustle-customer-copy"[^>]+readonly>([\s\S]*?)<\/textarea>/)?.[1];
+  assert.ok(copy);
+  assert.match(copy,/&lt;\/textarea&gt; &amp; rozsah &lt;test&gt;/);
+  const decoded = copy.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+  assert.equal(decoded,await download.text());
+  assert.match(decoded,/Ďalší krok: Potvrďte prosím rozsah/);
+  assert.doesNotMatch(decoded, /https?:\/\/|EUR/);
+});

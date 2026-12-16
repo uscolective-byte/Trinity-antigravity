@@ -154,13 +154,17 @@ const hustleForm = (prefix) => html('<a href="' + prefix + '/learn/hustle">Spä�
   '<form method="post" action="?proposal=custom">' + hustleBriefFields() +
   '<button type="submit">Pripraviť návrh</button></form>', {form:true});
 
-function downloadHustleDraft(data) {
+function formatHustleDraft(data) {
   const bullet = (values) => values.map(value => '• ' + value);
-  const output = ['Návrh ponuky: ' + data.project, '', 'Rozsah dodávky', ...bullet(data.deliverables),
+  return ['Návrh ponuky: ' + data.project, '', 'Rozsah dodávky', ...bullet(data.deliverables),
     ...(data.fields.length ? ['', 'Polia formulára', ...bullet(data.fields)] : []),
     ...(data.availability ? ['', 'Prijímanie dopytov', data.availability] : []),
-    '', 'Návrh na kontrolu. Bez nacenenia a odoslania.', ''].join('\n');
-  return new Response(output, {headers:{...headers,'content-type':'text/plain; charset=utf-8',
+    '', 'Ďalší krok: Potvrďte prosím rozsah alebo nám napíšte, čo treba upraviť.',
+    'Tento návrh nezahŕňa cenu ani záväzný termín.', ''].join('\n');
+}
+
+function downloadHustleDraft(data) {
+  return new Response(formatHustleDraft(data), {headers:{...headers,'content-type':'text/plain; charset=utf-8',
     'content-disposition':'attachment; filename="hustle-navrh.txt"'}});
 }
 
@@ -203,6 +207,9 @@ async function submitHustleBrief(request, url, env, prefix) {
       (data.fields.length ? '<h2>Polia formulára</h2>' + list(data.fields) : '') +
       (data.availability ? '<h2>Prijímanie dopytov</h2><p>' + htmlEscape(data.availability) + '</p>' : '') +
       '<p>Návrh na kontrolu. Bez ceny, platobného odkazu a odoslania.</p>' +
+      '<h2>Text pre zákazníka</h2><p>Text môžeš skopírovať. Po úprave zadania najprv zobraz nový návrh.</p>' +
+      '<label for="hustle-customer-copy">Návrh na skopírovanie</label><br>' +
+      '<textarea id="hustle-customer-copy" rows="10" cols="48" readonly>' + htmlEscape(formatHustleDraft(data)) + '</textarea>' +
       '<h2>Upraviť alebo stiahnuť návrh</h2><form method="post" action="?proposal=custom">' +
       hustleBriefFields({project:data.project, deliverables:data.deliverables.join('\n'),
         fields:data.fields.join('\n'),availability:data.availability}) +
