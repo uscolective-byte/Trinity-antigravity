@@ -8,7 +8,7 @@ const fetchRoute = (path, method = 'GET') => {
   return handleWallet(request, new URL(request.url), '/trinity-rebuild');
 };
 const address = '0x1234567890abcdef1234567890abcdef12345678';
-const loadBrowser = async (result, chain = '0x2105', isMetaMask = true) => {
+const loadBrowser = async (result, chain = '0x2105', isMetaMask = true, onMethod = () => {}) => {
   const response = await fetchRoute('wallet/app.js');
   const status = { textContent: '' };
   let click;
@@ -17,6 +17,7 @@ const loadBrowser = async (result, chain = '0x2105', isMetaMask = true) => {
   const handlers = new Map();
   const provider = { isMetaMask, on(event, listener) { handlers.set(event, listener); }, async request({ method }) {
     methods.push(method);
+    onMethod(method);
     return method === 'eth_requestAccounts' ? result : chain;
   } };
   vm.runInNewContext(await response.text(), {
@@ -84,4 +85,23 @@ test('the mobile wallet page and script require training Access and are absent i
   const prod = { REBUILD_MODE: 'access-portal', ACCESS_AUDIENCE: 'prod', ACCESS_OWNER_EMAIL: 'owner@example.test' };
   const owner = { access: { aud: 'prod', getIdentity: async () => ({ email: 'owner@example.test' }) } };
   assert.equal((await worker.fetch(new Request('https://auru.space/mobile/wallet/'), prod, owner)).status, 404);
+});
+
+test('a late network result cannot restore a stale account after a wallet switch', async () => {
+  let resolveNetwork;
+  const delayedNetwork = new Promise((resolve) => { resolveNetwork = resolve; });
+  let markStarted;
+  const started = new Promise((resolve) => { markStarted = resolve; });
+  const page = await loadBrowser([address], delayedNetwork, true, (method) => {
+    if (method === 'eth_chainId') markStarted();
+  });
+  const completion = page.click();
+  await started;
+  assert.ok(page.methods.includes('eth_chainId'));
+  page.handlers.get('chainChanged')('0x89');
+  resolveNetwork('0x2105');
+  await completion;
+  assert.match(page.status.textContent, /sieť sa zmenili/);
+  assert.doesNotMatch(page.status.textContent, /0x1234|Base Mainnet/);
+  assert.deepEqual(page.methods, ['eth_requestAccounts', 'eth_chainId']);
 });

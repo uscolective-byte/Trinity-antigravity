@@ -70,3 +70,8 @@ Na mobile použite prehliadač MetaMask, pokiaľ je potrebný jej poskytovateľ.
   schválený účet; odkaz na návod nie je napojenie API ani verifikácia účtu.
 - **Trezor:** seed a súkromné kľúče patria iba do peňaženky používateľa.
   Servisné kľúče povolených poskytovateľov sa spravujú oddelene na serveri.
+
+Pred povolením tokenových platieb musí každý nový dopyt obsahovať nemennú
+trojicu: presné ID siete, overenú adresu kontraktu a potvrdenú adresu
+príjemcu. Výmena účtu v náhľade túto trojicu nesmie doplniť, zmeniť ani
+prepísať. Staré dopyty bez pôvodného príjemcu zostávajú blokované.
