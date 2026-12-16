@@ -89,6 +89,8 @@ function connectUI() {
   });
 }
 const script = [
+  // Wrangler can add esbuild's keep-names helper inside serialized functions.
+  'const __name=(fn)=>fn;',
   'const maxText=' + maxText + ', maxEnvelope=' + maxEnvelope + ', iterations=' + iterations + ';',
   'const algorithm="AES-GCM", encoder=new TextEncoder();',
   'const context=new Uint8Array(' + JSON.stringify(Array.from(context)) + ');',
@@ -105,6 +107,6 @@ export function handlePrivateNote(request, url, prefix) {
   if (url.pathname === base + 'app.js') return new Response(script, {
     headers: { ...headers, 'content-type': 'application/javascript; charset=utf-8' },
   });
-  const html = '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Súkromná poznámka Trinity</title><main><p><a href="../">Späť na Trinity</a></p><h1>Zašifrovaná poznámka</h1><p>Šifrovanie a dešifrovanie prebieha v tejto karte. Trinity nič neukladá ani neodosiela. Toto nie je služba na bezpečné posielanie správ.</p><p>Použi samostatnú silnú prístupovú frázu s najmenej 16 znakmi, nie heslo do Trinity. Bez frázy Trinity poznámku neobnoví. Dešifrovaný text je v karte viditeľný.</p><p><label for="note-input">Text alebo zašifrovaný zápis</label><br><textarea id="note-input" rows="8" cols="32" maxlength="24000" spellcheck="false" autocomplete="off"></textarea></p><p><label for="phrase">Prístupová fráza</label><br><input id="phrase" type="password" maxlength="512" autocomplete="off"></p><p><button id="encrypt-note" type="button">Zašifrovať</button> <button id="decrypt-note" type="button">Dešifrovať</button> <button id="clear-note" type="button">Vymazať polia</button></p><p id="note-status" aria-live="polite"></p><p><label for="note-output">Výsledok</label><br><textarea id="note-output" rows="8" cols="32" readonly></textarea></p></main><script src="app.js" defer></script></html>';
+  const html = '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Súkromná poznámka Trinity</title><main><p><a href="../">Späť na Trinity</a></p><h1>Zašifrovaná poznámka</h1><p>Šifrovanie a dešifrovanie prebieha v tejto karte. Trinity nič neukladá ani neodosiela. Toto nie je služba na bezpečné posielanie správ.</p><p>Použi samostatnú silnú prístupovú frázu s najmenej 16 znakmi, nie heslo do Trinity. Bez frázy Trinity poznámku neobnoví. Dešifrovaný text je v karte viditeľný.</p><p><label for="note-input">Text alebo zašifrovaný zápis</label><br><textarea id="note-input" rows="8" cols="32" maxlength="24000" spellcheck="false" autocomplete="off"></textarea></p><p><label for="phrase">Prístupová fráza</label><br><input id="phrase" type="password" maxlength="512" autocomplete="off"></p><p><button id="encrypt-note" type="button">Zašifrovať</button> <button id="decrypt-note" type="button">Dešifrovať</button> <button id="clear-note" type="button">Vymazať polia</button></p><p id="note-status" aria-live="polite"></p><p><label for="note-output">Výsledok</label><br><textarea id="note-output" rows="8" cols="32" readonly></textarea></p></main><script src="app.js?v=2" defer></script></html>';
   return new Response(html, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp } });
 }
