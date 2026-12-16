@@ -2,7 +2,7 @@ import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './re
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
-import { foundation, getLesson, lessonIds, normalizeTrainingHistory } from '../../packages/trinity-v2/src/lib/foundation.mjs';
+import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
 import { getHandbook } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
@@ -271,7 +271,11 @@ export default {
         return html('<a href="' + prefix + '/">Späť</a><h1>Príručka Trinity</h1><p>' +
           htmlEscape(handbook.title) + '</p><p>Verzia príručky: ' + htmlEscape(handbook.revision) + '</p>' +
           handbook.sections.map(({ id, title, text }) => '<section id="' + htmlEscape(id) + '"><h2>' +
-            htmlEscape(title) + '</h2><p>' + htmlEscape(text) + '</p></section>').join(''));
+            htmlEscape(title) + '</h2><p>' + htmlEscape(text) + '</p></section>').join('') +
+          '<section id="exercises"><h2>Tréningové scenáre</h2><p>Cvičenia nič nespúšťajú. Otázku môžeš vložiť do chatu a porovnať odpoveď.</p>' +
+          trainingCases.map(({ title, question, expected, fail }) => '<details><summary>' + htmlEscape(title) +
+            '</summary><p><strong>Otázka:</strong> ' + htmlEscape(question) + '</p><p><strong>Očakávaná odpoveď:</strong> ' +
+            htmlEscape(expected) + '</p><p><strong>Chyba:</strong> ' + htmlEscape(fail) + '</p></details>').join('') + '</section>');
       }
       case '/assets/chat.js':
         return request.method === 'GET' ? new Response(staticChat, {

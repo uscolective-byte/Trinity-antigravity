@@ -37,6 +37,12 @@ reference from the server even when Workers AI is unavailable. It never
 checks live status or executes a tool; use the separate PC Bridge status page
 for the latest signed observation.
 
+Use `/architektura scripts`, `/architektura skills`, `/architektura dependencies`,
+or `/architektura status` for the operational references. The handbook
+also contains four review exercises, with expected answers and failure
+criteria. Their expected decisions are included in the chat system context.
+These scenarios are not permissions, tool calls, or proof of a release.
+
 For deployed Worker and service binding names, use `rebuild-dependencies.json`
 and `scripts/check-rebuild-dependencies.mjs`; the handbook is not a secret
 inventory. Review both when connections change, compare staging and production

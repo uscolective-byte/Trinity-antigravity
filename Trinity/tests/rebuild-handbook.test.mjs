@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.rebuild.js';
+import { trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
 const owner = 'owner@example.test';
 const portal = { base: 'https://auru.space', prefix: '',
@@ -31,6 +32,12 @@ for (const spec of [portal, training]) {
     assert.match(handbook.headers.get('cache-control'), /no-store/i);
     assert.equal((await fetchRoute(spec, '/handbook', { method: 'POST' }, access(spec))).status, 405);
     const html = await handbook.text();
+    assert.match(html, /Tréningové scenáre/);
+    assert.equal([...html.matchAll(/<details>/g)].length, 4);
+    for (const { title, expected } of trainingCases) {
+      assert.ok(html.includes(title));
+      assert.ok(html.includes(expected));
+    }
     for (const phrase of [/Hustle/i, /PC\s+Bridge/i, /star[áééhý]|pôvodn/i, /nov[áéý]/i, /pravidl/i]) {
       assert.match(html, phrase);
     }
@@ -58,6 +65,10 @@ test('authorized chat supplies environment-specific handbook facts as system con
   const prod = prompts.get(portal);
   const stage = prompts.get(training);
   assert.notEqual(prod, stage);
+  for (const { title, expected } of trainingCases) {
+    assert.ok(prod.includes(title) && prod.includes(expected));
+    assert.ok(stage.includes(title) && stage.includes(expected));
+  }
   assert.match(prod, /Hustle/i);
   assert.match(prod, /PC\s+Bridge/i);
   assert.match(prod, /neprijíma platby|payments? (?:are|is) disabled/i);
@@ -68,4 +79,24 @@ test('authorized chat supplies environment-specific handbook facts as system con
   assert.match(stage, /auru\.dev\/trinity-rebuild/i);
   assert.match(prod, /star[áééhý]|pôvodn|legacy|old/i);
   assert.match(stage, /izol|isolat/i);
+});
+
+test('scripts, skills and dependencies are handbook entries, not callable actions', async () => {
+  for (const spec of [portal, training]) {
+    const overrides = { CHAT_MODEL: '@cf/test/model', AI: {
+      run: () => { throw new Error('inference must not run for static topics'); },
+    }, PC_BRIDGE_V3_SUMMARY: { readStatus: () => { throw new Error('bridge status must not be read'); } } };
+    for (const id of ['scripts', 'skills', 'dependencies', 'status']) {
+      const result = await fetchRoute(spec, '/api/chat', {
+        method: 'POST', headers: { 'content-type': 'application/json', origin: spec.base },
+        body: JSON.stringify({ message: '/architektura ' + id }),
+      }, access(spec), overrides);
+      assert.equal(result.status, 200);
+      const body = await result.json();
+      assert.equal(body.status, 'handbook-text');
+      assert.match(body.text, /Statická dokumentácia/);
+      assert.doesNotMatch(body.text, /Neznáma časť/);
+      assert.deepEqual(body.actionReceipts, []);
+    }
+  }
 });
