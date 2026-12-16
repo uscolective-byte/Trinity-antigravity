@@ -348,3 +348,16 @@ test('owner can request a scoped UI proposal without a claim of a live edit',asy
   assert.match(x.text,/nebola zapísaná ani nasadená/);
   assert.deepEqual(x.actionReceipts,[]);
 });
+
+test('the chat clock reads the server instead of asking the model', async () => {
+  const start=Date.now();
+  const result=await request('/api/chat',post({message:'/čas'}),{
+    ...env,CHAT_MODEL:'should-not-run',AI:{run:async()=>assert.fail('clock must not invoke inference')},
+  });
+  assert.equal(result.status,200);
+  const answer=await result.json();
+  assert.equal(answer.source.kind,'server-clock');
+  assert.equal(answer.source.timeZone,'Europe/Bratislava');
+  assert.ok(Date.parse(answer.source.observedAt)>=start && Date.parse(answer.source.observedAt)<=Date.now());
+  assert.deepEqual(answer.actionReceipts,[]);
+});

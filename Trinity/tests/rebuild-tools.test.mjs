@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toolReply } from '../src/rebuild-tools.mjs';
+import { clockReply, toolReply } from '../src/rebuild-tools.mjs';
 import { TOOL_CATALOG } from '../../packages/trinity-v2/src/lib/tool-catalog.mjs';
 
 test('ordinary messages and partial commands pass through', () => {
@@ -35,4 +35,21 @@ test('calculator accepts signed decimals but rejects expressions and zero diviso
   assert.match(toolReply('/vypocitaj 9 / 3'), /3$/);
   assert.match(toolReply('/vypocitaj 5 / -0'), /Nulou/);
   assert.match(toolReply('/vypocitaj 3 + 2; foo()'), /Zadaj/);
+});
+
+test('server clock handles Bratislava winter and summer across midnight', () => {
+  const cases=[
+    ['/čas','2026-12-16T23:09:25.000Z',/štvrtok 17. decembra 2026.*00:09:25/u],
+    ['Koľko je hodín?', '2026-07-12T22:17:30.000Z',/pondelok 13. júla 2026.*00:17:30/u],
+    ['Aký je práve teraz presný dátum, deň v týždni, hodina a minúta na Slovensku v pásme Europe/Bratislava?', '2026-12-16T23:09:25.000Z',/00:09:25/u],
+  ];
+  for (const [command,iso,expected] of cases) {
+    const result=clockReply(command,new Date(iso));
+    assert.match(result.text,expected);
+    assert.deepEqual(result.source,{kind:'server-clock',timeZone:'Europe/Bratislava',observedAt:iso});
+    assert.deepEqual(result.actionReceipts,[]);
+  }
+  for(const command of ['Ako funguje meranie času?', 'Koľko je hodín v Tokiu?', 'Aký je dátum zajtra?', '/cas extra']) {
+    assert.equal(clockReply(command),null);
+  }
 });

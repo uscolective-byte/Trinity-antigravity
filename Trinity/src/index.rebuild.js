@@ -1,7 +1,7 @@
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
-import { toolReply } from './rebuild-tools.mjs';
+import { clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
@@ -277,7 +277,7 @@ function chatCapabilities(env, scope) {
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
   const parts = [
     chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura. Použi /katalog, /skripty alebo /vypocitaj 12,5 * 4.',
+    'Viem otvoriť svoju príručku cez /architektura. Použi /cas na aktuálny čas servera, /katalog, /skripty alebo /vypocitaj 12,5 * 4.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     ...(env.REBUILD_MODE === 'access-training' && scope && env.OPS_TICKETS?.prepare ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
@@ -448,6 +448,8 @@ async function chat(request, url, env, scope) {
     return memoryRequest(command, env.OPS_TICKETS, scope,
       message => coreRequest({ kind: 'chat', message }, env));
   }
+  const clock = clockReply(command);
+  if (clock) return json(clock);
   const toolText = toolReply(command);
   if (toolText !== null) {
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
