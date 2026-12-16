@@ -1,6 +1,8 @@
 import { authenticate, connectionState } from './protocol.mjs';
 import { readStoredBridgeSummary, summaryPath } from './summary.mjs';
 
+import { recordTrainingHeartbeat, storePath, trainingDevice } from './training-ingress.mjs';
+
 export async function resolveSecretValue(binding) {
   if (typeof binding === 'string') return binding.trim() || null;
   if (binding && typeof binding.get === 'function') {
@@ -48,6 +50,11 @@ export class BridgeState {
     // Only the named internal entrypoint can send this path to the private object.
     if (new URL(request.url).pathname === summaryPath && request.method === 'GET') {
       return readStoredBridgeSummary(this.ctx.storage);
+    }
+    if (new URL(request.url).pathname === storePath) {
+      if (request.method !== 'POST' || this.env?.BRIDGE_SUMMARY_DEVICE !== trainingDevice ||
+          !this.env.TRAINING_HEARTBEAT_PUBLIC_JWK) return new Response(null,{status:404});
+      return recordTrainingHeartbeat(this.ctx.storage, Number(await request.text()));
     }
     if (request.method !== 'POST') return new Response(null, { status: 405 });
     const body = await request.text();

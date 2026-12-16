@@ -79,3 +79,15 @@ methods, and has no implicit fallback to legacy workers. The isolated developmen
 Do not bind it to a production portal until an authenticated test heartbeat is
 independently confirmed. Do not
 reuse production storage for staging or interpret heartbeat as action capability.
+
+### Dell training heartbeat
+
+`pc-heartbeat-training.auru.dev/v1/heartbeat` accepts only a fresh signed
+availability signal from the approved Dell public key. Configure the public JWK
+as `TRAINING_HEARTBEAT_PUBLIC_JWK` on `trinity-rebuild-pc-heartbeat`; the
+private key is non-exportable and stays in the Windows user's CNG key store.
+Run `PC-Bridge-V3/training-heartbeat.ps1 -Enroll` to print the public JWK, then
+run the script without arguments to verify the local gateway and send one
+heartbeat. Schedule only this script under the same Windows identity. Revoking
+the public JWK blocks inbound signals. The status UI continues to report remote
+execution as disabled; this endpoint cannot read data or run PC commands.
