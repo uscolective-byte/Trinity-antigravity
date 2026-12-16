@@ -9,7 +9,7 @@ import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
-import { getHandbook } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+import { getHandbook, handbookTopic } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
 const portalHost = 'auru.space';
@@ -281,12 +281,13 @@ async function chat(request, url, env) {
       actionReceipts: [],
     });
   }
-  if (/^\/architektura(?:\s|$)/u.test(command)) {
+  const topic = handbookTopic(command);
+  if (topic || /^\/architektura(?:\s|$)/u.test(command)) {
     if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
       return json({ error: 'invalid-message' }, 400);
     }
     const handbook = getHandbook(env.REBUILD_MODE);
-    const id = command.slice('/architektura'.length).trim();
+    const id = topic ?? command.slice('/architektura'.length).trim();
     const section = handbook.sections.find((candidate) => candidate.id === id);
     const detail = section ? section.title + ': ' + section.text :
       (id ? 'Neznáma časť. ' : '') + 'Dostupné časti: ' +
