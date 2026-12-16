@@ -59,6 +59,8 @@ Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. Gi
 
 ## Dokumentácia
 
+- [OMNI-CORE: 7 vrstiev a 35 strategických epikov](Dokumentacia/TRINITY-OMNI-CORE-7-LAYERS.md) je architektonický návrh z 31. októbra 2026. Nie je inventárom dnešného nasadenia.
+- [Kompletná architektúra projektu Trinity 11](Dokumentacia/ARCHITEKTURA-TRINITY-11.md) opisuje návrh platformy, tok úlohy, PC Bridge a úlohu Antigravity pri vývoji. Prevádzkový stav porovnaj s prehľadom Cloudflare vyššie.
 - [Architektúra projektu](ARCHITECTURE.md) a [API referencia](API_REFERENCE.md) opisujú návrh a rozhrania; nie sú úplným zoznamom živých trás.
 - [Prevádzková dokumentácia](docs/trinity/index.md), [prevádzka](docs/trinity/operations.md) a [schvaľovacie tikety](docs/trinity/tickets.md) vysvetľujú konkrétne postupy.
 - [Repozitárová príručka](docs/trinity-handbook/README.md) nie je celý rozsiahly balík **Trinity Docs v2**. Balík bol odovzdaný samostatne ako ZIP, jeho vstupný súbor je `Trinity-Docs.html` a detailný prehľad je `Worker-Catalog.html`. Chat ho aktuálne nenačítava.
