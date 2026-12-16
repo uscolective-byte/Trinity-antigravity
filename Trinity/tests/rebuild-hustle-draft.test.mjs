@@ -97,3 +97,26 @@ test('custom proposal rejects changed scope and action receipt from a provider',
     body:JSON.stringify({...customBody,payment:'true'}),
   }))).status,400);
 });
+
+test('revision keeps fields editable and download uses the latest validated draft', async () => {
+  const first = await customPost();
+  const firstHtml = await first.text();
+  assert.match(firstHtml,/value="Čistý Rez"/);
+  assert.match(firstHtml,/Prehľad služieb &lt;test&gt;/);
+  assert.match(firstHtml,/Zobraziť upravený návrh/);
+  const revision = new URLSearchParams({...customBody,fields:'Meno\nE-mail',availability:'Iba štvrtok'});
+  const request = () => new Request(origin+'/trinity-rebuild/learn/hustle?proposal=download',
+    {method:'POST',headers:{origin},body:revision});
+  const bindings = {...env,HUSTLE_TRAINING_DRAFT:draft};
+  const exportResult = await portal.fetch(request(),bindings,ctx);
+  assert.equal(exportResult.status,200);
+  assert.match(exportResult.headers.get('content-disposition'), /^attachment; filename="hustle-navrh.txt"$/);
+  assert.match(exportResult.headers.get('content-type'),/^text\/plain/);
+  assert.equal(exportResult.headers.get('cache-control'),'no-store');
+  const contents = await exportResult.text();
+  assert.match(contents,/• E-mail/);
+  assert.match(contents,/Iba štvrtok/);
+  assert.doesNotMatch(contents,/Iba streda|Telefón/);
+  assert.equal((await portal.fetch(request(),bindings,{})).status,403);
+  assert.equal((await portal.fetch(new Request(request().url),bindings,ctx)).status,405);
+});
