@@ -1,3 +1,5 @@
+import { handlePrivateNote } from './rebuild-private-note.mjs';
+import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
@@ -45,6 +47,19 @@ const send = form.querySelector('button[type="submit"]');
 const history = [];
 let previous = '';
 let busy = false;
+let downloadUrl;
+function resetDownload() {
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = undefined;
+}
+function showPageDownload(html) {
+  downloadUrl = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.download = 'trinity-web.html';
+  link.textContent = 'Stiahnuť vytvorenú stránku HTML';
+  result.append(document.createElement('br'), link);
+}
 
 function addTurn(actor, message, user = false) {
   const turn = document.createElement('div');
@@ -60,6 +75,7 @@ function addTurn(actor, message, user = false) {
 
 clear.addEventListener('click', () => {
   history.length = 0;
+  resetDownload();
   turns.replaceChildren();
   previous = '';
   field.value = '';
@@ -76,6 +92,7 @@ form.addEventListener('submit', (event) => {
 async function sendMessage(message, useDraft) {
   if (!message || busy) return;
   busy = true;
+  resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
   welcome.hidden = true;
   if (previous) addTurn('Trinity', previous);
@@ -92,10 +109,13 @@ async function sendMessage(message, useDraft) {
       body: payload(), signal: AbortSignal.timeout(20000),
     });
     const reply = await res.json();
-    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)
+    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status)
       ? reply.text : reply.status === 'blocked-action-claim'
         ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
         : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
+    if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
+      showPageDownload(reply.artifact.html);
+    }
     restore = !res.ok;
     if (res.ok && reply.status === 'generated-text') {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
@@ -117,7 +137,7 @@ async function sendMessage(message, useDraft) {
     }
   } finally {
     if (restore && useDraft && !field.value) field.value = message;
-    previous = result.textContent;
+    previous = result.firstChild?.textContent ?? result.textContent;
     send.disabled = false; clear.disabled = false; pc.disabled = false; busy = false;
   }
 }
@@ -141,6 +161,47 @@ const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontro
 
 const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?: (?:urobiť|robiť))?[?.]?|aké (?:máš|vieš použiť) nástroje[?.]?)$/iu;
 
+const moduleCommand = /^\/(moduly|wallet|hustle|sifrovanie|web|vyvoj)$/iu;
+const websiteCommand = /^(?:\/web\s+|vytvor(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
+const environmentInfo = (env) => env.REBUILD_MODE === 'access-portal' ? 'Produkcia' :
+  env.REBUILD_MODE === 'access-training' ? 'Tréning' : 'Lokálne';
+
+function moduleKnowledge(env) {
+  const local = env.REBUILD_MODE === 'local-training';
+  return {
+    moduly: 'Som Trinity pre Underground Street Collective. Môj prevádzkový sprievodca je v položke Moduly; stav služby si overím samostatne.',
+    wallet: local ? 'Wallet v lokálnom tréningu nie je dostupný.' : 'Wallet je súkromný tréningový náhľad MetaMask iba na čítanie. Celá adresa zostáva v prehliadači, nič nepodpisujem a platby Base sú vypnuté. Na otvorenie použi Wallet v moduloch.',
+    hustle: local ? 'Hustle formulár je dostupný v chránenom portáli.' : 'Hustle vytvorí návrh ponuky a export TXT. Neoslovuje zákazníka, neodosiela e-mail a neprijíma platbu.',
+    sifrovanie: 'Šifrovaná poznámka pracuje len v prehliadači a nič neposiela. Dvojstranné šifrované správy nie sú v novom portáli zapojené.',
+    web: 'Viem vytvoriť stiahnuteľnú HTML stránku. Napíš „Vytvor mi web pre Názov | Text stránky“ alebo otvor formulár Vytvoriť web. Zverejnenie je iný krok.',
+    vyvoj: 'V zadaní na zmenu uveď cieľ, dotknuté súbory a podmienku úspechu. Portál nemá zápis do GitHubu, inštaláciu ani automatické zverejnenie. Schválený záznam nie je zmena ani vykonanie.',
+  };
+}
+
+function modulesPage(prefix, env, settings = false) {
+  const wallet = env.REBUILD_MODE === 'access-training' ? prefix + '/mobile/wallet/' : 'https://auru.dev/trinity-rebuild/mobile/wallet/';
+  const lookup = env.REBUILD_MODE === 'access-training' ? prefix + '/mobile/' : 'https://auru.dev/trinity-rebuild/mobile/';
+  const info = moduleKnowledge(env), anchor = (path, label) => '<a href="' + htmlEscape(path) + '">' + htmlEscape(label) + '</a>';
+  const modules = [
+    ['web','Vytvoriť web',info.web,'/web-builder','Otvoriť formulár'],
+    ['hustle','Hustle',info.hustle,'/learn/hustle?proposal=custom','Pripraviť návrh ponuky'],
+    ['wallet','Wallet',info.wallet,null,'Otvoriť tréningový Wallet ↗',wallet],
+    ['encrypted','Šifrované správy',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
+    ['search','Hľadať','Všeobecné webové vyhľadávanie nie je zapojené. Tréning má živý overiteľný verejný GitHub lookup.',null,'Otvoriť čítanie GitHubu v tréningu ↗',lookup],
+    ['development','Vývoj',info.vyvoj,'/ops','Otvoriť prevádzku a schvaľovanie'],
+  ];
+  const back = '<nav aria-label="Navigácia">' + anchor(prefix+'/', 'Späť na rozhovor') + '</nav>';
+  if (settings) return html('<div class="ops">'+back+'<h1>Nastavenia</h1><p>Prostredie: '+environmentInfo(env)+
+    '</p><section><h2>Účet a prístup</h2><p>Prihlásenie overuje Cloudflare Access. Oprávnenia sa tu nemenia.</p></section>'+
+    '<section><h2>Pripojenia a súkromie</h2><ul><li>'+anchor(prefix+'/bridge-status','Overiť PC Bridge')+'</li><li>'+
+    anchor(prefix+'/modules','Moduly a hranice prístupu')+'</li><li>'+anchor(prefix+'/handbook','Príručka Trinity')+
+    '</li></ul></section></div>',{stylesheet:prefix+'/ops.css'});
+  return html('<div class="ops">'+back+'<h1>Moduly Trinity</h1><p>Prostredie: '+environmentInfo(env)+
+    '. Názov modulu nie je dôkaz, že je pripojený.</p><ul class="service-list">'+modules.map(([id,label,detail,path,action,external])=>
+      '<li id="'+id+'"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(detail)+'</p>'+
+      anchor(path ? prefix+path : external,action)+'</li>').join('')+'</ul></div>',{stylesheet:prefix+'/ops.css'});
+}
+
 function chatCapabilities(env) {
   const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
   const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
@@ -150,6 +211,7 @@ function chatCapabilities(env) {
     'Viem otvoriť svoju príručku cez /architektura.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
+    'Viem vytvoriť HTML súbor pre jednoduchú stránku bez zverejnenia.',
     'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
   ];
   return json({ status: 'capabilities-text', text: parts.join(' '),
@@ -261,6 +323,29 @@ async function chat(request, url, env) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  const web = websiteCommand.exec(command);
+  const module = moduleCommand.exec(command);
+  if (web || module) {
+    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
+      return json({error:'invalid-message'},400);
+    }
+    if (web) {
+      const separator = web[1].indexOf('|');
+      const rawTitle = (separator < 0 ? web[1] : web[1].slice(0,separator)).trim().replace(/^[.!?]+$/, '');
+      const title = rawTitle || 'Moja webová stránka';
+      const description = (separator < 0 ? '' : web[1].slice(separator + 1).trim()) ||
+        'Vitaj na tejto stránke. Tu môžeš doplniť svoj obsah.';
+      try {
+        return json({status:'web-artifact',text:'Vytvorila som skutočný súbor HTML. Stránku som nezverejnila.',
+          artifact:{html:buildStaticPage(title,description)},actionReceipts:[]});
+      } catch {
+        return json({status:'module-text',text:'Názov môže mať najviac 100 znakov a text 2 000 znakov.',
+          actionReceipts:[]});
+      }
+    }
+    return json({status:'module-text',text:moduleKnowledge(env)[module[1].toLowerCase()],
+      source:{kind:'module-map'},actionReceipts:[]});
+  }
   if (capabilitiesQuestion.test(command)) {
     if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
       return json({ error: 'invalid-message' }, 400);
@@ -428,6 +513,10 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    const note = handlePrivateNote(request, url, prefix);
+    if (note) return note;
+    const builder = await handleWebBuilder(request, url, prefix);
+    if (builder) return builder;
     // Keep the mobile pilot behind existing training Access, separate from the owner portal.
     if (env.REBUILD_MODE === 'access-training') {
       const wallet = handleWallet(request, url, prefix);
@@ -438,6 +527,10 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/modules':
+      case '/settings':
+        if (env.REBUILD_MODE === 'local-training') return json({error:'not-found'},404);
+        return request.method === 'GET' ? modulesPage(prefix, env, path === '/settings') : method('GET');
       case '/ops':
         return request.method === 'GET' ? opsPage(env, prefix, opsScope(env, verifiedEmail), authSource) : method('GET');
       case '/ops.css':

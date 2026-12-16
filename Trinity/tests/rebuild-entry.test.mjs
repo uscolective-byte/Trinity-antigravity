@@ -134,7 +134,7 @@ test('main portal serves only authenticated owner training and rejects legacy en
   assert.equal((await worker.fetch(new Request('https://auru.dev/'), env, ctx)).status, 404);
   const home = await worker.fetch(make('/'), env, ctx);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /<h1 id="workspace-title">Trinity<\/h1>/);
+  assert.match(await home.text(), /<h1 id="workspace-title">S čím ti pomôžem\?<\/h1>/);
   assert.equal((await worker.fetch(make('/assets/chat.js'), env, ctx)).status, 200);
   for (const path of ['/pay/123', '/mcp', '/api/payments/status', '/api/system/actions/claim', '/api/webhook/test']) {
     assert.equal((await worker.fetch(make(path), env, ctx)).status, 404);
@@ -236,4 +236,38 @@ test('ops does not trust incoming identity headers and never mounts an execution
   assert.equal((await postTicket('https://auru.space','title=a&title=b')).status,400);
   assert.equal((await postTicket('https://auru.space','title=a')).status,503);
   assert.equal((await worker.fetch(new Request('https://auru.space/ops/execute'), b, identity('second@example.test'))).status,404);
+});
+
+test('website request produces a real escaped standalone file, not a model promise', async () => {
+  let modelCalls = 0;
+  const bindings = { ...env, CHAT_MODEL: '@cf/test/model', AI: {
+    run: () => { modelCalls++; throw Error('website creation must not call AI'); },
+  }};
+  for (const message of ['Vytvor mi webovú stránku', 'Vytvor mi web pre Dielňa | <script>alert(1)</script>']) {
+    const result = await request('/api/chat',post({message}),bindings);
+    assert.equal(result.status,200);
+    const data = await result.json();
+    assert.equal(data.status,'web-artifact');
+    assert.match(data.artifact.html, /^<!doctype html>/);
+    assert.doesNotMatch(data.artifact.html, /<script[ >]/);
+    assert.match(data.text, /nezverejnila/);
+    assert.deepEqual(data.actionReceipts,[]);
+  }
+  assert.equal(modelCalls,0);
+  assert.match((await (await request('/api/chat',post({message:'/sifrovanie'}),bindings)).json()).text,
+    /Dvojstranné šifrované správy nie sú/);
+});
+
+test('owner modules, builder and private note obey Access and exact methods', async () => {
+  const b={REBUILD_MODE:'access-portal',ACCESS_AUDIENCE:'prod-fixture',ACCESS_OWNER_EMAIL:'owner@example.test'};
+  const ctx={access:{aud:'prod-fixture',getIdentity:async()=>({email:'owner@example.test'})}};
+  for(const path of ['/settings','/modules','/web-builder','/private-note/','/private-note/app.js']){
+    const req=()=>new Request('https://auru.space'+path);
+    assert.equal((await worker.fetch(req(),b)).status,403);
+    assert.equal((await worker.fetch(req(),b,ctx)).status,200);
+  }
+  const modules=await (await worker.fetch(new Request('https://auru.space/modules'),b,ctx)).text();
+  assert.match(modules,/https:\/\/auru\.dev\/trinity-rebuild\/mobile\/wallet\//);
+  assert.match(modules,/Všeobecné webové vyhľadávanie nie je zapojené/);
+  assert.equal((await worker.fetch(new Request('https://auru.space/mobile/wallet/'),b,ctx)).status,404);
 });

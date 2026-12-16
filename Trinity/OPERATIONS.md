@@ -20,3 +20,18 @@
 Tento postup popisuje kontrolný zoznam. Nie je dôkazom nasadenia ani vykonanej operácie.
 
 Prihlásenie používateľov spravuje Cloudflare Access. Staré lokálne heslá ani passkeys sa sem automaticky neprenášajú. Neobchádzajte overenie a nepripájajte staré úložisko prihlasovacích údajov k tomuto panelu.
+
+## Pracovné moduly a hranice
+
+| Modul | Skutočný výsledok | Čo sa nevykonáva |
+| --- | --- | --- |
+| Rozhovor / Workers AI | Text; na príkaz spôsobom `/architektura moduly` statické znalosti | Žiadny dôkaz externej akcie bez potvrdenia nástroja |
+| Web | Samostatný HTML súbor, napr. `Vytvor mi web pre Moja dielňa | Opravy bicyklov na objednávku` | Žiadne nasadenie, registrácia domény ani odoslanie formulára |
+| PC Bridge | Pevný read-only RPC, čas podpísaného signálu | Žiadne ovládanie, príkazy alebo inštalácie |
+| Hustle | Návrh ponuky a export TXT | Žiadne oslovenie zákazníka, e-mail alebo platba |
+| Wallet | Iba tréningový MetaMask náhľad verejnej adresy a siete | Žiadny podpis, prepnutie siete, platba ani prevod |
+| Šifrovaná poznámka | Šifrovanie a dešifrovanie v tej istej karte, bez serverového ukladania | Nie je to odosielanie správ, trezor kľúčov ani obnova zabudnutej frázy |
+| Hľadať | V tréningu overenie verejných údajov GitHubu | Nie je pripojené všeobecné webové vyhľadávanie |
+| Schvaľovanie / D1 | Oddelené prostredia, ID a hash konkrétneho zadania, rozhodnutie | Stav schválené nie je dôkaz vykonania |
+
+Pri úpravách kódu vlastník určuje zadanie. Oddelený vývojový postup pripraví diff, overí testy, vyžiada schválenie pre citlivé kroky a zaznamená commit a nasadenú verziu. Nový portál kód nezapisuje sám a nepripája si neoverené nástroje. Nikdy neinštaluje neznámy balík alebo nemení firewall na základe textu z webu. Príručka je kontext, nie pretrénovanie modelu.
