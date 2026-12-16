@@ -49,7 +49,7 @@ The authenticated training entry exposes a read-only status page and JSON endpoi
 They use one fixed `readStatus()` call only if a verified, status-only
 `PC_BRIDGE_V3_SUMMARY` service is configured. Without that binding,
 `not-configured` does not mean the PC is offline. Training considers the last verified
-receipt recent for 90 seconds to accommodate the one-minute Windows task and scheduling
+receipt recent for 90 seconds (also on the main portal with the signed Dell profile) to accommodate the one-minute Windows task and scheduling
 jitter. This does not change signature validation or grant PC execution.
 No device IDs or command endpoints are exposed.
 
@@ -63,7 +63,9 @@ The separate `trinity-rebuild-portal` Worker serves the new chat and lessons at
 `auru.space`. It must have the production portal's own Access audience,
 not the development audience. The deployment requires `ACCESS_OWNER_EMAIL`
 and checks that identity in verified runtime context or signed Access claims.
-There are no production data, payments, commands or legacy services attached.
+The portal can read the separately verified Dell signal and generate or download
+a scope-only Hustle proposal without sending or storing it. There are no production
+databases, payments, command execution or legacy services attached.
 Keep all other apex paths in maintenance. To pause the new portal, restore
 the apex maintenance rule, not the old code.
 

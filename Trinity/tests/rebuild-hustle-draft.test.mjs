@@ -120,3 +120,20 @@ test('revision keeps fields editable and download uses the latest validated draf
   assert.equal((await portal.fetch(request(),bindings,{})).status,403);
   assert.equal((await portal.fetch(new Request(request().url),bindings,ctx)).status,405);
 });
+
+test('production owner can create and download a draft without training, customer sends or payments', async () => {
+  const owner={access:{aud:'prod',getIdentity:async()=>({email:'owner@example.test'})}};
+  const cfg={REBUILD_MODE:'access-portal',ACCESS_AUDIENCE:'prod',ACCESS_OWNER_EMAIL:'owner@example.test',
+    HUSTLE_TRAINING_DRAFT:{fetch:()=>assert.fail('production must not call training service')}};
+  const page='https://auru.space/learn/hustle';
+  assert.match(await (await portal.fetch(new Request(page),cfg,owner)).text(), /Pripraviť vlastný návrh ponuky/);
+  const build=(suffix, origin='https://auru.space')=>new Request(page+suffix,
+    {method:'POST',headers:{origin},body:new URLSearchParams(customBody)});
+  assert.equal((await portal.fetch(build('?proposal=custom'),cfg,{})).status,403);
+  assert.equal((await portal.fetch(build('?proposal=custom','https://invalid.example'),cfg,owner)).status,403);
+  assert.match(await (await portal.fetch(build('?proposal=custom'),cfg,owner)).text(),/Bez ceny, platobného odkazu a odoslania/);
+  const downloaded=await portal.fetch(build('?proposal=download'),cfg,owner);
+  assert.equal(downloaded.status,200);
+  assert.match(downloaded.headers.get('content-disposition'), /hustle-navrh/);
+  assert.match(await downloaded.text(),/Návrh ponuky: Čistý Rez/);
+});

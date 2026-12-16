@@ -59,7 +59,7 @@ const staticChat = [
 ].join('\n');
 const home = (prefix, mode) => html(
   '<h1>Trinity · nový začiatok</h1><p>' + (mode === 'access-portal'
-    ? 'Hlavný portál novej Trinity. Zatiaľ je dostupný rozhovor a tréning.'
+    ? 'Hlavný portál novej Trinity. Dostupný je rozhovor, stav PC Bridge a návrhy ponúk Hustle.'
     : prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
@@ -179,16 +179,20 @@ async function submitHustleBrief(request, url, env, prefix) {
   const brief = parseHustleBrief(source);
   if (!brief) return html('<h1>Neplatné zadanie</h1><p>Zadaj názov a najviac osem položiek rozsahu.</p><a href="?proposal=custom">Späť na formulár</a>',{status:400});
   try {
-    const binding = env?.HUSTLE_TRAINING_DRAFT;
-    if (typeof binding?.fetch !== 'function') throw Error('missing-binding');
-    const req = new Request('https://hustle-draft.internal/internal/training/proposal', {
-      method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(source),
-      signal:AbortSignal.timeout(2500),
-    });
-    const res = await binding.fetch(req);
-    if (!res.ok) throw Error('service-unavailable');
-    const data = await res.json();
     const expected = hustleDraft(brief);
+    let data = expected;
+    // Owner production drafts are computed in this worker, without a training RPC or storage.
+    if (env.REBUILD_MODE === 'access-training') {
+      const binding = env.HUSTLE_TRAINING_DRAFT;
+      if (typeof binding?.fetch !== 'function') throw Error('missing-binding');
+      const req = new Request('https://hustle-draft.internal/internal/training/proposal', {
+        method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(source),
+        signal:AbortSignal.timeout(2500),
+      });
+      const res = await binding.fetch(req);
+      if (!res.ok) throw Error('service-unavailable');
+      data = await res.json();
+    }
     if (!data || Object.keys(data).length !== Object.keys(expected).length ||
         !Object.keys(expected).every(key => Object.hasOwn(data,key) &&
           JSON.stringify(data[key]) === JSON.stringify(expected[key]))) throw Error('invalid-draft');
@@ -247,7 +251,8 @@ export default {
         if (request.method !== 'GET') return method('GET');
         // The authenticated route calls one fixed, read-only RPC, if configured.
         const state = await readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY, {
-          training: env.REBUILD_MODE === 'access-training',
+          minuteHeartbeat: env.REBUILD_MODE === 'access-training' ||
+            (env.REBUILD_MODE === 'access-portal' && env.PC_BRIDGE_SIGNAL_PROFILE === 'signed-dell-minute'),
         });
         if (path === '/api/bridge/status') return json(state);
         return html('<a href="' + prefix + '/">Späť</a><h1>Stav PC Bridge</h1><p>' +
@@ -258,10 +263,11 @@ export default {
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env) : method('POST');
       default: {
-        if (path === '/learn/hustle' && url.search === '?proposal=download' && env.REBUILD_MODE === 'access-training') {
+        const canDraft = ['access-training','access-portal'].includes(env.REBUILD_MODE);
+        if (path === '/learn/hustle' && url.search === '?proposal=download' && canDraft) {
           return request.method === 'POST' ? submitHustleBrief(request, url, env, prefix) : method('POST');
         }
-        if (path === '/learn/hustle' && url.search === '?proposal=custom' && env.REBUILD_MODE === 'access-training') {
+        if (path === '/learn/hustle' && url.search === '?proposal=custom' && canDraft) {
           if (request.method === 'GET') return hustleForm(prefix);
           if (request.method === 'POST') return submitHustleBrief(request, url, env, prefix);
           return method('GET, POST');
@@ -273,7 +279,8 @@ export default {
         const canTrainHustle = match[1] === 'hustle' && env.REBUILD_MODE === 'access-training';
         if (canTrainHustle && url.search === '?exercise=miniweb') return hustleTrainingExercise(env, prefix);
         return html('<a href="' + prefix + '/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>' +
-          (canTrainHustle ? '<p><a href="' + prefix + '/learn/hustle?exercise=miniweb">Spustiť cvičný návrh miniwebu</a></p><p><a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť vlastný návrh ponuky</a></p>' : ''));
+          (canTrainHustle ? '<p><a href="' + prefix + '/learn/hustle?exercise=miniweb">Spustiť cvičný návrh miniwebu</a></p>' : '') +
+          (match[1] === 'hustle' && canDraft ? '<p><a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť vlastný návrh ponuky</a></p>' : ''));
       }
     }
   },

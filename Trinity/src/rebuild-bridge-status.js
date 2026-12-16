@@ -1,12 +1,12 @@
 const FRESH_FOR_MS = 45_000;
-const TRAINING_FRESH_FOR_MS = 90_000; // One-minute Windows task plus scheduling jitter.
+const MINUTE_HEARTBEAT_FRESH_FOR_MS = 90_000; // One-minute Windows task plus scheduling jitter.
 const WAIT_MS = 1_500;
 const result = (status, observedAt = null) => ({
   status, observedAt, scope: 'heartbeat-only', executionAvailable: false,
 });
 
 export async function readRebuildBridgeStatus(binding, {
-  now = () => Date.now(), timeoutMs = WAIT_MS, training = false,
+  now = () => Date.now(), timeoutMs = WAIT_MS, minuteHeartbeat = false,
 } = {}) {
   if (typeof binding?.readStatus !== 'function') return result('not-configured');
   let timer;
@@ -27,10 +27,10 @@ export async function readRebuildBridgeStatus(binding, {
     const heartbeat = data.bridgeStatus === 'HEARTBEAT_OBSERVED';
     const recognized = heartbeat || data.bridgeStatus === 'NOT_CONNECTED';
     if (!recognized) return result('unverified');
-    const freshForMs = training ? TRAINING_FRESH_FOR_MS : FRESH_FOR_MS;
-    // The dedicated training RPC returns the last verified receipt even after its
+    const freshForMs = minuteHeartbeat ? MINUTE_HEARTBEAT_FRESH_FOR_MS : FRESH_FOR_MS;
+    // The dedicated Dell RPC returns the last verified receipt even after its
     // generic status becomes NOT_CONNECTED. Evaluate age for this device's cadence.
-    if ((heartbeat || training) && age <= freshForMs) {
+    if ((heartbeat || minuteHeartbeat) && age <= freshForMs) {
       return result('recent-signal', new Date(seen).toISOString());
     }
     if (age > freshForMs) {

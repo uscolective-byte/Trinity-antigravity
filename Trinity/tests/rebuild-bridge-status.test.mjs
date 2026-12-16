@@ -31,7 +31,7 @@ test('training status covers one-minute cadence and jitter without changing othe
     [{ ...ready('NOT_CONNECTED', now - 60_000), verifiedExecution: true }, 'unverified'],
   ];
   for (const [data, status] of cases) {
-    const state = await read(binding(data), { ...opts, training: true });
+    const state = await read(binding(data), { ...opts, minuteHeartbeat: true });
     assert.equal(state.status, status);
     assert.equal(state.executionAvailable, false);
   }
@@ -69,4 +69,22 @@ test('authenticated bridge endpoint only makes a fixed read call and strips devi
 test('local user view distinguishes unknown PC from an offline computer', async () => {
   const page = await worker.fetch(new Request('http://127.0.0.1/bridge-status'),{REBUILD_MODE:'local-training'});
   assert.match(await page.text(),/Neviem, či je PC online/);
+});
+
+test('production owner reads the verified Dell summary without execution', async () => {
+  const request = new Request('https://auru.space/api/bridge/status');
+  const env = {
+    REBUILD_MODE:'access-portal', ACCESS_OWNER_EMAIL:'owner@example.test', ACCESS_AUDIENCE:'prod',
+    PC_BRIDGE_SIGNAL_PROFILE:'signed-dell-minute',
+    PC_BRIDGE_V3_SUMMARY:{async readStatus(...args){
+      assert.deepEqual(args,[]);
+      return ready('NOT_CONNECTED',Date.now()-60_000);
+    }},
+  };
+  assert.equal((await worker.fetch(request,env)).status,403);
+  const ctx={access:{aud:'prod',getIdentity:async()=>({email:'owner@example.test'})}};
+  assert.equal((await (await worker.fetch(request,env,ctx)).json()).status,'recent-signal');
+  const locked = await (await worker.fetch(request,{...env,PC_BRIDGE_SIGNAL_PROFILE:undefined},ctx)).json();
+  assert.equal(locked.status,'stale-signal');
+  assert.equal(locked.executionAvailable,false);
 });
