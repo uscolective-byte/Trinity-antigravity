@@ -37,3 +37,17 @@ Nie je to verejná registrácia ani aplikácia vydaná v obchode.
 Primeraný prvý test: otvoriť pilot na úzkom displeji, vyhľadať `nodejs/node`,
 overiť skutočnú odpoveď GitHubu, a potom bez prístupu zopakovať web aj API.
 Mobilný pilot nepoužíva cache súkromného obsahu ani nesľubuje offline funkciu.
+
+## Jeden trezor, samostatné oprávnenia
+
+Cloudflare Secrets Store je centrálny trezor servisných kľúčov. Repozitár
+obsahuje iba schému a názvy väzieb, nikdy hodnoty kľúčov. Kľúč sa pripojí iba
+k serverovému Workeru daného konektora a iba v správnom prostredí. Prístup
+k sociálnej sieti zákazníka nie je globálny servisný kľúč; ide o samostatný
+súhlas konkrétneho účtu a používateľa. Mobil ani chat kľúče nedostanú.
+GitHub čítanie verejných repozitárov v tomto pilote kľúč nepotrebuje.
+
+Prevádzkový tok Hustle: schválený rozsah služby → funkčná ukážka → kontrola
+doručenia skúšobného dopytu → ponuka na schválenie → zákazka. Prvý kandidát
+je mobilný miniweb autoservisu s dopytom na termín, nie platená reklama ani
+automatická rezervácia. Žiadny krok sa neoznačí za zaplatený bez dokladu.

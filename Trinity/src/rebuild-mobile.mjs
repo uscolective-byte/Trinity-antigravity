@@ -64,8 +64,10 @@ async function githubLookup(url, fetcher, timeoutMs) {
   const target = 'https://api.github.com/repos/' + match[1] + '/' + match[2];
   const controller = new AbortController();
   const remote = async () => {
+    // This Worker's compatibility date predates fetch_redirect_error.
+    // Manual redirect mode never follows Location; reject any redirect response below.
     const response = await fetcher(target, {
-      method: 'GET', redirect: 'error', signal: controller.signal,
+      method: 'GET', redirect: 'manual', signal: controller.signal,
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'Trinity-Mobile-Pilot' },
     });
     if (!response.ok) {

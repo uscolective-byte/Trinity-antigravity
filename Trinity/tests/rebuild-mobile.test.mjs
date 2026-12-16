@@ -31,7 +31,7 @@ test('mobile pilot shell, scoped manifest and honest connector status', async ()
 test('GitHub lookup fetches fixed public destination, forwards no session and projects safe fields', async () => {
   const result = await call('/mobile/api/github?repo=nodejs%2Fnode', { fetcher: async (target, opts) => {
     assert.equal(target, 'https://api.github.com/repos/nodejs/node');
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     assert.equal(new Headers(opts.headers).has('authorization'), false);
     return Response.json({ full_name: 'nodejs/node', private: false, stargazers_count: 7, archived: false,
       default_branch: 'main', html_url: 'https://example.test', owner: { email: 'should-not-leak@example.test' } });
@@ -42,6 +42,16 @@ test('GitHub lookup fetches fixed public destination, forwards no session and pr
 });
 
 test('invalid input, redirected or private repos, limited responses and timeout fail closed', async () => {
+  let redirects = 0;
+  const redirect = await call('/mobile/api/github?repo=owner/repo', { fetcher: async (_, opts) => {
+    redirects += 1;
+    assert.equal(opts.redirect, 'manual');
+    return new Response(null, { status: 301, headers: { location: 'https://example.test/never-follow' } });
+  } });
+  assert.equal(redirect.status, 502);
+  assert.equal(redirects, 1);
+  assert.doesNotMatch(await redirect.text(), /example.test/);
+
   const different = await call('/mobile/api/github?repo=owner/repo', { fetcher: async () => Response.json({
     private: false, full_name: 'different/repo', stargazers_count: 1,
   }) });
