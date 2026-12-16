@@ -6,7 +6,7 @@ import { Miniflare } from 'miniflare';
 
 const root = new URL('../../../', import.meta.url);
 const mainModule = 'Trinity/src/index.rebuild.js';
-const paths = [mainModule, 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', ...[
+const paths = [mainModule, 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
   'src/workers/core-v2-candidate.mjs',
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',

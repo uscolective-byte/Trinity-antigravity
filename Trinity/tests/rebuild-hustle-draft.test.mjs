@@ -46,3 +46,54 @@ test('specialist has no public chat, payment, outbound or mutation endpoint', as
   assert.equal(r.status,200);
   assert.doesNotMatch(await r.text(),/cvičný návrh miniwebu/);
 });
+
+const customUrl = origin + '/trinity-rebuild/learn/hustle?proposal=custom';
+const customBody = {project:'Čistý Rez',deliverables:'Jednostránkový web\nPrehľad služieb <test>',fields:'Meno\nTelefón',availability:'Iba streda'};
+const customPost = (params = new URLSearchParams(customBody), extra = {}, binding = draft, context = ctx) =>
+  portal.fetch(new Request(customUrl,{method:'POST',headers:{origin,...extra},body:params}),
+    {...env,HUSTLE_TRAINING_DRAFT:binding},context);
+
+test('custom form produces a scope-only proposal for real input via the private binding', async () => {
+  const page = await portal.fetch(new Request(customUrl),env,ctx);
+  assert.match(page.headers.get('content-security-policy'), /form-action 'self'/);
+  assert.match(await page.text(),/Pripraviť návrh/);
+  const r = await customPost(undefined, {}, {fetch: async req => {
+    assert.equal(req.url, 'https://hustle-draft.internal/internal/training/proposal');
+    assert.equal(req.method,'POST');
+    assert.deepEqual([...req.headers.keys()],['content-type']);
+    return draft.fetch(req);
+  }});
+  assert.equal(r.status,200);
+  assert.match(r.headers.get('cache-control'), /no-store/);
+  const html = await r.text();
+  assert.match(html,/Návrh ponuky: Čistý Rez/);
+  assert.match(html,/Prehľad služieb &lt;test&gt;/);
+  assert.match(html,/Telefón/);
+  assert.match(html,/Iba streda/);
+  assert.doesNotMatch(html,/<test>|Utorok|Štvrtok/);
+});
+
+test('custom proposal denies cross-site, unauthorized, malformed and oversized form submissions', async () => {
+  const never = {fetch: () => assert.fail('Unexpected service call')};
+  assert.equal((await customPost(undefined,{origin:'https://example.test'},never)).status,403);
+  assert.equal((await customPost(undefined,{},never,{})).status,403);
+  assert.equal((await customPost(new URLSearchParams({...customBody,send:'yes'}),{},never)).status,400);
+  assert.equal((await customPost(new URLSearchParams({...customBody,project:'x'.repeat(9000)}),{},never)).status,400);
+  const duplicate = new URLSearchParams(customBody);
+  duplicate.append('project','Other');
+  assert.equal((await customPost(duplicate,{},never)).status,400);
+});
+
+test('custom proposal rejects changed scope and action receipt from a provider', async () => {
+  for (const change of [{deliverables:['Extra service']},{actionReceipts:[{sent:true}]}]) {
+    const fake = {fetch: async req => {
+      const expected = await (await draft.fetch(req)).json();
+      return Response.json({...expected,...change});
+    }};
+    assert.equal((await customPost(undefined,{},fake)).status,503);
+  }
+  assert.equal((await draft.fetch(new Request('https://internal/internal/training/proposal',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({...customBody,payment:'true'}),
+  }))).status,400);
+});

@@ -1,3 +1,4 @@
+import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
@@ -17,9 +18,10 @@ const method = (allowed) => json({ error: 'method-not-allowed' }, 405, { allow: 
 const htmlEscape = (s) => s.replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
-const html = (content) => new Response(
+const html = (content, options = {}) => new Response(
   '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity · nový začiatok</title><main>' + content + '</main></html>',
-  { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
+  { status: options.status ?? 200, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
+    ...(options.form ? {'content-security-policy': headers['content-security-policy'].replace("form-action 'none'", "form-action 'self'")} : {}) } },
 );
 const staticChat = [
   "const form = document.querySelector('#chat');",
@@ -140,6 +142,51 @@ async function hustleTrainingExercise(env, prefix) {
   }
 }
 
+const hustleForm = (prefix) => html('<a href="' + prefix + '/learn/hustle">Späť na lekciu</a>' +
+  '<h1>Hustle: vlastný návrh ponuky</h1><p>Zadaj rozsah, nie osobné údaje klienta. Návrh neukladáme ani neodosielame.</p>' +
+  '<form method="post" action="?proposal=custom"><p><label for="project">Názov projektu</label><br><input name="project" id="project" required maxlength="100"></p>' +
+  '<p><label for="deliverables">Čo má ponuka obsahovať (po jednom na riadok)</label><br><textarea name="deliverables" id="deliverables" rows="5" cols="32" maxlength="1760" required></textarea></p>' +
+  '<p><label for="fields">Polia formulára (nepovinné, po jednom na riadok)</label><br><textarea name="fields" id="fields" rows="4" cols="32" maxlength="640"></textarea></p>' +
+  '<p><label for="availability">Kedy prijímať dopyty (nepovinné)</label><br><input name="availability" id="availability" maxlength="160"></p>' +
+  '<button type="submit">Pripraviť návrh</button></form>', {form:true});
+
+async function submitHustleBrief(request, url, env, prefix) {
+  if (request.headers.get('origin') !== url.origin) return json({error:'origin-not-allowed'},403);
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/x-www-form-urlencoded') {
+    return json({error:'unsupported-media-type'},415);
+  }
+  const raw = await boundedBriefText(request);
+  if (raw === null) return json({error:'invalid-or-oversize-brief'},400);
+  const form = new URLSearchParams(raw);
+  if ([...form].length !== briefKeys.length || !briefKeys.every(key => form.getAll(key).length === 1)) {
+    return json({error:'invalid-brief'},400);
+  }
+  const source = Object.fromEntries(form);
+  const brief = parseHustleBrief(source);
+  if (!brief) return html('<h1>Neplatné zadanie</h1><p>Zadaj názov a najviac osem položiek rozsahu.</p><a href="?proposal=custom">Späť na formulár</a>',{status:400});
+  try {
+    const binding = env?.HUSTLE_TRAINING_DRAFT;
+    if (typeof binding?.fetch !== 'function') throw Error('missing-binding');
+    const req = new Request('https://hustle-draft.internal/internal/training/proposal', {
+      method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(source),
+      signal:AbortSignal.timeout(2500),
+    });
+    const res = await binding.fetch(req);
+    if (!res.ok) throw Error('service-unavailable');
+    const data = await res.json();
+    const expected = hustleDraft(brief);
+    if (!data || Object.keys(data).length !== Object.keys(expected).length ||
+        !Object.keys(expected).every(key => Object.hasOwn(data,key) &&
+          JSON.stringify(data[key]) === JSON.stringify(expected[key]))) throw Error('invalid-draft');
+    const list = (items) => '<ul>' + items.map(item => '<li>' + htmlEscape(item) + '</li>').join('') + '</ul>';
+    return html('<a href="' + prefix + '/learn/hustle?proposal=custom">Nové zadanie</a><h1>Návrh ponuky: ' +
+      htmlEscape(data.project) + '</h1><h2>Rozsah dodávky</h2>' + list(data.deliverables) +
+      (data.fields.length ? '<h2>Polia formulára</h2>' + list(data.fields) : '') +
+      (data.availability ? '<h2>Prijímanie dopytov</h2><p>' + htmlEscape(data.availability) + '</p>' : '') +
+      '<p>Návrh na kontrolu. Bez ceny, platobného odkazu a odoslania.</p>');
+  } catch { return json({error:'hustle-training-unavailable'},503); }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -189,6 +236,11 @@ export default {
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env) : method('POST');
       default: {
+        if (path === '/learn/hustle' && url.search === '?proposal=custom' && env.REBUILD_MODE === 'access-training') {
+          if (request.method === 'GET') return hustleForm(prefix);
+          if (request.method === 'POST') return submitHustleBrief(request, url, env, prefix);
+          return method('GET, POST');
+        }
         const match = /^\/learn\/([a-z]+)$/.exec(path);
         const lesson = match && getLesson(match[1]);
         if (!lesson) return json({ error: 'not-found' }, 404);
@@ -196,7 +248,7 @@ export default {
         const canTrainHustle = match[1] === 'hustle' && env.REBUILD_MODE === 'access-training';
         if (canTrainHustle && url.search === '?exercise=miniweb') return hustleTrainingExercise(env, prefix);
         return html('<a href="' + prefix + '/">Späť</a><h1>' + htmlEscape(lesson.title) + '</h1><p>' + htmlEscape(lesson.text) + '</p>' +
-          (canTrainHustle ? '<p><a href="' + prefix + '/learn/hustle?exercise=miniweb">Spustiť cvičný návrh miniwebu</a></p>' : ''));
+          (canTrainHustle ? '<p><a href="' + prefix + '/learn/hustle?exercise=miniweb">Spustiť cvičný návrh miniwebu</a></p><p><a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť vlastný návrh ponuky</a></p>' : ''));
       }
     }
   },
