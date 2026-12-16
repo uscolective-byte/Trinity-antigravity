@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "trinity-rebuild-training",
+  "name": "trinity-rebuild-local",
   "main": "src/index.rebuild.js",
   "compatibility_date": "2026-11-10",
   "workers_dev": false,

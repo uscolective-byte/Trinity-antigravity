@@ -64,3 +64,17 @@ and checks that identity in verified runtime context or signed Access claims.
 There are no production data, payments, commands or legacy services attached.
 Keep all other apex paths in maintenance. To pause the new portal, restore
 the apex maintenance rule, not the old code.
+
+## Deployment boundaries
+
+- `trinity-rebuild-local` is the loopback-only Wrangler development target. Never deploy it.
+- `trinity-rebuild-training` owns the authenticated exercise path on auru.dev.
+- `trinity-rebuild-portal` owns the authenticated apex portal on auru.space.
+- `trinity-rebuild-hustle-draft` has no public or preview endpoint.
+
+The optional PC Bridge read path is the named `BridgeSummary` entrypoint in
+`PC-Bridge-V3/cloud-entry.mjs`: only `readStatus()`, using one configured
+`BRIDGE_SUMMARY_DEVICE`. It never exposes a device selector, credentials or command
+methods, and has no implicit fallback to legacy workers. Do not bind it to a
+portal until an authenticated test heartbeat is independently confirmed. Do not
+reuse production storage for staging or interpret heartbeat as action capability.

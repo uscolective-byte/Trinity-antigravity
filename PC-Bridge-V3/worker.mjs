@@ -1,4 +1,5 @@
 import { authenticate, connectionState } from './protocol.mjs';
+import { readStoredBridgeSummary, summaryPath } from './summary.mjs';
 
 export async function resolveSecretValue(binding) {
   if (typeof binding === 'string') return binding.trim() || null;
@@ -44,6 +45,10 @@ export class BridgeState {
   }
 
   async fetch(request) {
+    // Only the named internal entrypoint can send this path to the private object.
+    if (new URL(request.url).pathname === summaryPath && request.method === 'GET') {
+      return readStoredBridgeSummary(this.ctx.storage);
+    }
     if (request.method !== 'POST') return new Response(null, { status: 405 });
     const body = await request.text();
     if (body.length > 4096) return new Response(null, { status: 413 });
