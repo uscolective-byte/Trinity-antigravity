@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "trinity",
-  "main": "src/index.js",
+  "main": "src/main-core-entry.mjs",
   "account_id": "b60342e5e52f5646fbd4e913bb409334",
   "compatibility_date": "2026-10-11",
   "compatibility_flags": [
@@ -225,6 +225,10 @@
     }
   ],
   "services": [
+    {
+      "binding": "REBUILD_PORTAL_CORE",
+      "service": "trinity-rebuild-portal"
+    },
     {
       "binding": "HUSTLE_SERVICE",
       "service": "trinity-hustle"

@@ -226,6 +226,10 @@
   ],
   "services": [
     {
+      "binding": "REBUILD_PORTAL_CORE",
+      "service": "trinity-rebuild-portal"
+    },
+    {
       "binding": "HUSTLE_SERVICE",
       "service": "trinity-hustle"
     },

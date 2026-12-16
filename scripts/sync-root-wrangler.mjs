@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const canonical = JSON.parse(readFileSync(resolve(root, 'Trinity/wrangler.jsonc'), 'utf8').replace(/^\uFEFF/, ''));
-if (canonical.main !== 'src/index.js') throw new Error('Canonical entry changed; review root compatibility paths first.');
+if (canonical.main !== 'src/main-core-entry.mjs') throw new Error('Canonical entry changed; review root compatibility paths first.');
 if (canonical.migrations || !canonical.exports?.TrinityAgent || !canonical.exports?.ChatAgent || !canonical.exports?.GuardianAgent)
   throw new Error('Expected canonical declarative Durable Object exports. No implicit lifecycle conversion is permitted.');
 const mirror = structuredClone(canonical);

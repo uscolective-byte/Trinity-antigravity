@@ -42,6 +42,12 @@ Pri úpravách kódu vlastník určuje zadanie. Oddelený vývojový postup prip
 
 GitHub Actions skladá oba rebuild Workery z presného commitu vetvy `main` bez rekurzívneho načítania historických gitlinkov. Po testoch uloží spoločný balík s kontrolným súčtom ako artefakt. Ručné spustenie vlastníkom s presným SHA môže nahrať neverejné verzie; nepresúva živú prevádzku. Správca overí verziu, väzby a tréning pred samostatným vydaním. Toto prepojenie nedáva chatu oprávnenie zapisovať do GitHubu.
 
+## Návrat hlavného Workera do vstupnej trasy
+
+Kanonický Worker je `trinity`. Kandidát mu pridáva jednosmerný Service Binding `REBUILD_PORTAL_CORE` do existujúceho chráneného jadra `trinity-rebuild-portal`. Požiadavka si zachová pôvodnú doménu a overenie Cloudflare Access; pri chybe jadra dostane 503 namiesto sprístupnenia starých trás. Presné výnimky `/health`, `/ready`, `/mcp` a `/connect/meta` zostávajú v hlavnom Workeri. Subdomény, plánované úlohy, údaje, tajomstvá a platby sa tým nemenia.
+
+Pred prepnutím trasy porovnaj všetky väzby a exporty kandidáta s aktívnou verziou, over chránený chat, anonymné zamietnutie, stav PC a štyri existujúce trasy. Až potom môže `auru.space/*` prevziať `trinity`. Pri probléme najprv vráť iba túto trasu na `trinity-rebuild-portal`; neodstraňuj nijaký Worker ani údaje.
+
 `/github` je pracovisko vlastníka pre jediný repozitár `uscolective-byte/Trinity-antigravity`. Uloží presný obsah návrhu do oddelenej databázy prostredia. Zápis nastane až po samostatnom potvrdení, ktoré je viazané na účet, UUID, hash a 15-minútovú platnosť. Rozpracované alebo neoverené vykonanie sa neopakuje automaticky.
 
 - **Zadanie:** vyhradené tajomstvo `TRINITY_GITHUB_ISSUES_TOKEN`, prístup len do zvoleného repozitára, Issues write.
