@@ -214,6 +214,8 @@ async function submitHustleBrief(request, url, env, prefix) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    let authSource;
+    const onVerified = (source) => { authSource = source; };
     let prefix = '';
     if (env?.REBUILD_MODE === 'access-training') {
       if (url.protocol !== 'https:' || url.hostname !== stagingHost ||
@@ -221,14 +223,14 @@ export default {
         return json({ error: 'not-found' }, 404);
       }
       // A route may omit ctx.access; in that case verify the signed Access assertion.
-      if (!await verifyRebuildAccess(request, env, ctx)) {
+      if (!await verifyRebuildAccess(request, env, ctx, undefined, onVerified)) {
         return json({ error: 'access-required' }, 403);
       }
       prefix = stagingPrefix;
     } else if (env?.REBUILD_MODE === 'access-portal') {
       if (url.protocol !== 'https:' || url.hostname !== portalHost) return json({ error: 'not-found' }, 404);
       if (typeof env.ACCESS_OWNER_EMAIL !== 'string' || !env.ACCESS_OWNER_EMAIL.trim() ||
-          !await verifyRebuildAccess(request, env, ctx)) return json({ error: 'access-required' }, 403);
+          !await verifyRebuildAccess(request, env, ctx, undefined, onVerified)) return json({ error: 'access-required' }, 403);
     } else if (env?.REBUILD_MODE !== 'local-training' || !loopback.has(url.hostname)) {
       return json({ error: 'not-found' }, 404);
     }
@@ -258,7 +260,12 @@ export default {
         return html('<a href="' + prefix + '/">Späť</a><h1>Stav PC Bridge</h1><p>' +
           htmlEscape(bridgeLabels[state.status]) + '</p>' +
           (state.observedAt ? '<p>Posledný signál (UTC): ' + htmlEscape(state.observedAt) + '</p>' : '') +
-          '<p>Vzdialené ovládanie je vypnuté.</p>');
+          '<p>Vzdialené ovládanie je vypnuté.</p>' +
+          (authSource ? '<p>Overenie prihlásenia: ' + ({
+            edge: 'identita potvrdená Cloudflare Access',
+            live: 'podpis overený aktuálnymi kľúčmi Cloudflare',
+            fallback: 'podpis overený dočasnou zálohou',
+          })[authSource] + '.</p>' : ''));
       }
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env) : method('POST');

@@ -151,3 +151,12 @@ envelope in the UI, and approve a retention policy for the approval receipts.
 Use synthetic recipients until then. A future adapter must bind the exact
 approved envelope to a deduplication key and distinguish accepted-for-delivery
 from actual delivery. Do not retry an uncertain send without reconciliation.
+
+### Access key source verification
+
+On the authenticated bridge-status page, the portal labels successful Access
+verification as edge identity, live public signing keys, or the temporary
+fallback public keyset. No token, key ID, user identity or key value is shown.
+An expired fallback is never used. A valid live keyset missing the token's key
+is authoritative and cannot fall back. The two environments keep their
+separate audiences, and the production owner restriction stays in place.

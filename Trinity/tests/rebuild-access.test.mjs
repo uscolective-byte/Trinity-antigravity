@@ -70,3 +70,18 @@ test('owner-only mode checks identity in signed claims and runtime context', asy
     access:{aud:env.ACCESS_AUDIENCE,getIdentity:async()=>({email:owner})},
   },keyset),true);
 });
+
+test('successful verification identifies only its real source without reporting rejected tokens', async () => {
+  const sources = [];
+  const report = (source) => sources.push(source);
+  const withFallback = { ...env, ACCESS_JWKS_FALLBACK: JSON.stringify({ keys: [jwk] }),
+    ACCESS_JWKS_VALID_UNTIL: String(Math.floor(Date.now()/1000) + 600) };
+  assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined, keyset, report), true);
+  assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined,
+    async () => { throw TypeError('network'); }, report), true);
+  assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined,
+    async () => Response.json({keys:[]}), report), false);
+  assert.equal(await verifyRebuildAccess(req(jwt(claims,attacker)), withFallback, undefined, keyset, report), false);
+  assert.equal(await verifyRebuildAccess(req(),env,{access:{aud:env.ACCESS_AUDIENCE}},keyset,report),true);
+  assert.deepEqual(sources, ['live','fallback','edge']);
+});
