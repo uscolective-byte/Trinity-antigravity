@@ -47,7 +47,7 @@ this local history. No server-side memory, fine-tuning, or action capability is 
 
 The authenticated training entry exposes a read-only status page and JSON endpoint.
 They use one fixed `readStatus()` call only if a verified, status-only
-`PC_BRIDGE_V3_SUMMARY` service is configured. The pilot ships without that binding:
+`PC_BRIDGE_V3_SUMMARY` service is configured. Without that binding,
 `not-configured` does not mean the PC is offline. A timestamped signal at most 45
 seconds old is not proof of PC execution. No device IDs or command endpoints are exposed.
 
@@ -75,6 +75,7 @@ the apex maintenance rule, not the old code.
 The optional PC Bridge read path is the named `BridgeSummary` entrypoint in
 `PC-Bridge-V3/cloud-entry.mjs`: only `readStatus()`, using one configured
 `BRIDGE_SUMMARY_DEVICE`. It never exposes a device selector, credentials or command
-methods, and has no implicit fallback to legacy workers. Do not bind it to a
-portal until an authenticated test heartbeat is independently confirmed. Do not
+methods, and has no implicit fallback to legacy workers. The isolated development portal may read the dedicated empty state as no signal.
+Do not bind it to a production portal until an authenticated test heartbeat is
+independently confirmed. Do not
 reuse production storage for staging or interpret heartbeat as action capability.

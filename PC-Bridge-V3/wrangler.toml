@@ -1,4 +1,4 @@
-name = "trinity-pc-bridge-v3"
+name = "trinity-rebuild-pc-heartbeat"
 main = "cloud-entry.mjs"
 compatibility_date = "2026-01-01"
 workers_dev = false
@@ -8,18 +8,9 @@ preview_urls = false
 name = "BRIDGE_STATE"
 class_name = "BridgeState"
 
-# Option A (Worker secret):
-#   npx wrangler secret put BRIDGE_KEY
-#   Optional zero-downtime rotation fallback:
-#   npx wrangler secret put BRIDGE_KEY_PREVIOUS
-#
-# Option B (Cloudflare Account Secrets Store — canonical Trinity store):
-#   First create secret TRINITY_BRIDGE_KEY with --scopes workers in store 5ba06ba934c343fa8c0dc5454ce67038,
-#   then uncomment the binding below:
-# [[secrets_store_secrets]]
-# binding = "BRIDGE_KEY"
-# store_id = "5ba06ba934c343fa8c0dc5454ce67038"
-# secret_name = "TRINITY_BRIDGE_KEY"
+# Dedicated test identity, not a connection claim. No public ingress or key is provisioned.
+[vars]
+BRIDGE_SUMMARY_DEVICE = "basterix-training"
 
 [[migrations]]
 tag = "v1"

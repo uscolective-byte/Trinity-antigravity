@@ -11,7 +11,8 @@ test('local training, cloud training and public-domain portal are distinct deplo
  assert.equal(local.vars.REBUILD_MODE,'local-training');
  assert.equal(stage.vars.REBUILD_MODE,'access-training');
  assert.equal(portal.vars.REBUILD_MODE,'access-portal');
- assert.deepEqual(stage.services.map(s=>s.binding),['HUSTLE_TRAINING_DRAFT']);
+ assert.deepEqual(stage.services.map(s=>s.binding),['HUSTLE_TRAINING_DRAFT','PC_BRIDGE_V3_SUMMARY']);
+ assert.deepEqual(stage.services[1],{binding:'PC_BRIDGE_V3_SUMMARY',service:'trinity-rebuild-pc-heartbeat',entrypoint:'BridgeSummary'});
  for(const config of [local,stage,portal,draft]){
   assert.equal(config.workers_dev,false);
   assert.equal(config.preview_urls,false);
