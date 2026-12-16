@@ -285,7 +285,8 @@ test('website request produces a real escaped standalone file, not a model promi
   const bindings = { ...env, CHAT_MODEL: '@cf/test/model', AI: {
     run: () => { modelCalls++; throw Error('website creation must not call AI'); },
   }};
-  for (const message of ['Vytvor mi webovú stránku', 'Vytvor mi web pre Dielňa | <script>alert(1)</script>']) {
+  for (const message of ['Vytvor mi webovú stránku', 'Vytvor mi web pre Dielňa | <script>alert(1)</script>',
+    'Postav mi web pre Dielňa Sever | Servis bicyklov na objednávku', 'Trinity, sprav mi web pre Dielňa']) {
     const result = await request('/api/chat',post({message}),bindings);
     assert.equal(result.status,200);
     const data = await result.json();
@@ -298,6 +299,27 @@ test('website request produces a real escaped standalone file, not a model promi
   assert.equal(modelCalls,0);
   assert.match((await (await request('/api/chat',post({message:'/sifrovanie'}),bindings)).json()).text,
     /Dvojstranné šifrované správy nie sú/);
+});
+
+test('repair and polish change the chat draft, without publishing, invoking AI or retaining it on the server', async () => {
+  const bindings = {...env, AI:{run(){throw Error('draft routes must not invoke a model');}}};
+  const chat = async (payload) => {
+    const result = await request('/api/chat',post(payload),bindings);
+    assert.equal(result.status,200);
+    return result.json();
+  };
+  assert.equal((await chat({message:'Oprav web | Nový text.'})).status,'module-text');
+  const first = await chat({message:'Postav mi web pre Dielňa | Starý text.'});
+  const fixed = await chat({message:'Oprav web | Nový text.',webDraft:first.artifact.draft});
+  assert.match(fixed.artifact.html, /<h1>Dielňa<\/h1><p>Nový text\.<\/p>/);
+  assert.doesNotMatch(fixed.artifact.html, /Starý text/);
+  const polished = await chat({message:'Vylepši web',webDraft:fixed.artifact.draft});
+  assert.match(polished.artifact.html, /<style>/);
+  assert.match(polished.artifact.html, /Nový text/);
+  assert.notEqual(polished.artifact.html,fixed.artifact.html);
+  assert.deepEqual(polished.actionReceipts,[]);
+  assert.equal((await request('/api/chat',post({message:'Ahoj',webDraft:polished.artifact.draft}),bindings)).status,400);
+  assert.equal((await request('/api/chat',post({message:'Vylepši web',webDraft:{...first.artifact.draft,variant:'custom'}}),bindings)).status,400);
 });
 
 test('owner modules, builder and private note obey Access and exact methods', async () => {

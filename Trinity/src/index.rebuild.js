@@ -37,6 +37,7 @@ const html = (content, options = {}) => new Response(
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
       (options.stylesheet ? "; style-src 'self'" : ''), } },
 );
+const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
 const form = document.querySelector('#chat');
 const field = document.querySelector('#message');
@@ -51,6 +52,8 @@ const history = [];
 let previous = '';
 let busy = false;
 let downloadUrl;
+let draftPage;
+const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
 function resetDownload() {
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = undefined;
@@ -104,6 +107,7 @@ function addTurn(actor, message, user = false) {
 
 clear.addEventListener('click', () => {
   history.length = 0;
+  draftPage = undefined;
   resetDownload();
   turns.replaceChildren();
   previous = '';
@@ -127,7 +131,11 @@ async function sendMessage(message, useDraft) {
   if (previous) addTurn('Trinity', previous);
   addTurn('Ty', useDraft ? message : 'Overiť stav PC');
   const recent = [...history];
-  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });
+  const payload = () => JSON.stringify({
+    message,
+    ...(recent.length ? { history: recent } : {}),
+    ...(draftPage && isWebEdit.test(message) ? { webDraft: draftPage } : {}),
+  });
   while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();
   if (useDraft) field.value = '';
   result.textContent = 'Čakám na odpoveď…';
@@ -149,6 +157,7 @@ async function sendMessage(message, useDraft) {
       result.append(document.createElement('br'), shortcut);
     }
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
+      draftPage = reply.artifact.draft;
       showPageDownload(reply.artifact.html);
     }
     if (res.ok && reply.status === 'module-text' && reply.next === 'local-file-preview') {
@@ -202,9 +211,25 @@ const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?
 
 const moduleCommand = /^\/(moduly|wallet|hustle|sifrovanie|web|vyvoj|github)$/iu;
 const appearanceCommand = /^(?:trinity[, ]+)?(?:zme[ňn]|uprav)(?:\s+\S+){0,4}\s+(?:farbu|ui|vzh[ľl]ad|rozhranie)(?:\s|[.!?]|$)/iu;
-const websiteCommand = /^(?:\/web\s+|vytvor(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
+const websiteCommand = /^(?:trinity[, ]+)?(?:\/web\s+|(?:vytvor|postav|sprav|urob)(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
 const environmentInfo = (env) => env.REBUILD_MODE === 'access-portal' ? 'Produkcia' :
   env.REBUILD_MODE === 'access-training' ? 'Tréning' : 'Lokálne';
+
+function isPageDraft(draft) {
+  return draft && typeof draft === 'object' && !Array.isArray(draft) &&
+    Object.keys(draft).length === 3 && typeof draft.title === 'string' &&
+    draft.title.trim().length > 0 && draft.title.length <= 100 &&
+    typeof draft.description === 'string' && draft.description.trim().length > 0 &&
+    draft.description.length <= 2000 && ['plain', 'polished'].includes(draft.variant);
+}
+
+function pageDraftReply(draft, text) {
+  if (!isPageDraft(draft)) return json({status:'module-text',
+    text:'Názov môže mať najviac 100 znakov a text 2 000 znakov.',actionReceipts:[]});
+  return json({status:'web-artifact',text,artifact:{
+    html:buildStaticPage(draft.title,draft.description,draft.variant), draft,
+  },actionReceipts:[]});
+}
 
 function moduleKnowledge(env) {
   const local = env.REBUILD_MODE === 'local-training';
@@ -364,13 +389,33 @@ async function chat(request, url, env, scope) {
     reader.cancel().catch(() => {});
     return json({ error: 'invalid-message' }, 400);
   } finally { reader.releaseLock(); }
-  if (!input || typeof input !== 'object' || Object.keys(input).some((key) => key !== 'message' && key !== 'history') || typeof input.message !== 'string') {
+  if (!input || typeof input !== 'object' || Object.keys(input).some((key) =>
+    !['message', 'history', 'webDraft'].includes(key)) || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
   }
   if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  const webEdit = webEditCommand.exec(command);
+  if (Object.hasOwn(input, 'webDraft') && (!webEdit || !isPageDraft(input.webDraft))) {
+    return json({error: 'invalid-web-draft'}, 400);
+  }
+  if (webEdit) {
+    const draft = input.webDraft;
+    if (!draft) return json({status:'module-text',
+      text:'V tejto karte ešte nemám web na úpravu. Zadaj „Postav mi web pre Názov | Text stránky“. Zverejnený web som nezmenila.',
+      actionReceipts:[]});
+    const polish = /^vylep[šs]i$/iu.test(webEdit[1]);
+    const description = webEdit[2]?.trim();
+    if (!polish && !description) return json({status:'module-text',
+      text:'Napíš „Oprav web | nový text stránky“. Názov a vzhľad zachovám.',actionReceipts:[]});
+    const next = {...draft, ...(description ? {description} : {}), variant:polish ? 'polished' : draft.variant};
+    if (next.description === draft.description && next.variant === draft.variant) {
+      return pageDraftReply(draft, 'Táto verzia už má zadaný text a vzhľad. Pripájam rovnaký HTML súbor; nič som nezverejnila.');
+    }
+    return pageDraftReply(next, 'Upravila som rozpracovanú stránku a vytvorila novú verziu HTML. Nič som nezverejnila.');
+  }
   if (pcFileCommand.test(command)) {
     return json({
       status: 'module-text',
@@ -392,13 +437,8 @@ async function chat(request, url, env, scope) {
       const title = rawTitle || 'Moja webová stránka';
       const description = (separator < 0 ? '' : web[1].slice(separator + 1).trim()) ||
         'Vitaj na tejto stránke. Tu môžeš doplniť svoj obsah.';
-      try {
-        return json({status:'web-artifact',text:'Vytvorila som skutočný súbor HTML. Stránku som nezverejnila.',
-          artifact:{html:buildStaticPage(title,description)},actionReceipts:[]});
-      } catch {
-        return json({status:'module-text',text:'Názov môže mať najviac 100 znakov a text 2 000 znakov.',
-          actionReceipts:[]});
-      }
+      return pageDraftReply({title,description,variant:'plain'},
+        'Vytvorila som skutočný súbor HTML. Stránku som nezverejnila. Pokračuj „Oprav web | nový text“ alebo „Vylepši web“.');
     }
     return json({status:'module-text',text:moduleKnowledge(env)[module[1].toLowerCase()],
       source:{kind:'module-map'},actionReceipts:[]});
