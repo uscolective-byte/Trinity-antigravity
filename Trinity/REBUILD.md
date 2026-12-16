@@ -48,8 +48,10 @@ this local history. No server-side memory, fine-tuning, or action capability is 
 The authenticated training entry exposes a read-only status page and JSON endpoint.
 They use one fixed `readStatus()` call only if a verified, status-only
 `PC_BRIDGE_V3_SUMMARY` service is configured. Without that binding,
-`not-configured` does not mean the PC is offline. A timestamped signal at most 45
-seconds old is not proof of PC execution. No device IDs or command endpoints are exposed.
+`not-configured` does not mean the PC is offline. Training considers the last verified
+receipt recent for 90 seconds to accommodate the one-minute Windows task and scheduling
+jitter. This does not change signature validation or grant PC execution.
+No device IDs or command endpoints are exposed.
 
 The training channel also checks first-person claims such as “už som ti to
 poslala” and shows a fixed no-action message when a generated claim is blocked.

@@ -19,6 +19,24 @@ test('bridge status separates no binding, no signal, current and stale', async (
     assert.equal(state.executionAvailable, false);
   }
 });
+test('training status covers one-minute cadence and jitter without changing other modes', async () => {
+  const cases = [
+    [ready('NOT_CONNECTED', now - 60_000), 'recent-signal'],
+    [ready('NOT_CONNECTED', now - 75_000), 'recent-signal'],
+    [ready('NOT_CONNECTED', now - 90_000), 'recent-signal'],
+    [ready('NOT_CONNECTED', now - 90_001), 'stale-signal'],
+    [ready('NOT_CONNECTED', null), 'no-signal'],
+    [ready('NOT_CONNECTED', now + 1), 'unverified'],
+    [ready('UNKNOWN', now - 60_000), 'unverified'],
+    [{ ...ready('NOT_CONNECTED', now - 60_000), verifiedExecution: true }, 'unverified'],
+  ];
+  for (const [data, status] of cases) {
+    const state = await read(binding(data), { ...opts, training: true });
+    assert.equal(state.status, status);
+    assert.equal(state.executionAvailable, false);
+  }
+  assert.equal((await read(binding(cases[0][0]), opts)).status, 'stale-signal');
+});
 test('bridge status refuses malformed, future and execution-capable evidence and timeouts', async () => {
   for (const source of [binding(ready('HEARTBEAT_OBSERVED',now+1)), binding({}),
     binding({...ready('HEARTBEAT_OBSERVED',now),executionAvailable:true}),
@@ -34,7 +52,7 @@ test('authenticated bridge endpoint only makes a fixed read call and strips devi
     REBUILD_MODE:'access-training',ACCESS_AUDIENCE:'test-aud',
     PC_BRIDGE_V3_SUMMARY:{async readStatus(...args){
       assert.deepEqual(args,[]); reads++;
-      return {...ready('HEARTBEAT_OBSERVED',Date.now()-1),deviceId:'private-id',host:'private-host'};
+      return {...ready('NOT_CONNECTED',Date.now()-60_000),deviceId:'private-id',host:'private-host'};
     }},
   };
   const make = (method='GET') => new Request('https://auru.dev/trinity-rebuild/api/bridge/status?target=ignored',{method});

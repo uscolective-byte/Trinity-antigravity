@@ -246,7 +246,9 @@ export default {
       case '/api/bridge/status': {
         if (request.method !== 'GET') return method('GET');
         // The authenticated route calls one fixed, read-only RPC, if configured.
-        const state = await readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY);
+        const state = await readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY, {
+          training: env.REBUILD_MODE === 'access-training',
+        });
         if (path === '/api/bridge/status') return json(state);
         return html('<a href="' + prefix + '/">Späť</a><h1>Stav PC Bridge</h1><p>' +
           htmlEscape(bridgeLabels[state.status]) + '</p>' +
