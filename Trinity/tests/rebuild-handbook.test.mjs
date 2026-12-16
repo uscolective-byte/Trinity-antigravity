@@ -124,3 +124,50 @@ test('production chat and handbook work while the optional PC summary service is
   assert.equal((await state.json()).status, 'unverified');
   assert.equal(bridgeReads, 1);
 });
+
+test('handbook questions use checked-in facts without invoking a model', async () => {
+  for (const spec of [training, portal]) {
+    for (const [message, expected] of [
+      ['Ako funguje pamäť?', /troch posledných výmen/],
+      ['Ako funguju tikety?', /not-executed/],
+      ['Kde je dokumentácia?', /OPERATIONS.md/],
+      ['Ako overiť nasadenie?', /check-trinity-cloud.sh/],
+      ['Ako overiť výsledok?', /auditný záznam/],
+    ]) {
+      const response = await fetchRoute(spec, '/api/chat', {
+        method: 'POST', headers: { 'content-type': 'application/json', origin: spec.base },
+        body: JSON.stringify({ message }),
+      }, access(spec));
+      const body = await response.json();
+      assert.equal(body.status, 'handbook-text');
+      assert.equal(body.source.kind, 'static-handbook');
+      assert.match(body.text, expected);
+      assert.deepEqual(body.actionReceipts, []);
+    }
+  }
+});
+
+test('portal rejects model-generated completion claims including formatted text', async () => {
+  for (const text of ['**Spustila** som skript.', 'I approved the ticket.', 'VERIFIED_SUCCESS', 'Nasa\u200bdila som zmenu.']) {
+    const response = await fetchRoute(portal, '/api/chat', {
+      method: 'POST', headers: { 'content-type': 'application/json', origin: portal.base },
+      body: JSON.stringify({ message: 'Please run the script.' }),
+    }, access(portal), { CHAT_MODEL: '@cf/test/model', AI: { run: async () => ({ response: text }) } });
+    assert.equal(response.status, 422);
+    const body = await response.json();
+    assert.equal(body.status, 'blocked-action-claim');
+    assert.deepEqual(body.actionReceipts, []);
+  }
+});
+
+test('authenticated chat routes local tools without inference or execution receipts', async () => {
+  for (const [message, expected] of [['/vypocitaj 21 * 2', /42/], ['/skripty smoke', /smoke-rebuild/], ['/katalog', /Katalóg/]]) {
+    const init = { method: 'POST', headers: { origin: portal.base, 'content-type': 'application/json' },
+      body: JSON.stringify({ message }) };
+    assert.equal((await fetchRoute(portal, '/api/chat', init, {})).status, 403);
+    const body = await (await fetchRoute(portal, '/api/chat', init, access(portal))).json();
+    assert.equal(body.status, 'tool-text');
+    assert.match(body.text, expected);
+    assert.deepEqual(body.actionReceipts, []);
+  }
+});

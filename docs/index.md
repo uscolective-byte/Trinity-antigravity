@@ -1,11 +1,42 @@
+# TRINITY OS — Oficiálna dokumentácia systému
+
+> Návrh TRINITY OS. Opisuje aj plánované funkcie. Aktuálne možnosti novej Trinity over v prihlásenom portáli cez `/handbook`. Schválenie tiketu v paneli nespúšťa akciu.
+
+**Tvorca, zakladateľ a výlučný vlastník (Ring 0 · Root Authority):** Ivan Sabo (Basterix)
+**Overovací a správcovské účty (Owner / Admin):** `primary-owner`, `admin-one`, `admin-two`
+**Prostredia:** `https://auru.dev` (Staging) · `https://auru.space` (Production)
+
+---
+
+## Obsah dokumentácie
+
+1. [01 · Architektúra a jednosmerný tok (DAG)](./01-architektura-a-dag.md)
+2. [02 · Katalóg Cloudflare Workerov a väzieb (Bindings)](./02-katalog-workerov-a-vazieb.md)
+3. [03 · Účty, roly Owner/Admin a bezpečnosť prístupu](./03-ucty-roly-a-pristupy.md)
+4. [04 · Pravdivosť systému a schvaľovacie tikety](./04-pravdivost-a-tikety.md)
+5. [05 · Používateľská príručka pre Command Studio UI](./05-pouzivatelska-prirucka.md)
+6. [06 · Prevádzka lokálneho PC mosta (pc-daemon)](./06-prevadzka-pc-mosta.md)
+7. [07 · Postup nasadenia a riešenie chýb](./07-nasadenie-a-obnova.md)
+8. [08 · Licencie, vlastnícke práva a GDPR podklady](./08-pravne-podklady-a-licencie.md)
+
+---
+
+## Základné zásady prevádzky
+- **Jednosmerná hierarchia (DAG):** Žiadna podriadená služba nevolá späť vstupný Worker.
+- **Pravdivý stav:** Služby sa označujú ako overené až po reálnej odpovedi s časovou pečiatkou `verifiedAt`.
+- **Schválené ≠ Vykonané:** Každá mutujúca operácia vyžaduje platný tiket (`approvalId` + `SHA-256 argsHash`) a samostatné potvrdenie vykonania od cieľovej služby.
+
+## Pôvodný technický manuál
+
 # Trinity Omni-Core — technický manuál
 
-**Dokumentačná revízia:** v11.3  
+**Dokumentačná revízia:** v11.3
 **Checkout:** codex/omni-core-improvements-20261110
 
 Manuál rozlišuje implementované, čiastočné a navrhované funkcie. Dokumentácia nie je dôkazom, že cieľová schopnosť beží v produkcii.
 
 ## Navigácia
+- [TRINITY • sprievodca systémom](trinity/index.md)
 - [Architektúra](architecture/overview.md)
 - [Zod a kontrakty nástrojov](architecture/tool-contracts.md)
 - [Fleet Registry — 47 Workerov](architecture/fleet-registry.md)
