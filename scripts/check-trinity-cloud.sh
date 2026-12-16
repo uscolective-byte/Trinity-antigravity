@@ -25,3 +25,13 @@ for target in stage portal; do
   test -s "$workspace/$target/index.rebuild.js"
   printf '%s\n' "Worker bundle verified: $target (not deployed)"
 done
+
+if [[ -n "${TRINITY_BUNDLE_OUT:-}" ]]; then
+  cmp -- "$workspace/stage/index.rebuild.js" "$workspace/portal/index.rebuild.js"
+  mkdir -p -- "$TRINITY_BUNDLE_OUT"
+  cp -- "$workspace/stage/index.rebuild.js" "$TRINITY_BUNDLE_OUT/index.rebuild.js"
+  (
+    cd -- "$TRINITY_BUNDLE_OUT"
+    sha256sum index.rebuild.js > SHA256SUMS
+  )
+fi

@@ -10,6 +10,11 @@ on:
       - 'packages/trinity-v2/**'
       - 'PC-Bridge-V3/**'
   workflow_dispatch:
+    inputs:
+      expected_commit_sha:
+        description: 'Exact main commit to upload as a Worker version (no live deployment)'
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -52,4 +57,34 @@ jobs:
           npm ci --prefix packages/trinity-v2 --ignore-scripts
           npm ci --prefix Trinity --ignore-scripts
       - name: Verify the rebuild and bundle both Worker targets without releasing
+        env:
+          TRINITY_BUNDLE_OUT: ${{ runner.temp }}/trinity-worker-bundle
         run: bash scripts/check-trinity-cloud.sh
+      - name: Publish the verified bundle and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: trinity-worker-${{ github.sha }}
+          path: ${{ runner.temp }}/trinity-worker-bundle/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload versions without deploying (explicit owner dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_commit_sha }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TRINITY_REBUILD_UPLOAD_TOKEN || secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b60342e5e52f5646fbd4e913bb409334
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = uscolective-byte/Trinity-antigravity
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = uscolective-byte
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_ACTOR"
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$EXPECTED_SHA" = "$GITHUB_SHA"
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Cloudflare upload credential is not configured."; exit 1; }
+          for target in stage portal; do
+            node Trinity/node_modules/wrangler/bin/wrangler.js versions upload \
+              --config "Trinity/wrangler.rebuild-$target.jsonc" --keep-vars --strict \
+              --var "REBUILD_COMMIT:$GITHUB_SHA" --tag "$GITHUB_SHA"
+          done

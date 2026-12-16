@@ -40,6 +40,8 @@ Pri úpravách kódu vlastník určuje zadanie. Oddelený vývojový postup prip
 
 ## Zmeny GitHubu
 
+GitHub Actions skladá oba rebuild Workery z presného commitu vetvy `main` bez rekurzívneho načítania historických gitlinkov. Po testoch uloží spoločný balík s kontrolným súčtom ako artefakt. Ručné spustenie vlastníkom s presným SHA môže nahrať neverejné verzie; nepresúva živú prevádzku. Správca overí verziu, väzby a tréning pred samostatným vydaním. Toto prepojenie nedáva chatu oprávnenie zapisovať do GitHubu.
+
 `/github` je pracovisko vlastníka pre jediný repozitár `uscolective-byte/Trinity-antigravity`. Uloží presný obsah návrhu do oddelenej databázy prostredia. Zápis nastane až po samostatnom potvrdení, ktoré je viazané na účet, UUID, hash a 15-minútovú platnosť. Rozpracované alebo neoverené vykonanie sa neopakuje automaticky.
 
 - **Zadanie:** vyhradené tajomstvo `TRINITY_GITHUB_ISSUES_TOKEN`, prístup len do zvoleného repozitára, Issues write.
