@@ -12,6 +12,17 @@ Verzia zdroja: **11.1.0**. Repozitár: [uscolective-byte/Trinity-antigravity](ht
 Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over cez `/health`, `/ready` a commit tag; nejde o živý stav integrácií.
 <!-- trinity-release:end -->
 
+## Kanonická konfigurácia a prostredia
+
+- Jediný zdroj pravdy pre produkčný Worker je `Trinity/wrangler.jsonc` (vstup `Trinity/src/index.js`). Koreňový `wrangler.jsonc` je jeho generované zrkadlo (`node scripts/sync-root-wrangler.mjs`, kontrola `--check`); ručne ho neupravuj a nemaž, kým ho používajú testy a deploy workflow.
+- `auru.space` je produkcia (Worker `trinity`). `auru.dev` je tréningové prostredie so samostatným Workerom `Auru-Dev-Worker/`; produkčné nasadenie ho nesmie prepísať.
+- Verzia Trinity je **11.1.0** (`Trinity/package.json` a generovaný blok vyššie). Koreňové `package.json` verzia 2.5.0 je verzia monorepa, nie verzia Trinity.
+- Nasadenie sa označuje celým commit SHA ako deployment tag. Aktuálny stav over cez `/health`, `/ready` a deployment tag; README ani stavové súbory nie sú dôkazom živého stavu. Zastaraný `stav-projektu.json` bol odstránený; `SYNC-BUILD.ps1` generuje stav do `logs/project-status.json`.
+- Google prihlásenie: v konfigurácii je `GOOGLE_ENABLED=false`. Kým nie je overený funkčný Google OAuth klient, Google cesta sa nemá používať ako prihlasovacia cesta; funkčné prihlásenie popisuje `Trinity/README.md`.
+- PC Bridge: heartbeat (zariadenie je online) nie je dôkaz vykonania úlohy. Vykonanie potvrdzuje až odpoveď/receipt konkrétnej úlohy.
+- Aktívny kód je najmä `Trinity/`, `Local-Gateway/`, `Local-Desktop/`, `PC-Bridge-V3/` a samostatné Workery s vlastnými konfiguráciami. `Archive/` je historický materiál, nie aktívny build; koreňové `src/` sú kompatibilné odkazy a `Trinity/src/v4/` obsahuje používané moduly.
+
+
 ## Kde začať
 
 - [Trinity](https://auru.space/) a [Omni-Dev](https://auru.dev/#omnidev) otvárajú produkčnú aplikáciu.

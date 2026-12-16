@@ -311,12 +311,13 @@ function Update-ProjectStatus {
     Log "Updating project status..." "INFO"
 
     try {
-        if (-not (Test-Path $ConfigFile)) {
-            Log "Config file not found: $ConfigFile" "WARN"
-            return $true
+        if (Test-Path $ConfigFile) {
+            $status = Get-Content -Path $ConfigFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        } else {
+            # stav-projektu.json was removed as stale (2026-12-16 cleanup);
+            # status is generated into logs/project-status.json instead.
+            $status = [pscustomobject]@{}
         }
-
-        $status = Get-Content -Path $ConfigFile -Raw -Encoding UTF8 | ConvertFrom-Json
 
         foreach ($key in $Updates.Keys) {
             try {
