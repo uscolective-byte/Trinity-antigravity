@@ -46,6 +46,8 @@ export async function inspectRebuildDependencies() {
   const { schemaVersion, components } = await readJson('Trinity/rebuild-dependencies.json');
   if (schemaVersion !== 1) throw new Error('Unsupported Trinity dependency manifest');
   const order = deploymentOrder(components);
+  const ids = order.map(name => components[name].opsDatabase?.id).filter(Boolean);
+  if (new Set(ids).size !== ids.length) throw new Error('D1 reused across environments');
   for (const name of order) {
     const component = components[name];
     if (component.config.endsWith('.toml')) {
@@ -64,11 +66,17 @@ export async function inspectRebuildDependencies() {
     if (config.name !== name || config.workers_dev !== false || config.preview_urls !== false ||
         Object.hasOwn(config, 'env')) throw new Error('Unexpected Worker target or exposure: ' + name);
     assertWorkerBindings(name, component.services, config.services ?? []);
-    const forbidden = ['routes', 'route', 'd1_databases', 'kv_namespaces', 'r2_buckets',
+    const forbidden = ['routes', 'route', 'kv_namespaces', 'r2_buckets',
       'triggers', 'queues', 'workflows', 'durable_objects'];
     if (forbidden.some((key) => Object.hasOwn(config, key))) {
       throw new Error('Unexpected state, public route or side-effect binding: ' + name);
     }
+    const databases = config.d1_databases ?? [];
+    const expectedDb = component.opsDatabase;
+    if (databases.length !== (expectedDb ? 1 : 0) || (expectedDb && (
+        databases[0].binding !== 'OPS_TICKETS' || databases[0].database_name !== expectedDb.name ||
+        databases[0].database_id !== expectedDb.id ||
+        databases[0].migrations_dir !== 'migrations-rebuild-ops'))) throw new Error('D1 target drift: ' + name);
     if (config.ai?.binding !== (component.platform.includes('AI') ? 'AI' : undefined)) {
       throw new Error('Workers AI binding drift: ' + name);
     }
@@ -91,7 +99,9 @@ export async function inspectLiveSnapshot(snapshot) {
         components[name].platform.some((binding) => !live.bindings.some((item) => item.name === binding)) ||
         live.bindings.some((item) => !['plain_text', 'ai', 'service'].includes(item.type) &&
           !(name === 'trinity-rebuild-pc-heartbeat' && item.name === 'BRIDGE_STATE' &&
-            item.type === 'durable_object_namespace'))) throw new Error('Live resource drift: ' + name);
+            item.type === 'durable_object_namespace') &&
+          !(components[name].opsDatabase && item.name === 'OPS_TICKETS' && item.type === 'd1' &&
+            (item.id ?? item.database_id) === components[name].opsDatabase.id))) throw new Error('Live resource drift: ' + name);
   }
   return order;
 }

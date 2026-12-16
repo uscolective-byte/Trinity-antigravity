@@ -5,7 +5,10 @@
       "config": "PC-Bridge-V3/wrangler.toml",
       "boundary": "dedicated signed Dell status only",
       "services": [],
-      "platform": ["BRIDGE_STATE", "TRAINING_HEARTBEAT_PUBLIC_JWK"]
+      "platform": [
+        "BRIDGE_STATE",
+        "TRAINING_HEARTBEAT_PUBLIC_JWK"
+      ]
     },
     "trinity-rebuild-hustle-draft": {
       "config": "Trinity/wrangler.rebuild-hustle-draft.jsonc",
@@ -17,18 +20,48 @@
       "config": "Trinity/wrangler.rebuild-stage.jsonc",
       "boundary": "Access-protected auru.dev rehearsal",
       "services": [
-        { "binding": "HUSTLE_TRAINING_DRAFT", "service": "trinity-rebuild-hustle-draft" },
-        { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+        {
+          "binding": "HUSTLE_TRAINING_DRAFT",
+          "service": "trinity-rebuild-hustle-draft"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_SUMMARY",
+          "service": "trinity-rebuild-pc-heartbeat",
+          "entrypoint": "BridgeSummary"
+        }
       ],
-      "platform": ["AI", "ACCESS_AUDIENCE", "ACCESS_ISSUER"]
+      "platform": [
+        "AI",
+        "ACCESS_AUDIENCE",
+        "ACCESS_ISSUER",
+        "OPS_TICKETS"
+      ],
+      "opsDatabase": {
+        "name": "trinity-rebuild-ops-stage",
+        "id": "9fb09fe5-07e4-4563-b454-7243f222d719"
+      }
     },
     "trinity-rebuild-portal": {
       "config": "Trinity/wrangler.rebuild-portal.jsonc",
       "boundary": "owner-only auru.space; proposals computed in-process",
       "services": [
-        { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+        {
+          "binding": "PC_BRIDGE_V3_SUMMARY",
+          "service": "trinity-rebuild-pc-heartbeat",
+          "entrypoint": "BridgeSummary"
+        }
       ],
-      "platform": ["AI", "ACCESS_AUDIENCE", "ACCESS_ISSUER", "ACCESS_OWNER_EMAIL"]
+      "platform": [
+        "AI",
+        "ACCESS_AUDIENCE",
+        "ACCESS_ISSUER",
+        "ACCESS_OWNER_EMAIL",
+        "OPS_TICKETS"
+      ],
+      "opsDatabase": {
+        "name": "trinity-rebuild-ops-prod",
+        "id": "96f939c4-6884-4821-876d-224a68e8b4e3"
+      }
     }
   }
 }

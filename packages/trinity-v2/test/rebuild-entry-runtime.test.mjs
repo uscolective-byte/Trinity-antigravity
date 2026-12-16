@@ -7,7 +7,7 @@ import { Miniflare } from 'miniflare';
 
 const root = new URL('../../../', import.meta.url);
 const mainModule = 'Trinity/src/index.rebuild.js';
-const paths = [mainModule, 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
+const paths = [mainModule, 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
   'src/workers/core-v2-candidate.mjs',
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',
@@ -35,7 +35,7 @@ test('workerd: independent home, learning, catalog and unavailable inference', a
   const local = 'http://127.0.0.1';
   const page = await worker.fetch(local + '/');
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Trinity · nový začiatok/);
+  assert.match(await page.text(), /<title>Trinity<\/title>/);
   const lesson = await worker.fetch(local + '/learn/truth');
   assert.match(await lesson.text(), /Bez overeného dokladu nepotvrdzujem/);
   const catalog = await worker.fetch(local + '/api/capabilities');

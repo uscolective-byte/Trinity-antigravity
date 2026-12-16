@@ -213,3 +213,24 @@ test('chat reports actual configured capabilities without invoking them', async 
   assert.deepEqual(configured.actionReceipts, []);
   assert.equal(calls, 0);
 });
+
+test('ops does not trust incoming identity headers and never mounts an execution route', async () => {
+  const b = { REBUILD_MODE: 'access-portal', ACCESS_AUDIENCE: 'fixture-aud',
+    ACCESS_OWNER_EMAIL: 'owner@example.test', ACCESS_ADDITIONAL_OWNERS: 'second@example.test',
+    OPS_TICKETS: {prepare: () => { throw Error('test unavailable'); }} };
+  const page = (ctx, headers) => worker.fetch(new Request('https://auru.space/ops',{headers}), b, ctx);
+  const claims = { 'x-internal-email':'owner@example.test' };
+  assert.equal((await page(undefined, claims)).status,403);
+  const identity = email=>({access:{aud:'fixture-aud',getIdentity:async()=>({email})}});
+  assert.equal((await page(identity('not-owner@example.test'), claims)).status,403);
+  const output = await page(identity('second@example.test'));
+  assert.equal(output.status,200);
+  assert.match(await output.text(), /Ukladanie lístkov nie je dostupné/);
+  const postTicket = (origin, body) => worker.fetch(new Request('https://auru.space/ops/tickets',{
+    method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body,
+  }), b, identity('second@example.test'));
+  assert.equal((await postTicket('https://elsewhere.test','title=a')).status,403);
+  assert.equal((await postTicket('https://auru.space','title=a&title=b')).status,400);
+  assert.equal((await postTicket('https://auru.space','title=a')).status,503);
+  assert.equal((await worker.fetch(new Request('https://auru.space/ops/execute'), b, identity('second@example.test'))).status,404);
+});

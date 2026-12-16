@@ -5,13 +5,30 @@
   "compatibility_date": "2026-11-10",
   "workers_dev": false,
   "preview_urls": false,
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "services": [
-    { "binding": "HUSTLE_TRAINING_DRAFT", "service": "trinity-rebuild-hustle-draft" },
-    { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+    {
+      "binding": "HUSTLE_TRAINING_DRAFT",
+      "service": "trinity-rebuild-hustle-draft"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-rebuild-pc-heartbeat",
+      "entrypoint": "BridgeSummary"
+    }
   ],
   "vars": {
     "REBUILD_MODE": "access-training",
     "CHAT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "OPS_TICKETS",
+      "database_name": "trinity-rebuild-ops-stage",
+      "database_id": "9fb09fe5-07e4-4563-b454-7243f222d719",
+      "migrations_dir": "migrations-rebuild-ops"
+    }
+  ]
 }

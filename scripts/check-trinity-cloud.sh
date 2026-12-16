@@ -17,7 +17,7 @@ export CI=1 WRANGLER_SEND_METRICS=false
 mkdir -p -- "$HOME" "$XDG_CONFIG_HOME"
 node Trinity/scripts/check-rebuild-dependencies.mjs
 node --test --test-timeout=20000 \
-  Trinity/tests/rebuild-{access,bridge-status,hustle-draft,deploy-targets,entry,handbook,mobile,wallet}.test.mjs \
+  Trinity/tests/rebuild-{access,bridge-status,hustle-draft,deploy-targets,entry,handbook,mobile,wallet,ops-tickets}.test.mjs \
   packages/trinity-v2/test/*.test.mjs PC-Bridge-V3/*.test.mjs
 
 for target in stage portal; do

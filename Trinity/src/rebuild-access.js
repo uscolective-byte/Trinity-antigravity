@@ -62,11 +62,14 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
   const owner = typeof env?.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
-  const ownerMatches = (email) => !owner || (typeof email === 'string' && email.trim().toLowerCase() === owner);
+  const emailKey = (email) => typeof email === 'string' && /^[^\s,@]+@[^\s,@]+$/.test(email.trim()) ? email.trim().toLowerCase() : null;
+  const additional = (typeof env?.ACCESS_ADDITIONAL_OWNERS === 'string' ? env.ACCESS_ADDITIONAL_OWNERS.split(',') : []).map(emailKey).filter(Boolean);
+  const owners = new Set([emailKey(owner), ...additional].filter(Boolean));
+  const ownerMatches = (email) => !owner || (emailKey(email) !== null && owners.has(emailKey(email)));
   if (ctx?.access?.aud === audience) {
-    if (!owner) { onVerified("edge"); return true; }
     try {
-      if (ownerMatches((await ctx.access.getIdentity())?.email)) { onVerified("edge"); return true; }
+      const identity = typeof ctx.access.getIdentity === 'function' ? await ctx.access.getIdentity() : null;
+      if (ownerMatches(identity?.email)) { onVerified('edge', emailKey(identity?.email)); return true; }
     } catch { /* use the separately verified assertion, if available */ }
   }
   const issuer = trustedIssuer(env?.ACCESS_ISSUER);
@@ -110,7 +113,7 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
     if (!jwk) return false;
     const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['verify']);
     const valid = await crypto.subtle.verify(algorithm, key, bytes, encoder.encode(header + '.' + payload));
-    if (valid) onVerified(source);
+    if (valid) onVerified(source, emailKey(p.email));
     return valid;
   } catch {
     return false;

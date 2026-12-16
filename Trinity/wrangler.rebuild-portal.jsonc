@@ -5,13 +5,27 @@
   "compatibility_date": "2026-11-10",
   "workers_dev": false,
   "preview_urls": false,
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "services": [
-    { "binding": "PC_BRIDGE_V3_SUMMARY", "service": "trinity-rebuild-pc-heartbeat", "entrypoint": "BridgeSummary" }
+    {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-rebuild-pc-heartbeat",
+      "entrypoint": "BridgeSummary"
+    }
   ],
   "vars": {
     "REBUILD_MODE": "access-portal",
     "PC_BRIDGE_SIGNAL_PROFILE": "signed-dell-minute",
     "CHAT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "OPS_TICKETS",
+      "database_name": "trinity-rebuild-ops-prod",
+      "database_id": "96f939c4-6884-4821-876d-224a68e8b4e3",
+      "migrations_dir": "migrations-rebuild-ops"
+    }
+  ]
 }

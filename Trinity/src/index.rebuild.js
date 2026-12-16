@@ -1,3 +1,5 @@
+import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
+import { opsCss, renderOps } from './rebuild-ops-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { handleMobile } from './rebuild-mobile.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
@@ -23,9 +25,11 @@ const htmlEscape = (s) => s.replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
 const html = (content, options = {}) => new Response(
-  '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity · nový začiatok</title><main>' + content + '</main></html>',
+  '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity</title>' + (options.stylesheet ? '<link rel="stylesheet" href="' + options.stylesheet + '">' : '') + '<main>' + content + '</main></html>',
   { status: options.status ?? 200, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
-    ...(options.form ? {'content-security-policy': headers['content-security-policy'].replace("form-action 'none'", "form-action 'self'")} : {}) } },
+    'content-security-policy': headers['content-security-policy']
+      .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
+      (options.stylesheet ? "; style-src 'self'" : ''), } },
 );
 const staticChat = [
   "const form = document.querySelector('#chat');",
@@ -70,7 +74,7 @@ const home = (prefix, mode) => html(
   '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button> <button type="button" id="check-pc">Overiť PC</button> <button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Posledné tri výmeny zostávajú iba v tejto karte.</p>' +
   '<p><a href="' + prefix + '/bridge-status">Podrobný stav PC</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a>' +
   (mode === 'access-portal' || mode === 'access-training'
-    ? ' · <a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť návrh ponuky</a>' : '') +
+    ? ' · <a href="' + prefix + '/ops">Prevádzka a lístky</a> · <a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť návrh ponuky</a>' : '') +
   (mode === 'access-training' ? ' · <a href="' + prefix + '/mobile/">Mobilný pilot</a>' : '') + '</p>' +
   '<details><summary>Lekcie a katalóg nástrojov</summary><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
@@ -107,6 +111,73 @@ function chatCapabilities(env) {
   return json({ status: 'capabilities-text', text: parts.join(' '),
     source: { kind: 'runtime-configuration', chatConfigured, bridgeConfigured, hasDraft },
     actionReceipts: [] });
+}
+
+const opsScope = (env, verifiedEmail) => {
+  if (!verifiedEmail || env.REBUILD_MODE === 'local-training') return null;
+  const emails = env.REBUILD_MODE === 'access-portal'
+    ? [env.ACCESS_OWNER_EMAIL, ...(env.ACCESS_ADDITIONAL_OWNERS ?? '').split(',')]
+    : (env.OPS_OWNER_EMAILS ?? '').split(',');
+  return emails.some((email) => email?.trim().toLowerCase() === verifiedEmail)
+    ? env.REBUILD_MODE + ':' + verifiedEmail : null;
+};
+async function opsForm(request, url, env, prefix, scope) {
+  if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
+  if (!scope) return json({ error: 'verified-owner-required' }, 403);
+  if (!env.OPS_TICKETS?.prepare) return json({ error: 'tickets-unavailable' }, 503);
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/x-www-form-urlencoded') {
+    return json({ error: 'unsupported-content-type' }, 415);
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return json({ error: 'invalid-ticket' }, 400);
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let raw = '', size = 0;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      size += chunk.value.byteLength;
+      if (size > 2048) {
+        reader.cancel().catch(() => {});
+        return json({ error: 'body-too-large' }, 413);
+      }
+      raw += decoder.decode(chunk.value, {stream: true});
+    }
+    raw += decoder.decode();
+  } catch { return json({ error: 'invalid-ticket' }, 400); }
+  finally { reader.releaseLock(); }
+  const fields = new URLSearchParams(raw);
+  const keys = [...fields.keys()].sort().join(',');
+  try {
+    const form = Object.fromEntries(fields);
+    const result = keys === 'title' ? await createOpsTicket(env.OPS_TICKETS, scope, form.title)
+      : keys === 'approvalId,argsHash,decision' ? await decideOpsTicket(env.OPS_TICKETS, scope, form)
+      : {status:'invalid'};
+    if (['pending','approved','rejected'].includes(result.status)) {
+      return new Response(null, {status:303,headers:{...headers,location:prefix+'/ops'}});
+    }
+    return json({error:result.status,execution:'not-executed'}, result.status === 'conflict' ? 409 :
+      result.status === 'not-found' ? 404 : 400);
+  } catch { return json({error:'tickets-unavailable'},503); }
+}
+async function opsPage(env, prefix, scope, authSource) {
+  const statePromise = getBridgeState(env);
+  let tickets = [], ticketsEnabled = false;
+  try {
+    if (scope && env.OPS_TICKETS?.prepare) {
+      const result = await listOpsTickets(env.OPS_TICKETS, scope);
+      if (result.status === 'ok') { tickets = result.tickets; ticketsEnabled = true; }
+    }
+  } catch { /* do not render a storage failure as an empty verified list */ }
+  const state = await statePromise;
+  const rows = [
+    {label:'Prihlásenie',status:authSource ? 'Overené pre túto reláciu' : 'Lokálne',detail:scope ? 'Rola: vlastník Trinity' : 'Bez vlastníckych práv k lístkom'},
+    {label:'Chat AI',status:typeof env.AI?.run === 'function' && env.CHAT_MODEL ? 'Nakonfigurované' : 'Nepripojené',detail:'Táto stránka sama nespúšťa model.'},
+    {label:'PC Bridge',status:bridgeLabels[state.status],detail:state.observedAt ?? 'Bez potvrdeného času signálu'},
+    {label:'Úložisko lístkov',status:ticketsEnabled ? 'Čítanie overené' : 'Nedostupné alebo bez prístupu'},
+  ];
+  return html(renderOps(prefix, {mode:env.REBUILD_MODE, rows, ticketsEnabled, tickets}, htmlEscape),
+    {form:ticketsEnabled,stylesheet:prefix+'/ops.css'});
 }
 
 function coreRequest(input, env) {
@@ -292,8 +363,8 @@ async function submitHustleBrief(request, url, env, prefix) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    let authSource;
-    const onVerified = (source) => { authSource = source; };
+    let authSource, verifiedEmail;
+    const onVerified = (source, email) => { authSource = source; verifiedEmail = email; };
     let prefix = '';
     if (env?.REBUILD_MODE === 'access-training') {
       if (url.protocol !== 'https:' || url.hostname !== stagingHost ||
@@ -323,6 +394,12 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/ops':
+        return request.method === 'GET' ? opsPage(env, prefix, opsScope(env, verifiedEmail), authSource) : method('GET');
+      case '/ops.css':
+        return request.method === 'GET' ? new Response(opsCss, {headers:{...headers,'content-type':'text/css; charset=utf-8'}}) : method('GET');
+      case '/ops/tickets':
+        return request.method === 'POST' ? opsForm(request, url, env, prefix, opsScope(env, verifiedEmail)) : method('POST');
       case '/handbook': {
         if (request.method !== 'GET') return method('GET');
         const handbook = getHandbook(env.REBUILD_MODE);

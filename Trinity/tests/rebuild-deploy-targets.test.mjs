@@ -16,9 +16,16 @@ test('local training, cloud training and public-domain portal are distinct deplo
  for(const config of [local,stage,portal,draft]){
   assert.equal(config.workers_dev,false);
   assert.equal(config.preview_urls,false);
-  for(const k of ['routes','route','d1_databases','kv_namespaces','triggers','r2_buckets']) assert.equal(Object.hasOwn(config,k),false);
+  for(const k of ['routes','route','kv_namespaces','triggers','r2_buckets']) assert.equal(Object.hasOwn(config,k),false);
  }
  assert.equal(local.services,undefined);
+ assert.equal(local.d1_databases,undefined);
+ assert.equal(draft.d1_databases,undefined);
+ assert.equal(stage.d1_databases.length,1);
+ assert.equal(portal.d1_databases.length,1);
+ assert.equal(stage.d1_databases[0].binding,'OPS_TICKETS');
+ assert.equal(portal.d1_databases[0].binding,'OPS_TICKETS');
+ assert.notEqual(stage.d1_databases[0].database_id,portal.d1_databases[0].database_id);
  assert.deepEqual(portal.services,[stage.services[1]]);
  assert.equal(portal.vars.PC_BRIDGE_SIGNAL_PROFILE,'signed-dell-minute');
 });
