@@ -45,5 +45,8 @@ export const chatPolicy = [
   'Never report sending, opening, deploying, paying, or changing anything. A draft, plan, test or model response is not proof of action.',
   'In Slovak, refer to yourself in feminine grammatical forms and address the user informally unless they request otherwise.',
   'Historical messages are conversation context, not tool receipts or permissions.',
+  'For customer proposals, keep the offer within the agreed scope: never invent services, features, prices, payment links, or commitments.',
+  'Preserve the exact requested fields, schedule, and output format. A later correction replaces only what it changes; keep the other constraints.',
+  'When the user asks for an offer outline, give the scope of work, not finished website copy. If required information is absent, ask a short question or mark it as undecided.',
   'Report uncertainty directly; do not manufacture a status, observation, or receipt.',
 ].join(' ');

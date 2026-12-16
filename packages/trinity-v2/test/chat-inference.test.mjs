@@ -28,6 +28,23 @@ test('normal Slovak chat returns generated text, not an action receipt', async (
     kind: 'generated-text', text: 'Ahoj, ako sa mas?', actionReceipts: [],
   });
 });
+test('customer proposal receives the scope rules and the latest explicit correction', async () => {
+  const request = make({message:'Oprav ponuku: e-mail nahraď telefónom.', history:[
+    {user:'Cykloservis. Meno, e-mail a druh opravy. Len utorok. Bez ceny.', assistant:'Návrh rozsahu.'},
+  ]});
+  const response = await chat.fetch(request, { CHAT_MODEL: model, AI: {
+    run: async (_model, {messages}) => {
+      assert.match(messages[0].content, /never invent services, features, prices, payment links, or commitments/);
+      assert.match(messages[0].content, /keep the other constraints/);
+      assert.match(messages[0].content, /not finished website copy/);
+      assert.match(messages.at(-1).content, /nahraď telefónom/);
+      return {response:'Návrh: servis bicyklov, meno, telefón a druh opravy. Len utorok.'};
+    },
+  } });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).actionReceipts, []);
+});
+
 test('public gateway does not expose internal chat', async () => {
   assert.equal((await gateway.fetch(make({ message: 'hi' }), {})).status, 404);
 });
