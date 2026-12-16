@@ -12,6 +12,12 @@ validation:
     not_found: ignore
 nav:
   - Home: index.md
+  - TRINITY:
+      - Sprievodca: trinity/index.md
+      - Lokálny build: trinity/build.md
+      - Architektúra a prístup: trinity/architecture.md
+      - Tikety a PC most: trinity/tickets.md
+      - Prevádzka a koordinácia: trinity/operations.md
   - Architecture:
       - Seven layers: architecture/overview.md
       - Tool contracts: architecture/tool-contracts.md

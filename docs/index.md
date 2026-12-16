@@ -6,6 +6,7 @@
 Manuál rozlišuje implementované, čiastočné a navrhované funkcie. Dokumentácia nie je dôkazom, že cieľová schopnosť beží v produkcii.
 
 ## Navigácia
+- [TRINITY • sprievodca systémom](trinity/index.md)
 - [Architektúra](architecture/overview.md)
 - [Zod a kontrakty nástrojov](architecture/tool-contracts.md)
 - [Fleet Registry — 47 Workerov](architecture/fleet-registry.md)
