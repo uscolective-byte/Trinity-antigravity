@@ -61,7 +61,14 @@ function readAccessAssertion(request) {
 export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, init) => fetch(url, init)) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
-  if (ctx?.access?.aud === audience) return true;
+  const owner = typeof env?.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
+  const ownerMatches = (email) => !owner || (typeof email === 'string' && email.trim().toLowerCase() === owner);
+  if (ctx?.access?.aud === audience) {
+    if (!owner) return true;
+    try {
+      if (ownerMatches((await ctx.access.getIdentity())?.email)) return true;
+    } catch { /* use the separately verified assertion, if available */ }
+  }
   const issuer = trustedIssuer(env?.ACCESS_ISSUER);
   const token = readAccessAssertion(request);
   if (!issuer || !token || token.length > maxTokenBytes) return false;
@@ -74,7 +81,7 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
         h.crit !== undefined || h.jku !== undefined || h.jwk !== undefined) return false;
     const p = JSON.parse(decoder.decode(decode(payload)));
     const now = Math.floor(Date.now() / 1000);
-    if (p?.iss !== issuer || !(p?.aud === audience || (Array.isArray(p?.aud) && p.aud.includes(audience))) ||
+    if (!ownerMatches(p?.email) || p?.iss !== issuer || !(p?.aud === audience || (Array.isArray(p?.aud) && p.aud.includes(audience))) ||
         !Number.isSafeInteger(p.exp) || p.exp <= now ||
         (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
     const bytes = decode(signature);

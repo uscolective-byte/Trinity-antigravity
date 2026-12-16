@@ -54,3 +54,13 @@ seconds old is not proof of PC execution. No device IDs or command endpoints are
 The training channel also checks first-person claims such as “už som ti to
 poslala” and shows a fixed no-action message when a generated claim is blocked.
 This is a defense against observed cases, not a general factuality guarantee.
+
+## Main portal for live training
+
+The separate `trinity-rebuild-portal` Worker serves the new chat and lessons at
+`auru.space`. It must have the production portal's own Access audience,
+not the development audience. The deployment requires `ACCESS_OWNER_EMAIL`
+and checks that identity in verified runtime context or signed Access claims.
+There are no production data, payments, commands or legacy services attached.
+Keep all other apex paths in maintenance. To pause the new portal, restore
+the apex maintenance rule, not the old code.

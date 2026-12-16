@@ -121,3 +121,26 @@ test('training chat carries recent corrections without storing them or granting 
   assert.equal((await request('/api/chat', post({ message: 'x' }), bindings)).status, 200);
   assert.equal(calls[1].messages.length, 2);
 });
+
+test('main portal serves only authenticated owner training and rejects legacy endpoints', async () => {
+  const make = (path, init) => new Request('https://auru.space' + path, init);
+  const owner = 'owner@example.test';
+  const env = { REBUILD_MODE: 'access-portal', ACCESS_AUDIENCE: 'fixture-prod', ACCESS_OWNER_EMAIL: owner };
+  const ctx = { access: { aud: 'fixture-prod', getIdentity: async () => ({email:owner}) } };
+  assert.equal((await worker.fetch(make('/'), env)).status, 403);
+  assert.equal((await worker.fetch(make('/'), {...env,ACCESS_OWNER_EMAIL:''}, ctx)).status,403);
+  assert.equal((await worker.fetch(make('/'),env,{ access:{aud:'fixture-prod',getIdentity:async()=>({email:'other@example.test'})}})).status,403);
+  assert.equal((await worker.fetch(make('/'), env, { access: { ...ctx.access, aud: 'fixture-dev' } })).status, 403);
+  assert.equal((await worker.fetch(new Request('https://auru.dev/'), env, ctx)).status, 404);
+  const home = await worker.fetch(make('/'), env, ctx);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Hlavný portál novej Trinity/);
+  assert.equal((await worker.fetch(make('/assets/chat.js'), env, ctx)).status, 200);
+  for (const path of ['/pay/123', '/mcp', '/api/payments/status', '/api/system/actions/claim', '/api/webhook/test']) {
+    assert.equal((await worker.fetch(make(path), env, ctx)).status, 404);
+  }
+  assert.equal((await worker.fetch(make('/api/chat', {
+    method:'POST', headers:{ 'content-type':'application/json', origin:'https://auru.dev' },
+    body:JSON.stringify({message:'Ahoj'}),
+  }), env, ctx)).status, 403);
+});

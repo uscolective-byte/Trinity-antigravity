@@ -4,6 +4,7 @@ import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
 const stagingHost = 'auru.dev';
+const portalHost = 'auru.space';
 const stagingPrefix = '/trinity-rebuild';
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
 const headers = {
@@ -54,8 +55,10 @@ const staticChat = [
   "  finally { button.disabled = false; clear.disabled = false; }",
   "});",
 ].join('\n');
-const home = (prefix) => html(
-  '<h1>Trinity · nový začiatok</h1><p>' + (prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
+const home = (prefix, mode) => html(
+  '<h1>Trinity · nový začiatok</h1><p>' + (mode === 'access-portal'
+    ? 'Hlavný portál novej Trinity. Zatiaľ je dostupný rozhovor a tréning.'
+    : prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
   '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
@@ -124,13 +127,17 @@ export default {
         return json({ error: 'access-required' }, 403);
       }
       prefix = stagingPrefix;
+    } else if (env?.REBUILD_MODE === 'access-portal') {
+      if (url.protocol !== 'https:' || url.hostname !== portalHost) return json({ error: 'not-found' }, 404);
+      if (typeof env.ACCESS_OWNER_EMAIL !== 'string' || !env.ACCESS_OWNER_EMAIL.trim() ||
+          !await verifyRebuildAccess(request, env, ctx)) return json({ error: 'access-required' }, 403);
     } else if (env?.REBUILD_MODE !== 'local-training' || !loopback.has(url.hostname)) {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
     switch (path) {
       case '/':
-        return request.method === 'GET' ? home(prefix) : method('GET');
+        return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
       case '/assets/chat.js':
         return request.method === 'GET' ? new Response(staticChat, {
           headers: { ...headers, 'content-type': 'application/javascript; charset=utf-8' },

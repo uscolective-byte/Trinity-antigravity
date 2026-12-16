@@ -58,3 +58,15 @@ test('fresh pinned keys cover a transport failure but not a live key removal', a
   assert.equal(await verifyRebuildAccess(req(jwt()), { ...withFallback, ACCESS_JWKS_VALID_UNTIL: String(now - 1) }, undefined, failed), false);
   assert.equal(await verifyRebuildAccess(req(jwt()), withFallback, undefined, async () => Response.json({ keys: [] })), false);
 });
+
+test('owner-only mode checks identity in signed claims and runtime context', async () => {
+  const owner = 'owner@example.test';
+  const restricted = {...env, ACCESS_OWNER_EMAIL: owner};
+  assert.equal(await verifyRebuildAccess(req(jwt({...claims,email:owner})),restricted,undefined,keyset),true);
+  assert.equal(await verifyRebuildAccess(req(jwt({...claims,email:'other@example.test'})),restricted,undefined,keyset),false);
+  assert.equal(await verifyRebuildAccess(req(jwt()),restricted,undefined,keyset),false);
+  assert.equal(await verifyRebuildAccess(req(),restricted,{access:{aud:env.ACCESS_AUDIENCE}},keyset),false);
+  assert.equal(await verifyRebuildAccess(req(),restricted,{
+    access:{aud:env.ACCESS_AUDIENCE,getIdentity:async()=>({email:owner})},
+  },keyset),true);
+});
