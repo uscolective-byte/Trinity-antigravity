@@ -194,3 +194,22 @@ test('owner portal authenticates before allowing the chat PC shortcut', async ()
   assert.equal((await worker.fetch(ask(), bindings)).status, 403);
   assert.equal(reads, 0);
 });
+
+test('chat reports actual configured capabilities without invoking them', async () => {
+  const query = () => post({ message: 'Čo vieš urobiť?' });
+  const unconfigured = await (await request('/api/chat', query())).json();
+  assert.equal(unconfigured.status, 'capabilities-text');
+  assert.equal(unconfigured.source.chatConfigured, false);
+  assert.equal(unconfigured.source.bridgeConfigured, false);
+  assert.match(unconfigured.text, /neposielam e-maily/);
+  let calls = 0;
+  const configured = await (await request('/api/chat', query(), {
+    ...env, CHAT_MODEL: '@cf/test/model', AI: { run: () => { calls++; } },
+    PC_BRIDGE_V3_SUMMARY: { readStatus: () => { calls++; } },
+  })).json();
+  assert.equal(configured.source.chatConfigured, true);
+  assert.equal(configured.source.bridgeConfigured, true);
+  assert.match(configured.text, /viem skúsiť overiť/);
+  assert.deepEqual(configured.actionReceipts, []);
+  assert.equal(calls, 0);
+});

@@ -51,7 +51,7 @@ const staticChat = [
   "      body: payload()",
   "    });",
   "    const reply = await res.json();",
-  "    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text'].includes(reply.status)",
+  "    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text'].includes(reply.status)",
   "      ? reply.text : reply.status === 'blocked-action-claim'",
   "        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'",
   "        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
@@ -91,6 +91,24 @@ const getBridgeState = (env) => readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMAR
 });
 const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontroluj) (?:stav )?(?:pc|dellu|basterixu)[?.]?|stav pc(?: bridge)?[?.]?)$/iu;
 
+const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?: (?:urobiť|robiť))?[?.]?|aké (?:máš|vieš použiť) nástroje[?.]?)$/iu;
+
+function chatCapabilities(env) {
+  const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
+  const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
+  const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
+  const parts = [
+    chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
+    'Viem otvoriť svoju príručku cez /architektura.',
+    bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
+    ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
+    'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
+  ];
+  return json({ status: 'capabilities-text', text: parts.join(' '),
+    source: { kind: 'runtime-configuration', chatConfigured, bridgeConfigured, hasDraft },
+    actionReceipts: [] });
+}
+
 function coreRequest(input, env) {
   return core.fetch(new Request('https://core.internal/internal/core-v2/request', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
@@ -128,6 +146,12 @@ async function chat(request, url, env) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (capabilitiesQuestion.test(command)) {
+    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
+      return json({ error: 'invalid-message' }, 400);
+    }
+    return chatCapabilities(env);
+  }
   if (pcQuestion.test(command)) {
     if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
       return json({ error: 'invalid-message' }, 400);
