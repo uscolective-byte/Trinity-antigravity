@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/trinity-rebuild-cloud.yml'
       - 'scripts/check-trinity-cloud.sh'
+      - 'scripts/check-trinity-domain-ownership.mjs'
+      - 'scripts/sync-root-wrangler.mjs'
+      - 'tests/root-wrangler-entrypoint.test.mjs'
+      - 'src/index.ts'
+      - 'wrangler.jsonc'
       - 'Trinity/**'
       - 'packages/trinity-v2/**'
       - 'PC-Bridge-V3/**'

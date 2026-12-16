@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const read = file => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
 export function assertDomainOwnership(productionRoot, production, staging, auxiliary = []) {
@@ -11,6 +12,13 @@ export function assertDomainOwnership(productionRoot, production, staging, auxil
   for (const config of [productionRoot, production, production.env?.production].filter(Boolean)) {
     assert.equal(config.name, 'trinity');
     owns(config, 'auru.space');
+  }
+  assert.equal(production.main, 'src/main-core-entry.mjs', 'Canonical gateway entry drift');
+  assert.equal(productionRoot.main, 'src/index.ts', 'Root gateway entry drift');
+  for (const config of [productionRoot, production, productionRoot.env?.production, production.env?.production]) {
+    assert.deepEqual(config?.services?.filter(service => service.binding === 'REBUILD_PORTAL_CORE'), [
+      { binding: 'REBUILD_PORTAL_CORE', service: 'trinity-rebuild-portal' }
+    ], 'Missing, duplicate or wrong production portal binding');
   }
   assert.equal(staging.name, 'trinity-staging');
   owns(staging, 'auru.dev');
@@ -39,7 +47,9 @@ export function assertDomainOwnership(productionRoot, production, staging, auxil
     assert.equal((config.routes ?? []).length, 0);
   }
 }
-assertDomainOwnership(read('wrangler.jsonc'), read('Trinity/wrangler.jsonc'), read('Trinity/wrangler.staging.jsonc'), [
-  read('Auru-Dev-Worker/wrangler.jsonc'), read('Trinity/wrangler.integrations.jsonc'), read('Trinity/wrangler.knowledge.jsonc')
-]);
-console.log('Verified configuration: auru.space -> trinity; auru.dev -> trinity-staging; isolated D1/KV/R2.');
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  assertDomainOwnership(read('wrangler.jsonc'), read('Trinity/wrangler.jsonc'), read('Trinity/wrangler.staging.jsonc'), [
+    read('Auru-Dev-Worker/wrangler.jsonc'), read('Trinity/wrangler.integrations.jsonc'), read('Trinity/wrangler.knowledge.jsonc')
+  ]);
+  console.log('Verified repository configuration: auru.space -> trinity -> protected portal; staging resources isolated.');
+}

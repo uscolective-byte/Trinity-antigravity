@@ -16,7 +16,9 @@ export HOME="$workspace/home" XDG_CONFIG_HOME="$workspace/config"
 export CI=1 WRANGLER_SEND_METRICS=false
 mkdir -p -- "$HOME" "$XDG_CONFIG_HOME"
 node Trinity/scripts/check-rebuild-dependencies.mjs
+node scripts/check-trinity-domain-ownership.mjs
 node --test --test-timeout=20000 \
+  tests/root-wrangler-entrypoint.test.mjs \
   Trinity/tests/main-core-routing.test.mjs \
   Trinity/tests/rebuild-{access,bridge-status,hustle-draft,deploy-targets,entry,handbook,mobile,wallet,ops-tickets,private-note,web-builder,tools,github-draft-pr,github-writer,github-approval}.test.mjs \
   packages/trinity-v2/test/*.test.mjs PC-Bridge-V3/*.test.mjs

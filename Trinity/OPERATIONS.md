@@ -48,6 +48,8 @@ Kanonický Worker je `trinity`. Kandidát mu pridáva jednosmerný Service Bindi
 
 Pred prepnutím trasy porovnaj všetky väzby a exporty kandidáta s aktívnou verziou, over chránený chat, anonymné zamietnutie, stav PC a štyri existujúce trasy. Až potom môže `auru.space/*` prevziať `trinity`. Pri probléme najprv vráť iba túto trasu na `trinity-rebuild-portal`; neodstraňuj nijaký Worker ani údaje.
 
+Zostavenie z koreňa repozitára aj z priečinka `Trinity/` používa rovnakú vstupnú bránu. Kontrola v GitHub Actions zastaví vydanie, ak v predvolenom alebo explicitnom profile `production` chýba väzba na chránený portál, je duplicitná alebo ukazuje na tréning. Kontrola repozitára sama nepotvrdzuje stav živej trasy v Cloudflare.
+
 `/github` je pracovisko vlastníka pre jediný repozitár `uscolective-byte/Trinity-antigravity`. Uloží presný obsah návrhu do oddelenej databázy prostredia. Zápis nastane až po samostatnom potvrdení, ktoré je viazané na účet, UUID, hash a 15-minútovú platnosť. Rozpracované alebo neoverené vykonanie sa neopakuje automaticky.
 
 - **Zadanie:** vyhradené tajomstvo `TRINITY_GITHUB_ISSUES_TOKEN`, prístup len do zvoleného repozitára, Issues write.

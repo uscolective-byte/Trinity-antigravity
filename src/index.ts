@@ -1,4 +1,3 @@
-// Compatibility entry point. Keep the real router, Durable Objects and workflow.
-// Do not append placeholder classes: canonical exports own namespace identity.
-export * from '../Trinity/src/index.js';
-export { default } from '../Trinity/src/index.js';
+// Keep root Wrangler builds on the same gateway and named exports as production.
+export * from '../Trinity/src/main-core-entry.mjs';
+export { default } from '../Trinity/src/main-core-entry.mjs';
