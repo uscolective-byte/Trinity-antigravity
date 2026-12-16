@@ -1,3 +1,4 @@
+import { handleWallet } from './rebuild-wallet.mjs';
 import { handleMobile } from './rebuild-mobile.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
@@ -266,6 +267,8 @@ export default {
     const path = url.pathname.slice(prefix.length);
     // Keep the mobile pilot behind existing training Access, separate from the owner portal.
     if (env.REBUILD_MODE === 'access-training') {
+      const wallet = handleWallet(request, url, prefix);
+      if (wallet) return wallet;
       const mobile = handleMobile(request, url, prefix);
       if (mobile) return mobile;
     }

@@ -51,3 +51,22 @@ Prevádzkový tok Hustle: schválený rozsah služby → funkčná ukážka → 
 doručenia skúšobného dopytu → ponuka na schválenie → zákazka. Prvý kandidát
 je mobilný miniweb autoservisu s dopytom na termín, nie platená reklama ani
 automatická rezervácia. Žiadny krok sa neoznačí za zaplatený bez dokladu.
+
+## Peňaženka: kontrola účtu, nie presmerovanie platieb
+
+Chránený pilot `/trinity-rebuild/mobile/wallet/` zobrazuje skrátený účet a
+sieť z používateľovej peňaženky až po jeho potvrdení. Nepodpisuje správy ani
+transakcie, neukladá adresu do Workeru, nič nekupuje a nemení vybranú sieť.
+Výber účtu v prehliadači nie je dôkaz vlastníctva pre platobný terminál.
+Na mobile použite prehliadač MetaMask, pokiaľ je potrebný jej poskytovateľ.
+
+- **Tetrakis:** kód kontraktu v repozitári nie je dôkaz vydania. Pred
+  zobrazením tokenu alebo prijatím platby overiť sieť, adresu kontraktu a
+  zdroj dôkazu o nasadení. Testovacia Base Sepolia nie je Base Mainnet.
+- **Starý Polygon:** žiadny prechod na Base bez overenia pôvodného príjemcu
+  každého otvoreného dopytu. Neodvodzovať ho z nového pripojeného účtu.
+- **Revolut:** Revolut Pro faktúry sa nastavujú v oficiálnej aplikácii
+  používateľa. Samostatný Revolut Business Merchant API vyžaduje príslušný
+  schválený účet; odkaz na návod nie je napojenie API ani verifikácia účtu.
+- **Trezor:** seed a súkromné kľúče patria iba do peňaženky používateľa.
+  Servisné kľúče povolených poskytovateľov sa spravujú oddelene na serveri.
