@@ -134,7 +134,7 @@ test('main portal serves only authenticated owner training and rejects legacy en
   assert.equal((await worker.fetch(new Request('https://auru.dev/'), env, ctx)).status, 404);
   const home = await worker.fetch(make('/'), env, ctx);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /Hlavný portál novej Trinity/);
+  assert.match(await home.text(), /<h1>Trinity<\/h1>/);
   assert.equal((await worker.fetch(make('/assets/chat.js'), env, ctx)).status, 200);
   for (const path of ['/pay/123', '/mcp', '/api/payments/status', '/api/system/actions/claim', '/api/webhook/test']) {
     assert.equal((await worker.fetch(make(path), env, ctx)).status, 404);
@@ -143,4 +143,54 @@ test('main portal serves only authenticated owner training and rejects legacy en
     method:'POST', headers:{ 'content-type':'application/json', origin:'https://auru.dev' },
     body:JSON.stringify({message:'Ahoj'}),
   }), env, ctx)).status, 403);
+});
+
+test('chat PC shortcut reads the fixed status source without asking the model or promising control', async () => {
+  let reads = 0;
+  let aiCalls = 0;
+  const lastSeen = Date.now() - 1000;
+  const bindings = { ...env, CHAT_MODEL: '@cf/test/model', AI: {
+    run: async () => { aiCalls++; return { response: 'Ahoj.' }; },
+  }, PC_BRIDGE_V3_SUMMARY: { readStatus: async () => {
+    reads++;
+    return { lastSeen, bridgeStatus: 'HEARTBEAT_OBSERVED', executionAvailable: false, verifiedExecution: false };
+  }}};
+  const page = await (await request('/')).text();
+  assert.match(page, /id="check-pc">Overiť PC/);
+  const script = await (await request('/assets/chat.js')).text();
+  assert.ok(script.includes("field.value = '/pc'; try { form.requestSubmit()"));
+  for (const message of ['/pc', 'Je Dell online?', 'Skontroluj stav PC.']) {
+    const reply = await request('/api/chat', post({ message }), bindings);
+    assert.equal(reply.status, 200);
+    const data = await reply.json();
+    assert.equal(data.status, 'bridge-status-text');
+    assert.equal(data.source.status, 'recent-signal');
+    assert.equal(data.source.observedAt, new Date(lastSeen).toISOString());
+    assert.equal(data.source.executionAvailable, false);
+    assert.match(data.text, /Vzdialené ovládanie je vypnuté/);
+    assert.deepEqual(data.actionReceipts, []);
+  }
+  assert.equal((await request('/api/chat', post({ message: '/pc', history: [{}] }), bindings)).status, 400);
+  assert.equal((await request('/api/chat', post({ message: '/pc' }, { origin: 'https://other.invalid' }), bindings)).status, 403);
+  const unknown = await (await request('/api/chat', post({ message: '/pc' }))).json();
+  assert.equal(unknown.source.status, 'not-configured');
+  assert.match(unknown.text, /Neviem, či je PC online/);
+  assert.equal(reads, 3);
+  assert.equal(aiCalls, 0);
+});
+
+test('owner portal authenticates before allowing the chat PC shortcut', async () => {
+  const url = 'https://auru.space';
+  const ask = () => new Request(url + '/api/chat', {
+    method: 'POST', headers: { origin: url, 'content-type': 'application/json' },
+    body: JSON.stringify({ message: '/pc' }),
+  });
+  let reads = 0;
+  const bindings = {
+    REBUILD_MODE: 'access-portal', ACCESS_AUDIENCE: 'fixture-aud',
+    ACCESS_OWNER_EMAIL: 'owner@example.test',
+    PC_BRIDGE_V3_SUMMARY: { readStatus: async () => { reads++; throw new Error('test unavailable'); } },
+  };
+  assert.equal((await worker.fetch(ask(), bindings)).status, 403);
+  assert.equal(reads, 0);
 });

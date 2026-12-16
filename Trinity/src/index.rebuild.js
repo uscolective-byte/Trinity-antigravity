@@ -32,12 +32,14 @@ const staticChat = [
   "const field = document.querySelector('#message');",
   "const result = document.querySelector('#result');",
   "const clear = document.querySelector('#clear-chat');",
+  "const pc = document.querySelector('#check-pc');",
   "const history = [];",
   "clear.addEventListener('click', () => { history.length = 0; field.value = ''; result.textContent = ''; });",
+  "pc.addEventListener('click', () => { const draft = field.value; field.value = '/pc'; try { form.requestSubmit(); } finally { field.value = draft; } });",
   "form.addEventListener('submit', async (event) => {",
   "  event.preventDefault();",
   "  const button = form.querySelector('button');",
-  "  button.disabled = true; clear.disabled = true;",
+  "  button.disabled = true; clear.disabled = true; pc.disabled = true;",
   "  const message = field.value;",
   "  const recent = [...history];",
   "  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });",
@@ -49,7 +51,7 @@ const staticChat = [
   "      body: payload()",
   "    });",
   "    const reply = await res.json();",
-  "    result.textContent = res.ok && ['generated-text', 'handbook-text'].includes(reply.status)",
+  "    result.textContent = res.ok && ['generated-text', 'handbook-text', 'bridge-status-text'].includes(reply.status)",
   "      ? reply.text : reply.status === 'blocked-action-claim'",
   "        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'",
   "        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';",
@@ -58,19 +60,21 @@ const staticChat = [
   "      if (history.length > 3) history.shift();",
   "    }",
   "  } catch { result.textContent = 'Služba neodpovedala.'; }",
-  "  finally { button.disabled = false; clear.disabled = false; }",
+  "  finally { button.disabled = false; clear.disabled = false; pc.disabled = false; }",
   "});",
 ].join('\n');
 const home = (prefix, mode) => html(
-  '<h1>Trinity · nový začiatok</h1><p>' + (mode === 'access-portal'
-    ? 'Hlavný portál novej Trinity. Dostupný je rozhovor, stav PC Bridge a návrhy ponúk Hustle.'
-    : prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + ' Nástroje sa tu nespúšťajú.</p>' +
-  '<h2>Štyri úvodné lekcie</h2><ul>' +
-  lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
-  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
-  prefix + '/bridge-status">Stav PC Bridge</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a>' +
+  '<h1>Trinity</h1><p>' + (mode === 'access-portal'
+    ? 'Pýtaj sa po slovensky alebo si over posledný signál z PC.'
+    : prefix ? 'Chránený tréning bez starej pamäte.' : 'Lokálny tréning bez starej pamäte.') + '</p>' +
+  '<h2>Rozhovor</h2><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button> <button type="button" id="check-pc">Overiť PC</button> <button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Posledné tri výmeny zostávajú iba v tejto karte.</p>' +
+  '<p><a href="' + prefix + '/bridge-status">Podrobný stav PC</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a>' +
+  (mode === 'access-portal' || mode === 'access-training'
+    ? ' · <a href="' + prefix + '/learn/hustle?proposal=custom">Pripraviť návrh ponuky</a>' : '') +
   (mode === 'access-training' ? ' · <a href="' + prefix + '/mobile/">Mobilný pilot</a>' : '') + '</p>' +
-  '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><p>Pre overené informácie z príručky napíš <code>/architektura</code>.</p><script src="' + prefix + '/assets/chat.js" defer></script>',
+  '<details><summary>Lekcie a katalóg nástrojov</summary><ul>' +
+  lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
+  '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a></p></details><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
 const bridgeLabels = {
@@ -80,6 +84,12 @@ const bridgeLabels = {
   'stale-signal': 'Posledný signál je starý. Nepotvrdzuje, že je PC teraz online.',
   'recent-signal': 'Zdroj hlási čerstvý signál. To nie je potvrdenie ovládania PC.',
 };
+
+const getBridgeState = (env) => readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY, {
+  minuteHeartbeat: env.REBUILD_MODE === 'access-training' ||
+    (env.REBUILD_MODE === 'access-portal' && env.PC_BRIDGE_SIGNAL_PROFILE === 'signed-dell-minute'),
+});
+const pcQuestion = /^(?:\/pc|je (?:pc|dell|basterix) online[?.]?|(?:over|skontroluj) (?:stav )?(?:pc|dellu|basterixu)[?.]?|stav pc(?: bridge)?[?.]?)$/iu;
 
 function coreRequest(input, env) {
   return core.fetch(new Request('https://core.internal/internal/core-v2/request', {
@@ -118,6 +128,20 @@ async function chat(request, url, env) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (pcQuestion.test(command)) {
+    if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
+      return json({ error: 'invalid-message' }, 400);
+    }
+    const state = await getBridgeState(env);
+    return json({
+      status: 'bridge-status-text',
+      text: bridgeLabels[state.status] +
+        (state.observedAt ? ' Posledný signál (UTC): ' + state.observedAt + '.' : '') +
+        ' Vzdialené ovládanie je vypnuté.',
+      source: { kind: 'bridge-heartbeat', ...state },
+      actionReceipts: [],
+    });
+  }
   if (/^\/architektura(?:\s|$)/u.test(command)) {
     if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
       return json({ error: 'invalid-message' }, 400);
@@ -301,10 +325,7 @@ export default {
       case '/api/bridge/status': {
         if (request.method !== 'GET') return method('GET');
         // The authenticated route calls one fixed, read-only RPC, if configured.
-        const state = await readRebuildBridgeStatus(env?.PC_BRIDGE_V3_SUMMARY, {
-          minuteHeartbeat: env.REBUILD_MODE === 'access-training' ||
-            (env.REBUILD_MODE === 'access-portal' && env.PC_BRIDGE_SIGNAL_PROFILE === 'signed-dell-minute'),
-        });
+        const state = await getBridgeState(env);
         if (path === '/api/bridge/status') return json(state);
         return html('<a href="' + prefix + '/">Späť</a><h1>Stav PC Bridge</h1><p>' +
           htmlEscape(bridgeLabels[state.status]) + '</p>' +
