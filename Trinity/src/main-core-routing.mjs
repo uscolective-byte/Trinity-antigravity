@@ -1,6 +1,31 @@
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
 
+const mainChatBindings = [
+  'ACCESS_AUDIENCE', 'ACCESS_ISSUER', 'ACCESS_OWNER_EMAIL', 'ACCESS_ADDITIONAL_OWNERS',
+  'ACCESS_JWKS_FALLBACK', 'ACCESS_JWKS_VALID_UNTIL', 'AI', 'CHAT_MODEL',
+  'PC_BRIDGE_SIGNAL_PROFILE', 'PC_BRIDGE_V3_SUMMARY',
+];
+
+// Opt in per release. The portal remains responsible for authorization; no legacy fallback.
+export async function serveMainWorkerChat(request, env, ctx, portal) {
+  const url = new URL(request.url);
+  if (env.TRINITY_MAIN_CHAT_DIRECT !== 'true' || url.hostname !== productionHost ||
+      url.pathname !== '/api/chat') return null;
+  try {
+    const scoped = { REBUILD_MODE: 'access-portal' };
+    for (const name of mainChatBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    const reply = await portal.fetch(request, scoped, ctx);
+    const response = new Response(reply.body, reply);
+    response.headers.set('x-trinity-chat-runtime', 'main-worker');
+    return response;
+  } catch {
+    return Response.json({ error:'trinity-chat-unavailable' }, {
+      status:503,headers:{ 'cache-control':'no-store','x-content-type-options':'nosniff' },
+    });
+  }
+}
+
 export async function forwardProductionCore(request, env) {
   const url = new URL(request.url);
   if (url.hostname !== productionHost || existingCorePaths.has(url.pathname)) return null;
