@@ -1,0 +1,41 @@
+name: Trinity rebuild cloud verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/trinity-rebuild-cloud.yml'
+      - 'scripts/check-trinity-cloud.sh'
+      - 'Trinity/**'
+      - 'packages/trinity-v2/**'
+      - 'PC-Bridge-V3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trinity-rebuild-cloud-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            Trinity/package-lock.json
+            packages/trinity-v2/package-lock.json
+      - name: Install locked verification and build dependencies
+        run: |
+          npm ci --prefix packages/trinity-v2 --ignore-scripts
+          npm ci --prefix Trinity --ignore-scripts
+      - name: Verify the rebuild and bundle both Worker targets without releasing
+        run: bash scripts/check-trinity-cloud.sh

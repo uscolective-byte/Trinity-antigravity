@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Validate and bundle the current cloud rebuild; never upload or deploy.
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+wrangler="${TRINITY_WRANGLER:-$root/Trinity/node_modules/wrangler/bin/wrangler.js}"
+if [[ ! -f "$wrangler" ]]; then
+  printf '%s\n' 'Install locked dependencies in Trinity/ before running this check.' >&2
+  exit 1
+fi
+
+workspace="$(mktemp -d)"
+trap 'rm -rf -- "$workspace"' EXIT
+export HOME="$workspace/home" XDG_CONFIG_HOME="$workspace/config"
+export CI=1 WRANGLER_SEND_METRICS=false
+mkdir -p -- "$HOME" "$XDG_CONFIG_HOME"
+node Trinity/scripts/check-rebuild-dependencies.mjs
+node --test --test-timeout=20000 \
+  Trinity/tests/rebuild-{access,bridge-status,hustle-draft,deploy-targets,entry,handbook,mobile,wallet}.test.mjs \
+  packages/trinity-v2/test/*.test.mjs PC-Bridge-V3/*.test.mjs
+
+for target in stage portal; do
+  node "$wrangler" deploy --dry-run --config "Trinity/wrangler.rebuild-$target.jsonc" --outdir "$workspace/$target"
+  test -s "$workspace/$target/index.rebuild.js"
+  printf '%s\n' "Worker bundle verified: $target (not deployed)"
+done
