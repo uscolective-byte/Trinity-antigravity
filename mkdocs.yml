@@ -12,6 +12,15 @@ validation:
     not_found: ignore
 nav:
   - Home: index.md
+  - Návrh TRINITY OS:
+      - 01 · Architektúra a jednosmerný tok (DAG): 01-architektura-a-dag.md
+      - 02 · Katalóg Cloudflare Workerov a väzieb (Bindings): 02-katalog-workerov-a-vazieb.md
+      - 03 · Účty, roly Owner/Admin a bezpečnosť prístupu: 03-ucty-roly-a-pristupy.md
+      - 04 · Pravdivosť systému a schvaľovacie tikety: 04-pravdivost-a-tikety.md
+      - 05 · Používateľská príručka pre Command Studio UI: 05-pouzivatelska-prirucka.md
+      - 06 · Prevádzka lokálneho PC mosta (pc-daemon): 06-prevadzka-pc-mosta.md
+      - 07 · Postup nasadenia a riešenie chýb: 07-nasadenie-a-obnova.md
+      - 08 · Licencie, vlastnícke práva a GDPR podklady: 08-pravne-podklady-a-licencie.md
   - TRINITY:
       - Sprievodca: trinity/index.md
       - Lokálny build: trinity/build.md
