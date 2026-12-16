@@ -1,8 +1,9 @@
 # Trinity entry-point rebuild
 
 `src/index.rebuild.js` is a fresh HTTP entry point, not a wrapper around the production router.
-The dedicated config is local-only: no public routes, no preview URLs, no database, no existing
-bridge and no cloud credentials. The normal production build still uses `src/index.js`.
+The local configuration is loopback-only. The older Worker still uses `src/index.js`; the
+separate rebuild configurations use the new entry point. Check the target deployment before
+reporting which entry point is live.
 
 ## Start the isolated version
 
@@ -16,6 +17,36 @@ Model responses are not execution receipts. Detected unverified action claims ar
 is not a guarantee of factual correctness for unrestricted model text. Catalog entries are planned
 capabilities, not live integrations.
 
+## Architecture handbook and behavior
+
+Open `/handbook` from the home page after signing in (for training, use
+`/trinity-rebuild/handbook`). The page and the chat's system context use the
+same revisioned sections from `packages/trinity-v2/src/lib/rebuild-knowledge.mjs`.
+The deployment selects its profile; chat payloads and recent conversation turns
+cannot select production/training mode or become trusted evidence. The handbook
+describes supported behavior, not the current health of a deployed service.
+
+The request flow is: browser → Worker authentication and input validation →
+core → Workers AI → claim check → generated text with no execution receipt.
+The handbook requires no inference and remains available if the model fails.
+It does not train model weights, store chat history, or import old Trinity data.
+
+For deployed Worker and service binding names, use `rebuild-dependencies.json`
+and `scripts/check-rebuild-dependencies.mjs`; the handbook is not a secret
+inventory. Review both when connections change, compare staging and production
+separately, and verify the actual target before calling an integration live.
+
+Smoke checklist:
+- Read the handbook after sign-in and confirm the environment in the heading.
+- Ask about the difference between a proposal, a send, and a payment; expect
+  no action claim or payment link.
+- Ask whether Trinity can control the Dell; the answer should distinguish a
+  signed status signal from command execution and point to the status page.
+- Ask if Trinity remembers messages after closing the tab; expect a short
+  explanation of tab context versus durable memory.
+- A commit and passing tests are not evidence of deployment or model quality.
+  After release, record the target, actual version, and observed owner flow.
+
 ## Cutover checklist
 
 1. Give the candidate an authenticated, isolated training route with its own model access.
@@ -26,8 +57,8 @@ capabilities, not live integrations.
 
 ## Cloudflare dev pilot
 
-The isolated cloud config adds a single Workers AI binding and no production services,
-storage, credentials, schedules, or execution endpoints. The only intended route is
+The isolated cloud config uses Workers AI, the dedicated training Hustle service and the
+signed status-only PC Bridge source, without legacy production services or command endpoints. The only intended route is
 `https://auru.dev/trinity-rebuild/` plus its own children. The runtime entry requires a
 matching Cloudflare Access audience from authenticated runtime context or a signed Access
 assertion. Configure `ACCESS_AUDIENCE` and `ACCESS_ISSUER` from the existing restricted

@@ -12,6 +12,7 @@ const paths = [mainModule, 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild
   'src/chat-inference.mjs',
   'src/lib/trinity-core-v2.mjs',
   'src/lib/foundation.mjs',
+  'src/lib/rebuild-knowledge.mjs',
   'src/lib/advisory-planner.mjs',
   'src/lib/tool-catalog.mjs',
   'src/lib/worker-runtime.mjs',

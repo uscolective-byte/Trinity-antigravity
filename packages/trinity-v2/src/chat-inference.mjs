@@ -1,4 +1,5 @@
 import { chatPolicy as systemPrompt, normalizeTrainingHistory } from './lib/foundation.mjs';
+import { getHandbookContext } from './lib/rebuild-knowledge.mjs';
 import { evaluateTruthPolicy, hasTrainingCompletionClaim } from './workers/truth-verifier.mjs';
 
 const MAX_BODY_BYTES = 16_384;
@@ -67,7 +68,7 @@ export default {
     try {
       const reply = await Promise.race([
         env.AI.run(model, { messages: [
-          { role: 'system', content: systemPrompt },
+          { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE)].filter(Boolean).join('\n\n') },
           ...input.history.flatMap(({ user, assistant }) => [
             { role: 'user', content: user }, { role: 'assistant', content: assistant },
           ]),

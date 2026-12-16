@@ -4,6 +4,8 @@ import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
+import { getHandbook } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+
 const stagingHost = 'auru.dev';
 const portalHost = 'auru.space';
 const stagingPrefix = '/trinity-rebuild';
@@ -64,7 +66,7 @@ const home = (prefix, mode) => html(
   '<h2>Štyri úvodné lekcie</h2><ul>' +
   lessonIds.map((id) => '<li><a href="' + prefix + '/learn/' + id + '">' + htmlEscape(getLesson(id).title) + '</a></li>').join('') +
   '</ul><p><a href="' + prefix + '/api/capabilities">Katalóg nástrojov</a> · <a href="' +
-  prefix + '/bridge-status">Stav PC Bridge</a></p>' +
+  prefix + '/bridge-status">Stav PC Bridge</a> · <a href="' + prefix + '/handbook">Príručka Trinity</a></p>' +
   '<h2>Rozhovor</h2><p>Kontext posledných troch výmen zostáva iba v tejto karte.</p><form id="chat"><label for="message">Správa</label><br><textarea id="message" rows="4" cols="44" required maxlength="4000"></textarea><br><button type="submit">Odoslať</button><button type="button" id="clear-chat">Vymazať kontext</button></form><p id="result" aria-live="polite"></p><script src="' + prefix + '/assets/chat.js" defer></script>',
 );
 
@@ -245,6 +247,14 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/handbook': {
+        if (request.method !== 'GET') return method('GET');
+        const handbook = getHandbook(env.REBUILD_MODE);
+        return html('<a href="' + prefix + '/">Späť</a><h1>Príručka Trinity</h1><p>' +
+          htmlEscape(handbook.title) + '</p><p>Verzia príručky: ' + htmlEscape(handbook.revision) + '</p>' +
+          handbook.sections.map(({ id, title, text }) => '<section id="' + htmlEscape(id) + '"><h2>' +
+            htmlEscape(title) + '</h2><p>' + htmlEscape(text) + '</p></section>').join(''));
+      }
       case '/assets/chat.js':
         return request.method === 'GET' ? new Response(staticChat, {
           headers: { ...headers, 'content-type': 'application/javascript; charset=utf-8' },

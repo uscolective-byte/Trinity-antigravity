@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Miniflare } from 'miniflare';
 const root = new URL('../', import.meta.url);
 const mainModule = 'src/workers/core-v2-candidate.mjs';
-const paths = [mainModule, 'src/lib/trinity-core-v2.mjs', 'src/lib/advisory-planner.mjs', 'src/chat-inference.mjs', 'src/lib/foundation.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs'];
+const paths = [mainModule, 'src/lib/trinity-core-v2.mjs', 'src/lib/advisory-planner.mjs', 'src/chat-inference.mjs', 'src/lib/foundation.mjs', 'src/lib/rebuild-knowledge.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs'];
 const modules = Object.fromEntries(await Promise.all(paths.map(async (path) =>
   [path, { type: 'esm', contents: await readFile(new URL(path, root), 'utf8') }],
 )));
