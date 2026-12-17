@@ -172,7 +172,8 @@ async function sendMessage(message, useDraft) {
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
       : message.toLowerCase() === '/archiv trinity' ? 'api/knowledge/archive'
       : webIntent?.kind === 'repo' ? 'api/web/repo'
-      : webIntent?.kind === 'page' ? 'api/web/page' : 'api/chat';
+      : webIntent?.kind === 'page' ? 'api/web/page' :
+        location.hostname === 'auru.space' ? 'api/workspace/chat' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -818,6 +819,11 @@ export default {
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'repo') : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
+      case '/api/workspace/chat':
+        // Match the workspace UI and chat handler to the same deployed portal version.
+        // The legacy main-worker route remains available to existing clients.
+        if (env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {
