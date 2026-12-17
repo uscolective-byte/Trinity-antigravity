@@ -7,7 +7,7 @@ import { Miniflare } from 'miniflare';
 
 const root = new URL('../../../', import.meta.url);
 const mainModule = 'Trinity/src/index.rebuild.js';
-const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
+const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-tool-check.mjs', 'Trinity/src/trinity-voice.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
   'src/workers/core-v2-candidate.mjs',
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',
@@ -82,4 +82,21 @@ test('workerd: explicit handbook lookup is deterministic without inference', asy
     assert.deepEqual(await response.json(), unknown);
   }
   assert.equal((await chat({ message: '/architektura-other' })).status, 503);
+});
+
+test('workerd: dedicated tool checks run the real local tools but never route ordinary chat', async () => {
+  const worker = await runtime.getWorker(name);
+  const local = 'http://127.0.0.1';
+  const ask = (message) => worker.fetch(local + '/api/tools/check', {
+    method: 'POST', headers: { origin: local, 'content-type': 'application/json' },
+    body: JSON.stringify({ message }),
+  });
+  const result = await ask('/over-nastroje');
+  assert.equal(result.status, 200);
+  const body = await result.json();
+  assert.equal(body.source.kind, 'runtime-tool-check');
+  assert.deepEqual(body.source.checks.map(({ status }) => status),
+    ['verified', 'verified', 'verified', 'unavailable', 'not-checked']);
+  assert.deepEqual(body.actionReceipts, []);
+  assert.equal((await ask('ordinary chat')).status, 400);
 });
