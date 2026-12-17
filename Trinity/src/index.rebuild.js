@@ -1,3 +1,4 @@
+import { installTrinityVoice } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
@@ -49,6 +50,7 @@ const turns = document.querySelector('#turns');
 const welcome = document.querySelector('#welcome');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
+const voice = (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
 let previous = '';
 let busy = false;
 let downloadUrl;
@@ -107,6 +109,7 @@ function addTurn(actor, message, user = false) {
 
 clear.addEventListener('click', () => {
   history.length = 0;
+  voice.reset();
   draftPage = undefined;
   resetDownload();
   turns.replaceChildren();
@@ -125,6 +128,7 @@ form.addEventListener('submit', (event) => {
 async function sendMessage(message, useDraft) {
   if (!message || busy) return;
   busy = true;
+  voice.reset();
   resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
   welcome.hidden = true;
@@ -164,6 +168,7 @@ async function sendMessage(message, useDraft) {
       showLocalFilePicker();
     }
     restore = !res.ok;
+    if (res.ok && reply.status === 'generated-text') voice.setReply(reply.text);
     if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
       if (history.length > 3) history.shift();

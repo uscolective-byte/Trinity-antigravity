@@ -104,6 +104,17 @@ export function renderPortal(prefix, mode, lessons, escape) {
           <button class="btn primary" type="submit">Odoslať ↑</button>
         </div>
       </form>
+      <section class="side-card" aria-label="Hlas Trinity">
+        <h2>Hlas Trinity</h2>
+        <label for="voice-language">Jazyk diktovania a prehrávania</label>
+        <select id="voice-language"><option value="sk-SK">Slovenčina</option><option value="en-GB">English</option></select>
+        <div class="actions">
+          <button class="btn" type="button" id="voice-dictate" aria-describedby="voice-privacy">Diktovať</button>
+          <button class="btn" type="button" id="voice-play" disabled>Prečítať odpoveď</button>
+        </div>
+        <p id="voice-privacy" class="hint">Diktovanie spracúva prehliadač a môže použiť svoju hlasovú službu. Do chatu odošleš len text, až keď to potvrdíš. Výber nemení jazyk textového chatu.</p>
+        <p id="voice-status" role="status" aria-live="polite"></p>
+      </section>
       <p class="hint mode-note" id="chat-privacy">Na ďalšiu odpoveď sa používa kontext posledných troch výmen z tejto karty.</p>
       <div class="quick">${shortlinks}</div>
       <section class="side-card"><h2>PC Bridge</h2>
