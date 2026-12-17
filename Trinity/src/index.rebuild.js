@@ -1,5 +1,5 @@
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
-import { installTrinityVoice } from './trinity-voice.mjs';
+import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
@@ -9,7 +9,12 @@ import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
-import { handleMobile } from './rebuild-mobile.mjs';
+import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
+import { readPublicPage } from './rebuild-public-reader.mjs';
+import { resolveWebIntent } from './rebuild-web-intent.mjs';
+import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
+import { voiceSessionClient, voiceSessionPanel } from './rebuild-voice-session.mjs';
+import { readReviewedArchive } from './rebuild-archive.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -41,6 +46,7 @@ const html = (content, options = {}) => new Response(
 );
 const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
+const resolveWebIntent = (${resolveWebIntent.toString()});
 const form = document.querySelector('#chat');
 const field = document.querySelector('#message');
 const result = document.querySelector('#result');
@@ -51,7 +57,10 @@ const turns = document.querySelector('#turns');
 const welcome = document.querySelector('#welcome');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
-const voice = (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
+const voice = (() => {
+  ${trinityVoiceClient}
+  return installTrinityVoice({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
+})();
 let previous = '';
 let busy = false;
 let downloadUrl;
@@ -123,6 +132,15 @@ clear.addEventListener('click', () => {
 });
 
 pc.addEventListener('click', () => sendMessage('/pc', false));
+form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
+  button.addEventListener('click', () => {
+    if (busy) return;
+    if (field.value.trim()) { field.focus(); return; }
+    field.value = button.dataset.compose;
+    field.focus();
+  });
+});
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   sendMessage(field.value.trim(), true);
@@ -147,7 +165,13 @@ async function sendMessage(message, useDraft) {
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
   try {
-    const endpoint = isToolCheck.test(message) ? 'api/tools/check' : 'api/chat';
+    const webIntent = resolveWebIntent(message);
+    const endpoint = isToolCheck.test(message) ? 'api/tools/check'
+      : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
+      : message.toLowerCase() === '/archiv trinity' ? 'api/knowledge/archive'
+      : webIntent?.kind === 'repo' ? 'api/web/repo'
+      : webIntent?.kind === 'page' ? 'api/web/page' :
+        location.hostname === 'auru.space' ? 'api/workspace/chat' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -260,10 +284,11 @@ function modulesPage(prefix, env, settings = false) {
     ['web','Vytvoriť web',info.web,'/web-builder','Otvoriť formulár'],
     ['hustle','Hustle',info.hustle,'/learn/hustle?proposal=custom','Pripraviť návrh ponuky'],
     ['wallet','Wallet',info.wallet,null,'Otvoriť tréningový Wallet ↗',wallet],
-    ['encrypted','Šifrované správy',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
+    ['encrypted','Šifrovaná poznámka',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
     ['search','Hľadať','Všeobecné webové vyhľadávanie nie je zapojené. Tréning má živý overiteľný verejný GitHub lookup.',null,'Otvoriť čítanie GitHubu v tréningu ↗',lookup],
     ['development','Vývoj',info.vyvoj,'/ops','Otvoriť prevádzku a schvaľovanie'],
     ['github','GitHub',info.github,'/github','Otvoriť pracovisko GitHub'],
+    ['phone','Telefón a SIM','Otvorí vytáčanie na tvojom zariadení. Bez priameho prístupu k eSIM.','/phone','Pripraviť vytáčanie'],
   ];
   const back = '<nav aria-label="Navigácia">' + anchor(prefix+'/', 'Späť na rozhovor') + '</nav>';
   if (settings) return html('<div class="ops">'+back+'<h1>Nastavenia</h1><p>Prostredie: '+environmentInfo(env)+
@@ -376,7 +401,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env, scope, diagnosticsOnly = false) {
+async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false, lookupOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -411,6 +436,70 @@ async function chat(request, url, env, scope, diagnosticsOnly = false) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (lookupOnly === 'archive') {
+    if (command.toLowerCase() !== '/archiv trinity' || Object.hasOwn(input,'webDraft')) return json({error:'invalid-archive-request'},400);
+    const archive=await readReviewedArchive(env.REVIEWED_KNOWLEDGE);
+    if (archive.state !== 'verified') return json({
+      status:'tool-text',text:'Overený archívny záznam teraz nie je dostupný. Nenahrádzam ho odhadom.',
+      source:{kind:'reviewed-r2-archive',state:archive.state},actionReceipts:[],
+    });
+    const data=archive.record;
+    return json({
+      status:'handbook-text',text:data.title+'\n'+data.sections.join('\n')+'\nZdroj: '+data.source+' · '+data.revision,
+      source:{kind:'reviewed-r2-archive',state:'verified',revision:data.revision},actionReceipts:[],
+    });
+  }
+  if (lookupOnly === 'voice') {
+    if (!command || command.length > 1000 || Object.keys(input).length !== 1) return json({error:'invalid-voice-turn'},400);
+    // Only the existing inference path is reachable; tools and chat commands are never dispatched here.
+    return coreRequest({kind:'chat',message:command},env);
+  }
+  if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  const webIntent = lookupOnly ? resolveWebIntent(command) : null;
+  if (lookupOnly === 'page') {
+    const result = webIntent?.kind === 'page' && !Object.hasOwn(input,'webDraft')
+      ? await readPublicPage(webIntent.argument) : {ok:false,reason:'not-allowed'};
+    if (!result.ok) return json({
+      status:'tool-text',text:({
+        'not-allowed':'Použi /precitaj s verejným odkazom na dokumentáciu Cloudflare, MDN alebo na podporu O2. Adresy s parametrami nepoužívam.',
+        redirect:'Stránka sa presmerovala. Vlož jej konečný verejný odkaz.',
+        empty:'Stránka nevrátila dostatok čitateľného textu.',
+        timeout:'Stránka neodpovedala načas.',
+      })[result.reason] || 'Verejnú stránku sa nepodarilo načítať.',
+      actionReceipts:[],
+    });
+    return json({
+      status:'tool-text',
+      text:result.title+'\nVerejný výňatok (nie celý obsah):\n'+result.lines.join('\n')+
+        '\nZdroj: '+result.source,
+      source:{kind:'public-page',url:result.source,observedAt:result.observedAt},
+      actionReceipts:[],
+    });
+  }
+  if (lookupOnly === 'repo') {
+    if (webIntent?.kind !== 'repo' || !webIntent.argument || Object.hasOwn(input, 'webDraft')) return json({
+      status:'tool-text',text:'Napíš „Pozri GitHub cloudflare/workers-sdk“ alebo použi /repo organizácia/repozitár.',actionReceipts:[],
+    });
+    const target = new URL('https://trinity.internal');
+    target.searchParams.set('repo',webIntent.argument);
+    const result = await githubLookup(target);
+    const data = await result.json();
+    if (!result.ok) return json({
+      status:'tool-text',text:({
+        'github-not-found':'GitHub nenašiel verejný repozitár. Súkromný repozitár týmto nástrojom nečítam.',
+        'github-rate-limited':'GitHub obmedzil neautorizované čítanie. Skús neskôr.',
+        'invalid-repo':'Použi formát organizácia/repozitár.',
+      })[data.error] || 'GitHub nevrátil overiteľný výsledok. Nič som nezmenila.',
+      actionReceipts:[],
+    });
+    const source = 'https://github.com/'+data.name;
+    return json({
+      status:'tool-text',
+      text:data.name+' · predvolená vetva: '+(data.defaultBranch || 'neuvedená')+
+        ' · hviezdičky: '+data.stars+(data.archived?' · archív':'')+'\nZdroj: '+source,
+      source:{kind:'public-github',url:source,observedAt:new Date().toISOString()},actionReceipts:[],
+    });
+  }
   const diagnostics = toolCheckCommand.exec(command);
   if (diagnosticsOnly && (!diagnostics || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-tool-check'}, 400);
   if (diagnostics && !Object.hasOwn(input, 'webDraft')) {
@@ -424,7 +513,8 @@ async function chat(request, url, env, scope, diagnosticsOnly = false) {
       } : undefined;
     return json(await toolCheck({
       clock: clockReply, calculate: toolReply, buildPage: buildStaticPage,
-      bridgeStatus: () => getBridgeState(env), inference, includeAI,
+      bridgeStatus: () => getBridgeState(env),
+      archiveStatus: () => readReviewedArchive(env.REVIEWED_KNOWLEDGE), inference, includeAI,
     }));
   }
   const webEdit = webEditCommand.exec(command);
@@ -659,6 +749,22 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/voice':
+        return request.method === 'GET'
+          ? html(voiceSessionPanel(prefix), {stylesheet:prefix+'/ops.css'}) : method('GET');
+      case '/assets/voice-session.js':
+        return request.method === 'GET' ? new Response(voiceSessionClient, {
+          headers:{...headers,'content-type':'application/javascript; charset=utf-8'},
+        }) : method('GET');
+      case '/api/voice/chat':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'voice') : method('POST');
+      case '/phone':
+        return request.method === 'GET'
+          ? html(phonePanel(prefix, env.REBUILD_MODE), {stylesheet:prefix+'/ops.css'}) : method('GET');
+      case '/assets/phone.js':
+        return request.method === 'GET' ? new Response(phoneClient, {
+          headers:{...headers,'content-type':'application/javascript; charset=utf-8'},
+        }) : method('GET');
       case '/modules':
       case '/settings':
         if (env.REBUILD_MODE === 'local-training') return json({error:'not-found'},404);
@@ -707,8 +813,21 @@ export default {
             fallback: 'podpis overený dočasnou zálohou',
           })[authSource] + '.</p>' : ''));
       }
+      case '/api/knowledge/archive':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'archive') : method('POST');
+      case '/api/knowledge/legacy':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, true) : method('POST');
+      case '/api/web/page':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'page') : method('POST');
+      case '/api/web/repo':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'repo') : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
+      case '/api/workspace/chat':
+        // Match the workspace UI and chat handler to the same deployed portal version.
+        // The legacy main-worker route remains available to existing clients.
+        if (env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {

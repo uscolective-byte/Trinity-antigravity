@@ -20,6 +20,7 @@
     "PC_BRIDGE_SIGNAL_PROFILE": "signed-dell-minute",
     "CHAT_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   },
+  "r2_buckets": [{ "binding": "REVIEWED_KNOWLEDGE", "bucket_name": "trinity-reviewed-knowledge" }],
   "d1_databases": [
     {
       "binding": "OPS_TICKETS",

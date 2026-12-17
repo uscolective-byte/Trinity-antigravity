@@ -176,7 +176,7 @@ test('main portal serves only authenticated owner training and rejects legacy en
   assert.equal((await worker.fetch(new Request('https://auru.dev/'), env, ctx)).status, 404);
   const home = await worker.fetch(make('/'), env, ctx);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /<h1 id="workspace-title">S čím ti pomôžem\?<\/h1>/);
+  assert.match(await home.text(), /<h1 id="workspace-title">Čo dnes spravíme\?<\/h1>/);
   assert.equal((await worker.fetch(make('/assets/chat.js'), env, ctx)).status, 200);
   for (const path of ['/pay/123', '/mcp', '/api/payments/status', '/api/system/actions/claim', '/api/webhook/test']) {
     assert.equal((await worker.fetch(make(path), env, ctx)).status, 404);
@@ -360,4 +360,35 @@ test('the chat clock reads the server instead of asking the model', async () => 
   assert.equal(answer.source.timeZone,'Europe/Bratislava');
   assert.ok(Date.parse(answer.source.observedAt)>=start && Date.parse(answer.source.observedAt)<=Date.now());
   assert.deepEqual(answer.actionReceipts,[]);
+});
+
+test('production workspace and its chat share one portal version; legacy chat still uses the main worker', async () => {
+  const {forwardProductionCore, serveMainWorkerChat} = await import('../src/main-core-routing.mjs');
+  const origin = 'https://auru.space';
+  const email = 'owner@example.test';
+  const owner = {access:{aud:'prod-fixture',getIdentity:async()=>({email})}};
+  const portalEnv = {REBUILD_MODE:'access-portal', ACCESS_AUDIENCE:'prod-fixture',ACCESS_OWNER_EMAIL:email};
+  const mainEnv = {...portalEnv,TRINITY_MAIN_CHAT_DIRECT:'true',
+    REBUILD_PORTAL_CORE:{fetch:(request) => worker.fetch(request, portalEnv, owner)}};
+  const gateway = async (request, access = owner) =>
+    await serveMainWorkerChat(request, mainEnv, access, worker) ??
+    await forwardProductionCore(request, {...mainEnv,
+      REBUILD_PORTAL_CORE:{fetch:(req) => worker.fetch(req, portalEnv, access)}});
+  const get = (path) => gateway(new Request(origin + path));
+  const postChat = (path, access, requestOrigin = origin) => gateway(new Request(origin + path, {
+    method:'POST', headers:{origin:requestOrigin,'content-type':'application/json'},
+    body:JSON.stringify({message:'/vypocitaj 6 * 7'}),
+  }), access);
+
+  assert.equal((await get('/')).status,200);
+  assert.match(await (await get('/assets/chat.js')).text(), /'api\/workspace\/chat'/);
+  const workspace = await postChat('/api/workspace/chat',owner);
+  const legacy = await postChat('/api/chat',owner);
+  assert.equal(workspace.status,200);
+  assert.equal(legacy.headers.get('x-trinity-chat-runtime'),'main-worker');
+  assert.match((await workspace.clone().json()).text, /42/);
+  assert.deepEqual(await workspace.json(),await legacy.json());
+  assert.equal((await postChat('/api/workspace/chat',null)).status,403);
+  assert.equal((await postChat('/api/workspace/chat',owner,'https://elsewhere.test')).status,403);
+  assert.equal((await request('/api/workspace/chat',post({message:'Ahoj'}))).status,404);
 });

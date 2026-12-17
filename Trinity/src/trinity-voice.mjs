@@ -1,4 +1,5 @@
-export function installTrinityVoice({ document, window, field, isBusy }) {
+// Serve source verbatim; bundling must not add free variables to browser code.
+export const trinityVoiceClient = String.raw`function installTrinityVoice({ document, window, field, isBusy }) {
   const unavailable = () => ({ reset() {}, setReply() {} });
   if (!window || typeof document.getElementById !== 'function') return unavailable();
   const language = document.getElementById('voice-language');
@@ -110,3 +111,4 @@ export function installTrinityVoice({ document, window, field, isBusy }) {
     },
   };
 }
+`;

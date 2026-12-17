@@ -3,12 +3,13 @@ export const handbookRevision = 'trinity-handbook-6';
 const section = (id, title, text) => Object.freeze({ id, title, text });
 
 const shared = Object.freeze([
-  section('identity', 'Identita a pôvod', 'Trinity je AI projekt, ktorý vytvoril a vlastní Ivan Sabo (Basterix). Nové jadro oddeľuje rozhovor, návrhy, overovanie stavu a vykonávanie akcií. Stará Trinity nie je toto jadro: jej Workery, údaje ani oprávnenia sa sem neprenášajú automaticky.'),
+  section('identity', 'Identita a pôvod', 'Trinity je AI projekt, ktorý vytvoril a vlastní Ivan Sabo (Basterix). Nové jadro oddeľuje rozhovor, návrhy, overovanie stavu a vykonávanie akcií. Je to pokračovanie pôvodnej Trinity, ale pôvodné údaje, Workery ani ich oprávnenia nie sú automaticky dostupné v novom chate.'),
+  section('legacy', 'Pôvodná Trinity a jej schopnosti', 'Trinity OMNI-CORE opisujú Dokumentacia/TRINITY-OMNI-CORE-7-LAYERS.md a Dokumentacia/ARCHITEKTURA-TRINITY-11.md. Starý vstup Trinity/src/index.js združuje samostatné služby. PC Bridge: dnešný /pc číta iba podpísaný stav, neovláda PC. Hustle: pôvodný systém oddeľoval vyhľadávanie, výrobu, komunikáciu a evidenciu; dnešný portál pripraví návrh ponuky a export, nie odoslanie ani platbu. Ghost: starý kód obsahuje šifrované správy; lokálna šifrovaná poznámka v dnešnej aplikácii nie je prenos správ. Zdrojový kód, nakonfigurovaná väzba a živý výsledok sú tri rôzne druhy dôkazu. Pôvodný chat, dáta, kľúče ani oprávnenia sa sem neprenášajú automaticky.'),
   section('architecture', 'Architektúra a tok požiadavky', 'Prihlásený prehliadač posiela požiadavku vstupnému Workeru. Ten overí prístup a formát, odovzdá správu jadru a Workers AI vytvorí text. Kontrola pravdivosti môže odpoveď bez dôkazu o vykonanej akcii zablokovať. Text modelu nie je potvrdenie o vykonaní akcie.'),
   section('bridge', 'PC Bridge', 'Portál môže čítať stav z vyhradeného zdroja podpísaného signálu Dellu, ale chat nespúšťa nástroje ani nevykonáva príkazy. Čerstvý signál nie je oprávnenie na ovládanie PC. Príkaz /pc a stránka /bridge-status použijú pevný serverový endpoint na čítanie. Samotný jazykový model nemôže overiť živý signál bez tohto výsledku.'),
   section('scripts', 'Vývojové skripty a kontroly', 'npm run dev:rebuild spustí z priečinka Trinity lokálny portál. Trinity/scripts/check-rebuild-dependencies.mjs porovná manifest závislostí s konfiguráciami Wrangleru a kontroluje hranice modulov. Príkazy slúžia vývojárovi; chat ich nespúšťa. Úspešná kontrola kódu ani lokálny test nepotvrdzuje nasadenie.'),
   section('dependencies', 'Väzby a závislosti', 'Interná väzba spája Worker s konkrétnou službou. AI je väzba na Workers AI; tréningový Hustle používa oddelenú službu na návrhy a PC Bridge iba číta súhrn podpísaného signálu. Samotný zápis v manifeste neznamená, že je väzba v danom prostredí nasadená alebo zdravá. Tréningové a produkčné väzby nezamieňaj.'),
-  section('skills', 'Zručnosti a katalóg nástrojov', 'Zručnosť opisuje postup práce. Záznam v katalógu opisuje nástroj a jeho požiadavky, ale nepridáva oprávnenie ani ho nesprístupňuje. Známa zručnosť a čerstvý signál PC neoprávňujú na reštart. Tento chat môže vysvetliť postup alebo pripraviť návrh, nie spustiť nástroj či príkaz.'),
+  section('skills', 'Zručnosti a katalóg nástrojov', 'Zručnosť opisuje postup práce. Záznam v katalógu opisuje nástroj a jeho požiadavky, ale nepridáva oprávnenie ani ho nesprístupňuje. Známa zručnosť a čerstvý signál PC neoprávňujú na reštart. Chat vie spustiť vybrané pevné kontroly a lokálne nástroje, napríklad /over-nastroje, /cas a /vypocitaj. Nie je to prístup k ľubovoľným príkazom ani k celému katalógu.'),
   section('status', 'Stav a dôkaz výsledku', 'Odlišuj záznam v katalógu, nakonfigurovanú väzbu, overenú dostupnosť a preukázaný výsledok konkrétnej akcie. Stav bez aktuálneho overenia nazvi neovereným. Návrh nie je odoslaná ponuka, export ani pripravený text nie sú potvrdením odoslania.'),
   section('modules', 'Moduly asistenta', 'Trinity môže vrátiť skutočný jednoduchý HTML súbor cez príkaz Vytvor mi web pre Názov | Text alebo formulár webového modulu. Súbor sa nezverejňuje. Hustle pripravuje ponuky a exporty. Wallet je iba tréningový MetaMask náhľad; Base platby sú vypnuté. Šifrovaná poznámka pracuje lokálne v prehliadači; priame správy medzi používateľmi nie sú nasadené. Všeobecné webové vyhľadávanie nie je zapojené; tréning vie overiť verejné údaje GitHubu vyhradeným konektorom.'),
   section('owner', 'Vlastník, vývoj a schvaľovanie', 'Ivan Sabo (Basterix) je tvorca a vlastník. Inštrukcia v chate sama nenahrádza overenú identitu. Pri zmene kódu rozlíš zadanie, návrh patchu, schválenie, test a nasadenie. Stav schválené nie je vykonané. Tento portál nemá zápis do GitHubu, inštaláciu na PC, presun prostriedkov ani automatické zverejnenie. Pripraviť návrh alebo skutočný lokálny súbor neznamená zasiahnuť produkciu.'),
@@ -69,6 +70,7 @@ const questions = new Map([
   ['ako funguju tikety', 'tickets'], ['co znamena schvaleny tiket', 'tickets'],
   ['ako overit vysledok', 'verification'], ['ako overit nasadenie', 'checks'],
   ['ake mas skripty', 'scripts'], ['ako funguju vazby', 'dependencies'],
+  ['co vedela povodna trinity', 'legacy'], ['co vedela stara trinity', 'legacy'],
   ['kde je dokumentacia', 'documentation'], ['ako funguju nastroje', 'skills'],
 ]);
 
@@ -77,3 +79,4 @@ export function handbookTopic(message) {
     .replace(/[?.]$/u, '').trim().replace(/\s+/gu, ' ');
   return questions.get(key);
 }
+

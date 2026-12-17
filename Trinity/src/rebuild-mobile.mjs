@@ -57,7 +57,7 @@ async function boundedJSON(response) {
   } finally { reader.releaseLock(); }
 }
 
-async function githubLookup(url, fetcher, timeoutMs) {
+export async function githubLookup(url, fetcher = globalThis.fetch, timeoutMs = 3500) {
   const values = url.searchParams.getAll('repo');
   const match = values.length === 1 && repoName.exec(values[0].trim());
   if (!match || match[2] === '.' || match[2] === '..') return json({ error: 'invalid-repo' }, 400);

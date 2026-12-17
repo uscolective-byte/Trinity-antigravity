@@ -42,6 +42,19 @@ export function assertWorkerBindings(name, expected, actual) {
   }
 }
 
+export function assertReviewedKnowledgeBinding(name, declared, bindings) {
+  const wants = name === 'trinity-rebuild-portal';
+  if (!wants) {
+    if (declared !== undefined || bindings !== undefined) throw new Error('R2 is not allowed for ' + name);
+    return;
+  }
+  if (!declared || declared.binding !== 'REVIEWED_KNOWLEDGE' ||
+      declared.bucket !== 'trinity-reviewed-knowledge' || Object.keys(declared).length !== 2 ||
+      !Array.isArray(bindings) || bindings.length !== 1 ||
+      bindings[0]?.binding !== declared.binding || bindings[0]?.bucket_name !== declared.bucket ||
+      Object.keys(bindings[0] ?? {}).length !== 2) throw new Error('Reviewed R2 target drift: ' + name);
+}
+
 export async function inspectRebuildDependencies() {
   const { schemaVersion, components } = await readJson('Trinity/rebuild-dependencies.json');
   if (schemaVersion !== 1) throw new Error('Unsupported Trinity dependency manifest');
@@ -66,11 +79,12 @@ export async function inspectRebuildDependencies() {
     if (config.name !== name || config.workers_dev !== false || config.preview_urls !== false ||
         Object.hasOwn(config, 'env')) throw new Error('Unexpected Worker target or exposure: ' + name);
     assertWorkerBindings(name, component.services, config.services ?? []);
-    const forbidden = ['routes', 'route', 'kv_namespaces', 'r2_buckets',
+    const forbidden = ['routes', 'route', 'kv_namespaces',
       'triggers', 'queues', 'workflows', 'durable_objects'];
     if (forbidden.some((key) => Object.hasOwn(config, key))) {
       throw new Error('Unexpected state, public route or side-effect binding: ' + name);
     }
+    assertReviewedKnowledgeBinding(name, component.reviewedKnowledge, config.r2_buckets);
     const databases = config.d1_databases ?? [];
     const expectedDb = component.opsDatabase;
     if (databases.length !== (expectedDb ? 1 : 0) || (expectedDb && (
@@ -95,9 +109,12 @@ export async function inspectLiveSnapshot(snapshot) {
       ({ name: binding, service, entrypoint }) => ({ binding, service, entrypoint }),
     );
     assertWorkerBindings(name, components[name].services, dependencies);
+    const liveR2 = live.bindings.filter(item => item.type === 'r2_bucket').map(item =>
+      ({binding:item.name,bucket_name:item.bucket_name}));
+    assertReviewedKnowledgeBinding(name, components[name].reviewedKnowledge, liveR2.length ? liveR2 : undefined);
     if (new Set(live.bindings.map((item) => item.name)).size !== live.bindings.length ||
         components[name].platform.some((binding) => !live.bindings.some((item) => item.name === binding)) ||
-        live.bindings.some((item) => !['plain_text', 'ai', 'service'].includes(item.type) &&
+        live.bindings.some((item) => !['plain_text', 'ai', 'service', 'r2_bucket'].includes(item.type) &&
           !(name === 'trinity-rebuild-pc-heartbeat' && item.name === 'BRIDGE_STATE' &&
             item.type === 'durable_object_namespace') &&
           !(components[name].opsDatabase && item.name === 'OPS_TICKETS' && item.type === 'd1' &&
