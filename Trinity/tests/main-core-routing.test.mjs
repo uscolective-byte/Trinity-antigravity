@@ -46,7 +46,7 @@ test('a provider exception fails closed rather than exposing the legacy router',
 test('opt-in main Worker runs the real chat handler and never delegates the request', async () => {
   const env = {
     TRINITY_MAIN_CHAT_DIRECT:'true', ACCESS_OWNER_EMAIL:'owner@example.test', ACCESS_AUDIENCE:'owner-aud',
-    TRINITY_GITHUB_ISSUES_TOKEN:'do-not-project', DB:{}, REBUILD_PORTAL_CORE:{fetch(){assert.fail('never forward direct chat');}},
+    TRINITY_GITHUB_ISSUES_TOKEN:'do-not-project', DB:{}, OPS_TICKETS:{}, CHAT_MEMORY:{}, REBUILD_PORTAL_CORE:{fetch(){assert.fail('never forward direct chat');}},
   };
   const chat=()=>new Request('https://auru.space/api/chat',{
     method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
@@ -55,7 +55,8 @@ test('opt-in main Worker runs the real chat handler and never delegates the requ
   assert.equal((await serveMainWorkerChat(chat(),env,{},portal)).status,403);
   const ctx={access:{aud:'owner-aud',getIdentity:async()=>({email:'owner@example.test'})}};
   const guarded={fetch(req,scoped,context){
-    for(const key of ['TRINITY_GITHUB_ISSUES_TOKEN','DB','REBUILD_PORTAL_CORE']) assert.ok(!(key in scoped));
+    assert.equal(scoped.CHAT_MEMORY,env.CHAT_MEMORY);
+    for(const key of ['TRINITY_GITHUB_ISSUES_TOKEN','DB','OPS_TICKETS','REBUILD_PORTAL_CORE']) assert.ok(!(key in scoped));
     return portal.fetch(req,scoped,context);
   }};
   const result=await serveMainWorkerChat(chat(),env,ctx,guarded);

@@ -304,6 +304,12 @@ function modulesPage(prefix, env, settings = false) {
       anchor(path ? prefix+path : external,action)+'</li>').join('')+'</ul></div>',{stylesheet:prefix+'/ops.css'});
 }
 
+// Production has no fallback to ticket storage or the legacy database.
+function chatMemory(env) {
+  if (env.REBUILD_MODE === 'access-training') return env.OPS_TICKETS;
+  if (env.REBUILD_MODE === 'access-portal') return env.CHAT_MEMORY;
+}
+
 function chatCapabilities(env, scope) {
   const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
   const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
@@ -312,7 +318,7 @@ function chatCapabilities(env, scope) {
     chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
     'Viem otvoriť svoju príručku cez /architektura. Použi /cas, /katalog, /skripty alebo /vypocitaj 12,5 * 4. Príkaz /over-nastroje spustí skutočnú kontrolu bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
-    ...(env.REBUILD_MODE === 'access-training' && scope && env.OPS_TICKETS?.prepare ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
+    ...(scope && chatMemory(env)?.prepare && chatMemory(env)?.batch ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
     'Viem vytvoriť HTML súbor pre jednoduchú stránku bez zverejnenia.',
     'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
@@ -558,8 +564,8 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       source:{kind:'module-map'},actionReceipts:[]});
   }
   if (/^\/memory(?:\s|$)/iu.test(command)) {
-    if (env.REBUILD_MODE !== 'access-training') return json({status:'memory-text',text:'Súkromná poznámka je zapnutá iba v oddelenom tréningu.',actionReceipts:[]},403);
-    return memoryRequest(command, env.OPS_TICKETS, scope,
+    if (env.REBUILD_MODE !== 'access-training' && !chatMemory(env)) return json({status:'memory-text',text:'Pamäť nie je v tomto prostredí zapnutá.',actionReceipts:[]},403);
+    return memoryRequest(command, chatMemory(env), scope,
       message => coreRequest({ kind: 'chat', message }, env));
   }
   const clock = clockReply(command);

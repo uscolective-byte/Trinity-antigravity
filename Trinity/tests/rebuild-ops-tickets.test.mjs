@@ -79,12 +79,12 @@ test('memory isolates authenticated owners, environments and model context', asy
   const { default: worker } = await import('../src/index.rebuild.js');
   const owner = 'first@example.test', other = 'second@example.test';
   const calls = [];
-  const send = async (message, email = owner, stage = true) => {
+  const send = async (message, email = owner, stage = true, memory = undefined) => {
     const base = stage ? 'https://auru.dev/trinity-rebuild' : 'https://auru.space';
     const env = {
       ACCESS_AUDIENCE: 'fixture', REBUILD_MODE: stage ? 'access-training' : 'access-portal',
       ...(stage ? { OPS_OWNER_EMAILS: owner + ',' + other } : { ACCESS_OWNER_EMAIL: owner, ACCESS_ADDITIONAL_OWNERS: other }),
-      OPS_TICKETS: db, CHAT_MODEL: '@cf/test/model', AI: {
+      CHAT_MEMORY: memory, OPS_TICKETS: db, CHAT_MODEL: '@cf/test/model', AI: {
         run: async (_, { messages }) => { calls.push(messages); return { response: 'Sample response' }; },
       },
     };
@@ -105,6 +105,11 @@ test('memory isolates authenticated owners, environments and model context', asy
   assert.doesNotMatch(await (await send('/memory read', other)).text(), /violet-4321/);
   assert.doesNotMatch(await (await send('/memory read', owner, false)).text(), /violet-4321/);
   assert.equal(calls.length, 0);
+  const production = await send('/memory save orange-4321', owner, false, db);
+  assert.equal(production.status, 200);
+  assert.match(await (await send('/memory read', owner, false, db)).text(), /orange-4321/);
+  assert.doesNotMatch(await (await send('/memory read', other, false, db)).text(), /orange-4321/);
+  assert.match(await (await send('/memory read')).text(), /violet-4321/);
   await send('Hello');
   await send('/memory ask What color?');
   assert.doesNotMatch(JSON.stringify(calls[0]), /violet-4321/);
@@ -113,5 +118,5 @@ test('memory isolates authenticated owners, environments and model context', asy
   const forgotten = await (await send('/memory forget')).json();
   assert.equal(forgotten.actionReceipts[0].operation, 'forget');
   assert.doesNotMatch(await (await send('/memory read')).text(), /violet-4321/);
-  assert.equal((await db.prepare('SELECT count(*) AS n FROM rebuild_memory_audit').first()).n, 2);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM rebuild_memory_audit').first()).n, 3);
 });
