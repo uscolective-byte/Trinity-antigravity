@@ -12,6 +12,7 @@ import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
 import { resolveWebIntent } from './rebuild-web-intent.mjs';
+import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -285,6 +286,7 @@ function modulesPage(prefix, env, settings = false) {
     ['search','Hľadať','Všeobecné webové vyhľadávanie nie je zapojené. Tréning má živý overiteľný verejný GitHub lookup.',null,'Otvoriť čítanie GitHubu v tréningu ↗',lookup],
     ['development','Vývoj',info.vyvoj,'/ops','Otvoriť prevádzku a schvaľovanie'],
     ['github','GitHub',info.github,'/github','Otvoriť pracovisko GitHub'],
+    ['phone','Telefón a SIM','Otvorí vytáčanie na tvojom zariadení. Bez priameho prístupu k eSIM.','/phone','Pripraviť vytáčanie'],
   ];
   const back = '<nav aria-label="Navigácia">' + anchor(prefix+'/', 'Späť na rozhovor') + '</nav>';
   if (settings) return html('<div class="ops">'+back+'<h1>Nastavenia</h1><p>Prostredie: '+environmentInfo(env)+
@@ -720,6 +722,13 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/phone':
+        return request.method === 'GET'
+          ? html(phonePanel(prefix, env.REBUILD_MODE), {stylesheet:prefix+'/ops.css'}) : method('GET');
+      case '/assets/phone.js':
+        return request.method === 'GET' ? new Response(phoneClient, {
+          headers:{...headers,'content-type':'application/javascript; charset=utf-8'},
+        }) : method('GET');
       case '/modules':
       case '/settings':
         if (env.REBUILD_MODE === 'local-training') return json({error:'not-found'},404);

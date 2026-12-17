@@ -99,6 +99,7 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 /* First-screen launchers use the same guarded routes as their modules. */
 .signal-launch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 15px}
 .signal-launch a{display:flex;flex-direction:column;justify-content:center;min-height:59px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;color:var(--text);text-decoration:none;font-size:.88rem;font-weight:700;line-height:1.24}
+.phone-panel [hidden]{display:none!important}.phone-panel #phone-target{display:block;width:min(100%,23rem);margin-block:8px;padding:10px;font:inherit;color:inherit;background:var(--inset);border:1px solid var(--line);border-radius:8px}
 .signal-launch a:hover{border-color:var(--signal);background:#242d1b}.signal-launch small{color:var(--muted);font-size:.71rem;font-weight:500;line-height:1.35;margin-top:3px}
 @media(max-width:390px){.signal-launch{gap:5px}.signal-launch a{padding:7px 6px;font-size:.78rem}}
 .signal-room :focus-visible{outline:2px solid var(--signal);outline-offset:3px}
@@ -140,6 +141,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           ${local ? '' : launcher('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
           ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
           ${launcher('/web-builder','Web Builder','Vytvorí HTML')}
+          ${launcher('/phone','Telefón a SIM','Otvorí vytáčanie')}
         </nav>
         <div class="welcome" id="welcome">
           <div class="signal-shortcuts" aria-label="Rýchle zadania">

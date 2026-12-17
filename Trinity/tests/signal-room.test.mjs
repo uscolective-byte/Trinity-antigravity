@@ -147,3 +147,26 @@ test('Natural web intent is explicit, single-target and cannot cross into anothe
     assert.equal(ok.source.url,target);assert.equal(calls,1);
   } finally {globalThis.fetch=old;}
 });
+test('Phone UI keeps the number local and prepares only an explicit safe dial link',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const req=path=>portal.fetch(new Request('http://localhost'+path),{REBUILD_MODE:'local-training'});
+  const html=await (await req('/phone')).text();
+  assert.match(html,/O2\/eSIM: nepripojené/);assert.doesNotMatch(html,/<form\b/);
+  const callbacks={};
+  const input={value:'',addEventListener:(name,fn)=>{callbacks[name]=fn;}};
+  const dial={hidden:false,href:'',removeAttribute(name){delete this[name];}};
+  const status={textContent:''};
+  const window={addEventListener:(name,fn)=>{callbacks[name]=fn;}};
+  const lookup={'phone-target':input,'phone-dial':dial,'phone-feedback':status};
+  runInNewContext(await (await req('/assets/phone.js')).text(),{document:{getElementById:k=>lookup[k]},window,
+    fetch:()=>assert.fail('Number may not be sent over the network')});
+  assert.equal(dial.hidden,true);
+  for(const sample of ['112','*123#','+421900000000;ext=2','javascript:alert(1)','+00000000']) {
+    input.value=sample;callbacks.input();
+    assert.equal(dial.href,undefined);assert.equal(dial.hidden,true);
+  }
+  input.value='+421 900 000 000';callbacks.input();
+  assert.equal(dial.href,'tel:+421900000000');assert.equal(dial.hidden,false);
+  callbacks.pagehide();assert.equal(input.value,'');assert.equal(dial.href,undefined);
+  assert.equal((await portal.fetch(new Request('https://auru.space/phone'),{REBUILD_MODE:'access-portal'})).status,403);
+});

@@ -57,3 +57,15 @@ same-origin requests and the tool's allowlist. Text from GitHub or a public
 page cannot start another tool. Ordinary chat, hypothetical examples and
 combined actions have no automatic web execution. Existing slash commands
 remain supported. Tool outputs are plain text and carry a source on success.
+
+## Phone and SIM boundary
+
+The `/phone` UI prepares an international number locally and exposes a
+user-clicked `tel:` link. It never schedules a call, auto-clicks, transfers an
+eSIM, selects a SIM, uploads the number or reads Android data. Honor's dialer
+handles the call and user confirmation. Trinity cannot observe dialing success.
+
+A future phone integration must have three separately verified states:
+device paired, an explicit action authorized, and an independently verified
+result. An unpaired phone or a network data plan does not grant SIM access.
+Regression training uses test numbers only and never places real calls.
