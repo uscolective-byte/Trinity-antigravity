@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { assertReviewedKnowledgeBinding, inspectRebuildDependencies } from '../scripts/check-rebuild-dependencies.mjs';
 const read = async s=>JSON.parse(await readFile(new URL('../wrangler.rebuild'+s+'.jsonc',import.meta.url),'utf8'));
 
 test('local training, cloud training and public-domain portal are distinct deployment targets',async()=>{
@@ -16,7 +17,7 @@ test('local training, cloud training and public-domain portal are distinct deplo
  for(const config of [local,stage,portal,draft]){
   assert.equal(config.workers_dev,false);
   assert.equal(config.preview_urls,false);
-  for(const k of ['routes','route','kv_namespaces','triggers','r2_buckets']) assert.equal(Object.hasOwn(config,k),false);
+  for(const k of ['routes','route','kv_namespaces','triggers']) assert.equal(Object.hasOwn(config,k),false);
  }
  assert.equal(local.services,undefined);
  assert.equal(local.d1_databases,undefined);
@@ -47,4 +48,19 @@ test('release dependency validation blocks cycles, missing Workers and default R
  assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[call('b')]),/entrypoint drift/);
  assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[call('legacy','BridgeSummary')]),/entrypoint drift/);
  assert.throws(()=>assertWorkerBindings('a',[call('b','BridgeSummary')],[{...call('b','BridgeSummary'), environment:'legacy'}]),/entrypoint drift/);
+});
+
+
+test('Only the documented reviewed R2 bucket is accepted, and only on the portal',async()=>{
+ const declared={binding:'REVIEWED_KNOWLEDGE',bucket:'trinity-reviewed-knowledge'};
+ const expected=[{binding:'REVIEWED_KNOWLEDGE',bucket_name:'trinity-reviewed-knowledge'}];
+ const portal=await read('-portal');
+ assert.deepEqual(portal.r2_buckets,expected);
+ for(const suffix of ['', '-stage', '-hustle-draft']) assert.equal(Object.hasOwn(await read(suffix),'r2_buckets'),false);
+ assert.doesNotThrow(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,expected));
+ assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-training',undefined,expected),/not allowed/);
+ assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,[{...expected[0],bucket_name:'trinity'}]),/target drift/);
+ assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,[...expected,...expected]),/target drift/);
+ assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared),/target drift/);
+ await inspectRebuildDependencies();
 });

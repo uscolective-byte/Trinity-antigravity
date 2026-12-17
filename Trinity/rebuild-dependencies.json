@@ -61,6 +61,10 @@
       "opsDatabase": {
         "name": "trinity-rebuild-ops-prod",
         "id": "96f939c4-6884-4821-876d-224a68e8b4e3"
+      },
+      "reviewedKnowledge": {
+        "binding": "REVIEWED_KNOWLEDGE",
+        "bucket": "trinity-reviewed-knowledge"
       }
     }
   }

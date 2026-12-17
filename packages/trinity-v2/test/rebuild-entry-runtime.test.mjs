@@ -26,7 +26,7 @@ const name = 'trinity-rebuild-training-runtime';
 const config = JSON.parse(await readFile(new URL('Trinity/wrangler.rebuild.jsonc', root), 'utf8'));
 const runtime = new Miniflare({ host: '127.0.0.1', port: 0, workers: [{ config: {
   name, compatibilityDate: config.compatibility_date, manifest: { mainModule, modulesRoot: fileURLToPath(root), modules },
-  env: { REBUILD_MODE: { type: 'text', value: 'local-training' } },
+  env: { REBUILD_MODE: { type: 'text', value: 'local-training' }, REVIEWED_KNOWLEDGE: {type:'r2',name:'reviewed-training-fixture'} },
 } }] });
 after(() => runtime.dispose());
 
@@ -101,3 +101,20 @@ test('workerd: dedicated tool checks run the real local tools but never route or
   assert.equal((await ask('ordinary chat')).status, 400);
 });
 
+test('workerd: reviewed record read through an isolated R2 runtime binding',async()=>{
+  const bucket=await runtime.getR2Bucket('REVIEWED_KNOWLEDGE',name);
+  const objectKey='reviewed/legacy-v030-overview-r1.json';
+  const record="{\"schema\":\"trinity-reviewed-archive-v1\",\"revision\":\"legacy-v030-overview-r1\",\"title\":\"Pôvodná Trinity v0.3.0\",\"source\":\"Cloudflare R2, README archívu v0.3.0-complete-deploy\",\"sections\":[\"Archív opisuje Trinity ako platformu na koordináciu AI agentov.\",\"README uvádza Workers AI na modely, D1 na dáta a samostatné Durable Objects pre hlavného agenta, chat a Guardian.\",\"Záznam je historický prehľad. Nepotvrdzuje, že dnes fungujú pôvodné väzby, ani neobsahuje staré správy, kľúče alebo konfiguračné hodnoty.\"]}";
+  const worker=await runtime.getWorker(name);
+  const local='http://127.0.0.1';
+  const call=async()=>await (await worker.fetch(local+'/api/knowledge/archive',{
+    method:'POST',headers:{origin:local,'content-type':'application/json'},
+    body:JSON.stringify({message:'/archiv trinity'}),
+  })).json();
+  assert.equal((await call()).source.state,'unavailable');
+  await bucket.put(objectKey,record);
+  const result=await call();
+  assert.equal(result.source.state,'verified');assert.match(result.text,/v0\.3\.0/);assert.deepEqual(result.actionReceipts,[]);
+  await bucket.put(objectKey,record.replace('D1','KV'));
+  assert.equal((await call()).source.state,'unverified');
+});
