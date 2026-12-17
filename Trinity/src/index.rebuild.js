@@ -1,7 +1,9 @@
+import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
+import { installTrinityVoice } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
-import { toolReply } from './rebuild-tools.mjs';
+import { clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
@@ -37,6 +39,7 @@ const html = (content, options = {}) => new Response(
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
       (options.stylesheet ? "; style-src 'self'" : ''), } },
 );
+const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
 const form = document.querySelector('#chat');
 const field = document.querySelector('#message');
@@ -48,9 +51,13 @@ const turns = document.querySelector('#turns');
 const welcome = document.querySelector('#welcome');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
+const voice = (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
 let previous = '';
 let busy = false;
 let downloadUrl;
+let draftPage;
+const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
+const isToolCheck = new RegExp(${JSON.stringify(toolCheckCommand.source)}, 'iu');
 function resetDownload() {
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = undefined;
@@ -104,6 +111,8 @@ function addTurn(actor, message, user = false) {
 
 clear.addEventListener('click', () => {
   history.length = 0;
+  voice.reset();
+  draftPage = undefined;
   resetDownload();
   turns.replaceChildren();
   previous = '';
@@ -121,19 +130,25 @@ form.addEventListener('submit', (event) => {
 async function sendMessage(message, useDraft) {
   if (!message || busy) return;
   busy = true;
+  voice.reset();
   resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
   welcome.hidden = true;
   if (previous) addTurn('Trinity', previous);
   addTurn('Ty', useDraft ? message : 'Overiť stav PC');
   const recent = [...history];
-  const payload = () => JSON.stringify(recent.length ? { message, history: recent } : { message });
+  const payload = () => JSON.stringify({
+    message,
+    ...(recent.length ? { history: recent } : {}),
+    ...(draftPage && isWebEdit.test(message) ? { webDraft: draftPage } : {}),
+  });
   while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();
   if (useDraft) field.value = '';
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
   try {
-    const res = await fetch(new URL('api/chat', location.href), {
+    const endpoint = isToolCheck.test(message) ? 'api/tools/check' : 'api/chat';
+    const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
     });
@@ -149,12 +164,14 @@ async function sendMessage(message, useDraft) {
       result.append(document.createElement('br'), shortcut);
     }
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
+      draftPage = reply.artifact.draft;
       showPageDownload(reply.artifact.html);
     }
     if (res.ok && reply.status === 'module-text' && reply.next === 'local-file-preview') {
       showLocalFilePicker();
     }
     restore = !res.ok;
+    if (res.ok && reply.status === 'generated-text') voice.setReply(reply.text);
     if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
       if (history.length > 3) history.shift();
@@ -202,9 +219,25 @@ const capabilitiesQuestion = /^(?:\/nastroje|čo (?:vieš|dokážeš|môžeš)(?
 
 const moduleCommand = /^\/(moduly|wallet|hustle|sifrovanie|web|vyvoj|github)$/iu;
 const appearanceCommand = /^(?:trinity[, ]+)?(?:zme[ňn]|uprav)(?:\s+\S+){0,4}\s+(?:farbu|ui|vzh[ľl]ad|rozhranie)(?:\s|[.!?]|$)/iu;
-const websiteCommand = /^(?:\/web\s+|vytvor(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
+const websiteCommand = /^(?:trinity[, ]+)?(?:\/web\s+|(?:vytvor|postav|sprav|urob)(?: mi)? (?:webov[úu] str[áa]nku|webstr[áa]nku|web)(?:[ 	]+(?:pre[ 	]+)?|(?=$|[.!?])))([\s\S]*)$/iu;
 const environmentInfo = (env) => env.REBUILD_MODE === 'access-portal' ? 'Produkcia' :
   env.REBUILD_MODE === 'access-training' ? 'Tréning' : 'Lokálne';
+
+function isPageDraft(draft) {
+  return draft && typeof draft === 'object' && !Array.isArray(draft) &&
+    Object.keys(draft).length === 3 && typeof draft.title === 'string' &&
+    draft.title.trim().length > 0 && draft.title.length <= 100 &&
+    typeof draft.description === 'string' && draft.description.trim().length > 0 &&
+    draft.description.length <= 2000 && ['plain', 'polished'].includes(draft.variant);
+}
+
+function pageDraftReply(draft, text) {
+  if (!isPageDraft(draft)) return json({status:'module-text',
+    text:'Názov môže mať najviac 100 znakov a text 2 000 znakov.',actionReceipts:[]});
+  return json({status:'web-artifact',text,artifact:{
+    html:buildStaticPage(draft.title,draft.description,draft.variant), draft,
+  },actionReceipts:[]});
+}
 
 function moduleKnowledge(env) {
   const local = env.REBUILD_MODE === 'local-training';
@@ -252,7 +285,7 @@ function chatCapabilities(env, scope) {
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
   const parts = [
     chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura. Použi /katalog, /skripty alebo /vypocitaj 12,5 * 4.',
+    'Viem otvoriť svoju príručku cez /architektura. Použi /cas, /katalog, /skripty alebo /vypocitaj 12,5 * 4. Príkaz /over-nastroje spustí skutočnú kontrolu bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     ...(env.REBUILD_MODE === 'access-training' && scope && env.OPS_TICKETS?.prepare ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
@@ -337,7 +370,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env, scope) {
+async function chat(request, url, env, scope, diagnosticsOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -364,13 +397,49 @@ async function chat(request, url, env, scope) {
     reader.cancel().catch(() => {});
     return json({ error: 'invalid-message' }, 400);
   } finally { reader.releaseLock(); }
-  if (!input || typeof input !== 'object' || Object.keys(input).some((key) => key !== 'message' && key !== 'history') || typeof input.message !== 'string') {
+  if (!input || typeof input !== 'object' || Object.keys(input).some((key) =>
+    !['message', 'history', 'webDraft'].includes(key)) || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
   }
   if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  const diagnostics = toolCheckCommand.exec(command);
+  if (diagnosticsOnly && (!diagnostics || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-tool-check'}, 400);
+  if (diagnostics && !Object.hasOwn(input, 'webDraft')) {
+    const includeAI = Boolean(diagnostics[1]);
+    const inference = typeof env?.AI?.run === 'function' && typeof env?.CHAT_MODEL === 'string' && env.CHAT_MODEL.startsWith('@cf/')
+      ? async (message) => {
+        const response = await coreRequest({kind:'chat', message}, env);
+        if (!response.ok) { await response.body?.cancel(); return null; }
+        const data = await response.json();
+        return data.status === 'generated-text' ? data.text : null;
+      } : undefined;
+    return json(await toolCheck({
+      clock: clockReply, calculate: toolReply, buildPage: buildStaticPage,
+      bridgeStatus: () => getBridgeState(env), inference, includeAI,
+    }));
+  }
+  const webEdit = webEditCommand.exec(command);
+  if (Object.hasOwn(input, 'webDraft') && (!webEdit || !isPageDraft(input.webDraft))) {
+    return json({error: 'invalid-web-draft'}, 400);
+  }
+  if (webEdit) {
+    const draft = input.webDraft;
+    if (!draft) return json({status:'module-text',
+      text:'V tejto karte ešte nemám web na úpravu. Zadaj „Postav mi web pre Názov | Text stránky“. Zverejnený web som nezmenila.',
+      actionReceipts:[]});
+    const polish = /^vylep[šs]i$/iu.test(webEdit[1]);
+    const description = webEdit[2]?.trim();
+    if (!polish && !description) return json({status:'module-text',
+      text:'Napíš „Oprav web | nový text stránky“. Názov a vzhľad zachovám.',actionReceipts:[]});
+    const next = {...draft, ...(description ? {description} : {}), variant:polish ? 'polished' : draft.variant};
+    if (next.description === draft.description && next.variant === draft.variant) {
+      return pageDraftReply(draft, 'Táto verzia už má zadaný text a vzhľad. Pripájam rovnaký HTML súbor; nič som nezverejnila.');
+    }
+    return pageDraftReply(next, 'Upravila som rozpracovanú stránku a vytvorila novú verziu HTML. Nič som nezverejnila.');
+  }
   if (pcFileCommand.test(command)) {
     return json({
       status: 'module-text',
@@ -392,13 +461,8 @@ async function chat(request, url, env, scope) {
       const title = rawTitle || 'Moja webová stránka';
       const description = (separator < 0 ? '' : web[1].slice(separator + 1).trim()) ||
         'Vitaj na tejto stránke. Tu môžeš doplniť svoj obsah.';
-      try {
-        return json({status:'web-artifact',text:'Vytvorila som skutočný súbor HTML. Stránku som nezverejnila.',
-          artifact:{html:buildStaticPage(title,description)},actionReceipts:[]});
-      } catch {
-        return json({status:'module-text',text:'Názov môže mať najviac 100 znakov a text 2 000 znakov.',
-          actionReceipts:[]});
-      }
+      return pageDraftReply({title,description,variant:'plain'},
+        'Vytvorila som skutočný súbor HTML. Stránku som nezverejnila. Pokračuj „Oprav web | nový text“ alebo „Vylepši web“.');
     }
     return json({status:'module-text',text:moduleKnowledge(env)[module[1].toLowerCase()],
       source:{kind:'module-map'},actionReceipts:[]});
@@ -408,6 +472,8 @@ async function chat(request, url, env, scope) {
     return memoryRequest(command, env.OPS_TICKETS, scope,
       message => coreRequest({ kind: 'chat', message }, env));
   }
+  const clock = clockReply(command);
+  if (clock) return json(clock);
   const toolText = toolReply(command);
   if (toolText !== null) {
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
@@ -635,6 +701,8 @@ export default {
             fallback: 'podpis overený dočasnou zálohou',
           })[authSource] + '.</p>' : ''));
       }
+      case '/api/tools/check':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {

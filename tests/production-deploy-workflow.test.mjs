@@ -6,6 +6,25 @@ const workflow = readFileSync(new URL('../.github/workflows/self-deploy.yml', im
 const start = workflow.indexOf('\n  deploy-production:\n');
 assert.ok(start !== -1, 'Production job must exist');
 const deploy = workflow.slice(start);
+const verify = workflow.slice(0, start);
+
+test('per-revision builds do not queue behind unrelated revisions or the extended suite', () => {
+  assert.ok(verify.includes('group: trinity-self-deploy-${{ github.event_name }}-${{ github.sha }}'));
+  assert.ok(verify.includes('timeout-minutes: 20'));
+  assert.ok(verify.includes('node scripts/check-trinity-domain-ownership.mjs'));
+  assert.ok(!verify.includes('node --test --test-concurrency=1 tests/*.test.mjs'));
+  assert.ok(deploy.includes('group: deployment-production'));
+  const extended = readFileSync(new URL('../.github/workflows/webpack.yml', import.meta.url), 'utf8');
+  assert.ok(extended.includes('node --test --test-concurrency=1 tests/*.test.mjs'));
+});
+
+test('the main Worker build checksum comes after the required dry build, not a deployment', () => {
+  const build = verify.indexOf('Build production bundle (required)');
+  const digest = verify.indexOf('sha256sum dist/main-core-entry.js');
+  const artifact = verify.indexOf('name: trinity-main-build-');
+  assert.ok(build >= 0 && build < digest && digest < artifact);
+  assert.ok(!verify.includes('versions upload'));
+});
 
 test('deployment requires manual approval, not push', () => {
   assert.ok(workflow.includes('default: false'), 'Manual deployment must default to false');

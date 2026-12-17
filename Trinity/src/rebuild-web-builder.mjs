@@ -7,13 +7,17 @@ const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&g
 const page = (title, body, head = '') => '<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
   esc(title) + '</title>' + head + '</head><body><main>' + body + '</main></body></html>';
 
-export function buildStaticPage(title, description) {
+const polishedStyle = 'html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101522;color:#f8fafc;font:1rem/1.65 system-ui,sans-serif}main{box-sizing:border-box;width:min(92%,46rem);margin:2rem auto;padding:clamp(1.3rem,5vw,4rem);background:#192236;border:1px solid #42506c;border-top:5px solid #66e4be;border-radius:1.2rem;overflow-wrap:anywhere}h1{font-size:clamp(2rem,7vw,4rem);line-height:1.08;margin:0 0 1.4rem}p{color:#d8e2f4}';
+
+export function buildStaticPage(title, description, variant = 'plain') {
+  if (variant !== 'plain' && variant !== 'polished') throw new TypeError('Invalid page style');
   if (typeof title !== 'string' || typeof description !== 'string') throw new TypeError('Invalid page text');
   const name = title.trim(), copy = description.trim();
   if (!name || name.length > 100 || !copy || copy.length > 2000) throw new RangeError('Invalid page text length');
   return page(name, '<h1>' + esc(name) + '</h1>' +
     copy.split(/\r?\n/).filter((line) => line.trim()).map((line) => '<p>' + esc(line) + '</p>').join(''),
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; form-action \'none\'; base-uri \'none\'">');
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; form-action \'none\'; base-uri \'none\'' +
+    (variant === 'polished' ? '; style-src \'unsafe-inline\'"><style>' + polishedStyle + '</style>' : '">'));
 }
 
 function error(code, status, extra = {}) {

@@ -9,6 +9,26 @@ const scripts = [
 
 const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+const clockZone = 'Europe/Bratislava';
+const clockDate = new Intl.DateTimeFormat('sk-SK', {timeZone:clockZone,dateStyle:'full'});
+const clockTime = new Intl.DateTimeFormat('sk-SK', {
+  timeZone:clockZone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',
+});
+
+export function clockReply(command, now = new Date()) {
+  if (typeof command !== 'string' || command.length > 240) return null;
+  const text = fold(command.trim());
+  const explicit = /^\/(?:cas|datum)$/u.test(text);
+  const natural = /^(?:trinity[,: ]+)?(?:kolko\s+je(?:\s+(?:prave\s+teraz|teraz))?\s+hodin|(?:aky|aka|ake)\s+je\s+(?:(?:prave\s+teraz|teraz)\s+)?(?:presny\s+|aktualny\s+)?(?:datum|cas|hodina)(?:[,. ]|$)|(?:povedz|ukaz)(?:\s+mi)?\s+aktualny\s+(?:datum|cas)(?:[,. ]|$)|(?:aky|aka|ake)\s+je\s+dnes\s+(?:datum|den)(?:[,. ]|$))/u.test(text);
+  if (!explicit && (!natural || /\b(?:v\s+roku|zajtra|vcera|v\s+tokiu|v\s+londyne|v\s+prahe|v\s+utc)\b/u.test(text))) return null;
+  return {
+    status:'tool-text',
+    text:'Na Slovensku je ' + clockDate.format(now) + ' o ' + clockTime.format(now) + ' (' + clockZone + '). Čas je z hodín servera.',
+    source:{kind:'server-clock',timeZone:clockZone,observedAt:now.toISOString()},
+    actionReceipts:[],
+  };
+}
+
 function calculate(input) {
   const match = /^([+-]?\d{1,12}(?:[.,]\d{1,8})?)\s*([+*/-])\s*([+-]?\d{1,12}(?:[.,]\d{1,8})?)$/u.exec(input);
   if (!match) return 'Zadaj dve čísla a jeden operátor (+, -, *, /). Príklad: /vypocitaj 12,5 * 4';

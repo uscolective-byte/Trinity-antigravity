@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forwardProductionCore } from '../src/main-core-routing.mjs';
+import portal from '../src/index.rebuild.js';
+import { forwardProductionCore, serveMainWorkerChat } from '../src/main-core-routing.mjs';
 
 test('main gateway preserves the original host, body and Access header', async () => {
   const request = new Request('https://auru.space/api/chat?test=1', {
@@ -40,4 +41,30 @@ test('a provider exception fails closed rather than exposing the legacy router',
   });
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: 'trinity-core-unavailable' });
+});
+
+test('opt-in main Worker runs the real chat handler and never delegates the request', async () => {
+  const env = {
+    TRINITY_MAIN_CHAT_DIRECT:'true', ACCESS_OWNER_EMAIL:'owner@example.test', ACCESS_AUDIENCE:'owner-aud',
+    TRINITY_GITHUB_ISSUES_TOKEN:'do-not-project', DB:{}, REBUILD_PORTAL_CORE:{fetch(){assert.fail('never forward direct chat');}},
+  };
+  const chat=()=>new Request('https://auru.space/api/chat',{
+    method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
+    body:JSON.stringify({message:'/čas'}),
+  });
+  assert.equal((await serveMainWorkerChat(chat(),env,{},portal)).status,403);
+  const ctx={access:{aud:'owner-aud',getIdentity:async()=>({email:'owner@example.test'})}};
+  const guarded={fetch(req,scoped,context){
+    for(const key of ['TRINITY_GITHUB_ISSUES_TOKEN','DB','REBUILD_PORTAL_CORE']) assert.ok(!(key in scoped));
+    return portal.fetch(req,scoped,context);
+  }};
+  const result=await serveMainWorkerChat(chat(),env,ctx,guarded);
+  assert.equal(result.status,200);
+  assert.equal(result.headers.get('x-trinity-chat-runtime'),'main-worker');
+  assert.equal((await result.json()).source.kind,'server-clock');
+  assert.equal(await serveMainWorkerChat(chat(),{...env,TRINITY_MAIN_CHAT_DIRECT:'false'},ctx,portal),null);
+  for(const path of ['/health','/mcp','/github','/api/chat/']) {
+    assert.equal(await serveMainWorkerChat(new Request('https://auru.space'+path),env,ctx,portal),null);
+  }
+  assert.equal((await serveMainWorkerChat(chat(),env,ctx,{fetch(){throw Error('failed');}})).status,503);
 });
