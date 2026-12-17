@@ -170,3 +170,15 @@ test('Phone UI keeps the number local and prepares only an explicit safe dial li
   callbacks.pagehide();assert.equal(input.value,'');assert.equal(dial.href,undefined);
   assert.equal((await portal.fetch(new Request('https://auru.space/phone'),{REBUILD_MODE:'access-portal'})).status,403);
 });
+test('Voice-only server path rejects cross-origin calls and cannot run other tools',async()=>{
+  let modelCalls=0, bridgeCalls=0;
+  const env={REBUILD_MODE:'local-training',CHAT_MODEL:'@cf/test/speech-reply',AI:{run:async()=>{modelCalls++;return {response:'Ahoj, počujem ťa.'};}},PC_BRIDGE_V3_SUMMARY:{readStatus:async()=>{bridgeCalls++;return {};}}};
+  const req=(message,origin='http://localhost')=>new Request('http://localhost/api/voice/chat',{
+    method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({message}),
+  });
+  assert.equal((await portal.fetch(req('Ahoj','https://outside.test'),env)).status,403);
+  const data=await (await portal.fetch(req('/pc'),env)).json();
+  assert.equal(data.status,'generated-text');assert.match(data.text,/počujem/);assert.equal(modelCalls,1);assert.equal(bridgeCalls,0);
+  assert.equal((await portal.fetch(req('A'.repeat(1001)),env)).status,400);
+  assert.equal((await portal.fetch(new Request('https://auru.space/voice'),{REBUILD_MODE:'access-portal'})).status,403);
+});

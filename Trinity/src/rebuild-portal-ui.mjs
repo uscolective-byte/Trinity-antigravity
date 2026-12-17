@@ -142,6 +142,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
           ${launcher('/web-builder','Web Builder','Vytvorí HTML')}
           ${launcher('/phone','Telefón a SIM','Otvorí vytáčanie')}
+          ${launcher('/voice','Hlasový rozhovor','Otvorí mikrofón až na klik')}
         </nav>
         <div class="welcome" id="welcome">
           <div class="signal-shortcuts" aria-label="Rýchle zadania">

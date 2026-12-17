@@ -13,6 +13,7 @@ import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
 import { resolveWebIntent } from './rebuild-web-intent.mjs';
 import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
+import { voiceSessionClient, voiceSessionPanel } from './rebuild-voice-session.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -428,6 +429,11 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (lookupOnly === 'voice') {
+    if (!command || command.length > 1000 || Object.keys(input).length !== 1) return json({error:'invalid-voice-turn'},400);
+    // Only the existing inference path is reachable; tools and chat commands are never dispatched here.
+    return coreRequest({kind:'chat',message:command},env);
+  }
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
   const webIntent = lookupOnly ? resolveWebIntent(command) : null;
   if (lookupOnly === 'page') {
@@ -722,6 +728,15 @@ export default {
     switch (path) {
       case '/':
         return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+      case '/voice':
+        return request.method === 'GET'
+          ? html(voiceSessionPanel(prefix), {stylesheet:prefix+'/ops.css'}) : method('GET');
+      case '/assets/voice-session.js':
+        return request.method === 'GET' ? new Response(voiceSessionClient, {
+          headers:{...headers,'content-type':'application/javascript; charset=utf-8'},
+        }) : method('GET');
+      case '/api/voice/chat':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'voice') : method('POST');
       case '/phone':
         return request.method === 'GET'
           ? html(phonePanel(prefix, env.REBUILD_MODE), {stylesheet:prefix+'/ops.css'}) : method('GET');

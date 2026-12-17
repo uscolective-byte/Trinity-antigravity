@@ -69,3 +69,13 @@ A future phone integration must have three separately verified states:
 device paired, an explicit action authorized, and an independently verified
 result. An unpaired phone or a network data plan does not grant SIM access.
 Regression training uses test numbers only and never places real calls.
+
+## Browser voice turns
+
+`/voice` offers one push-to-talk turn at a time. The browser may use its own
+speech recognition service. Only the transcript reaches the existing guarded
+inference path. The endpoint does not dispatch tools, and it forwards no
+history. Local browser speech synthesis plays the reply when a local voice
+exists. Stop cancels the device's recognition and playback and suppresses a
+pending response; it does not guarantee cancellation inside an inference
+provider. This feature is not continuous voice or telephony.
