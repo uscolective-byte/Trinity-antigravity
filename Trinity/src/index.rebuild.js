@@ -1,3 +1,4 @@
+import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
 import { installTrinityVoice } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
@@ -56,6 +57,7 @@ let busy = false;
 let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
+const isToolCheck = new RegExp(${JSON.stringify(toolCheckCommand.source)}, 'iu');
 function resetDownload() {
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = undefined;
@@ -145,7 +147,8 @@ async function sendMessage(message, useDraft) {
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
   try {
-    const res = await fetch(new URL('api/chat', location.href), {
+    const endpoint = isToolCheck.test(message) ? 'api/tools/check' : 'api/chat';
+    const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
     });
@@ -282,7 +285,7 @@ function chatCapabilities(env, scope) {
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
   const parts = [
     chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura. Použi /cas na aktuálny čas servera, /katalog, /skripty alebo /vypocitaj 12,5 * 4.',
+    'Viem otvoriť svoju príručku cez /architektura. Použi /cas, /katalog, /skripty alebo /vypocitaj 12,5 * 4. Príkaz /over-nastroje spustí skutočnú kontrolu bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     ...(env.REBUILD_MODE === 'access-training' && scope && env.OPS_TICKETS?.prepare ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
@@ -367,7 +370,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env, scope) {
+async function chat(request, url, env, scope, diagnosticsOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -402,6 +405,22 @@ async function chat(request, url, env, scope) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  const diagnostics = toolCheckCommand.exec(command);
+  if (diagnosticsOnly && (!diagnostics || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-tool-check'}, 400);
+  if (diagnostics && !Object.hasOwn(input, 'webDraft')) {
+    const includeAI = Boolean(diagnostics[1]);
+    const inference = typeof env?.AI?.run === 'function' && typeof env?.CHAT_MODEL === 'string' && env.CHAT_MODEL.startsWith('@cf/')
+      ? async (message) => {
+        const response = await coreRequest({kind:'chat', message}, env);
+        if (!response.ok) { await response.body?.cancel(); return null; }
+        const data = await response.json();
+        return data.status === 'generated-text' ? data.text : null;
+      } : undefined;
+    return json(await toolCheck({
+      clock: clockReply, calculate: toolReply, buildPage: buildStaticPage,
+      bridgeStatus: () => getBridgeState(env), inference, includeAI,
+    }));
+  }
   const webEdit = webEditCommand.exec(command);
   if (Object.hasOwn(input, 'webDraft') && (!webEdit || !isPageDraft(input.webDraft))) {
     return json({error: 'invalid-web-draft'}, 400);
@@ -682,6 +701,8 @@ export default {
             fallback: 'podpis overený dočasnou zálohou',
           })[authSource] + '.</p>' : ''));
       }
+      case '/api/tools/check':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/chat':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {
