@@ -169,7 +169,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
         <section class="signal-panel" id="nastroje">
           <p class="panel-kicker">02 / Nástroje</p><h2>Spusti kontrolu, nie odhad.</h2>
           <p>Trinity otestuje hodiny, kalkulačku a tvorbu HTML. Zobrazí aj to, čo zostalo neoverené.</p>
-          ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${link('/api/capabilities','Otvoriť katalóg nástrojov',' class="btn"')}
+          ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${prompt('/architektura legacy','Čo vedela pôvodná Trinity?')}${link('/api/capabilities','Otvoriť katalóg nástrojov',' class="btn"')}
         </section>
         <section class="signal-panel">
           <p class="panel-kicker">03 / Stav služieb</p><h2>Prevádzkový prehľad</h2>

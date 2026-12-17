@@ -51,7 +51,12 @@ const turns = document.querySelector('#turns');
 const welcome = document.querySelector('#welcome');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
-const voice = (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
+const voice = (() => {
+  // Wrangler's function-name metadata helper lives outside the serialized function.
+  // Provide it in this client scope so the production bundle is self-contained.
+  const __name = (fn, name) => Object.defineProperty(fn, 'name', { value: name, configurable: true });
+  return (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
+})();
 let previous = '';
 let busy = false;
 let downloadUrl;
