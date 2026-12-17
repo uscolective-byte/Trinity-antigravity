@@ -11,6 +11,7 @@ import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
+import { resolveWebIntent } from './rebuild-web-intent.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -42,6 +43,7 @@ const html = (content, options = {}) => new Response(
 );
 const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
+const resolveWebIntent = (${resolveWebIntent.toString()});
 const form = document.querySelector('#chat');
 const field = document.querySelector('#message');
 const result = document.querySelector('#result');
@@ -162,10 +164,11 @@ async function sendMessage(message, useDraft) {
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
   try {
+    const webIntent = resolveWebIntent(message);
     const endpoint = isToolCheck.test(message) ? 'api/tools/check'
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
-      : /^\\/repo(?:\\s|$)/i.test(message) ? 'api/web/repo'
-      : message.toLowerCase().startsWith('/precitaj ') || message.toLowerCase() === '/precitaj' ? 'api/web/page' : 'api/chat';
+      : webIntent?.kind === 'repo' ? 'api/web/repo'
+      : webIntent?.kind === 'page' ? 'api/web/page' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -424,10 +427,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   }
   const command = input.message.trim();
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  const webIntent = lookupOnly ? resolveWebIntent(command) : null;
   if (lookupOnly === 'page') {
-    const match = /^\/precitaj[ \t]+(\S+)$/i.exec(command);
-    const result = match && !Object.hasOwn(input,'webDraft')
-      ? await readPublicPage(match[1]) : {ok:false,reason:'not-allowed'};
+    const result = webIntent?.kind === 'page' && !Object.hasOwn(input,'webDraft')
+      ? await readPublicPage(webIntent.argument) : {ok:false,reason:'not-allowed'};
     if (!result.ok) return json({
       status:'tool-text',text:({
         'not-allowed':'Použi /precitaj s verejným odkazom na dokumentáciu Cloudflare, MDN alebo na podporu O2. Adresy s parametrami nepoužívam.',
@@ -445,13 +448,12 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       actionReceipts:[],
     });
   }
-  if (lookupOnly) {
-    const match = /^\/repo[ \t]+([a-z0-9_.-]+\/[a-z0-9_.-]+)$/i.exec(command);
-    if (!match || Object.hasOwn(input, 'webDraft')) return json({
-      status:'tool-text',text:'Použi /repo organizácia/repozitár, napríklad /repo cloudflare/workers-sdk.',actionReceipts:[],
+  if (lookupOnly === 'repo') {
+    if (webIntent?.kind !== 'repo' || !webIntent.argument || Object.hasOwn(input, 'webDraft')) return json({
+      status:'tool-text',text:'Napíš „Pozri GitHub cloudflare/workers-sdk“ alebo použi /repo organizácia/repozitár.',actionReceipts:[],
     });
     const target = new URL('https://trinity.internal');
-    target.searchParams.set('repo',match[1]);
+    target.searchParams.set('repo',webIntent.argument);
     const result = await githubLookup(target);
     const data = await result.json();
     if (!result.ok) return json({
@@ -771,7 +773,7 @@ export default {
       case '/api/web/page':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'page') : method('POST');
       case '/api/web/repo':
-        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, true) : method('POST');
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'repo') : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/chat':

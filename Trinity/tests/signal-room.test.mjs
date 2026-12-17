@@ -121,3 +121,29 @@ test('Public documentation reader is source-bound, read-only and does not send a
   } finally {globalThis.fetch=real;}
   assert.equal((await portal.fetch(new Request('https://auru.space/api/web/page',{method:'POST'}),{REBUILD_MODE:'access-portal'})).status,403);
 });
+test('Natural web intent is explicit, single-target and cannot cross into another action',async()=>{
+  const {resolveWebIntent}=await import('../src/rebuild-web-intent.mjs');
+  const target='https://developers.cloudflare.com/workers/';
+  assert.deepEqual(resolveWebIntent('Prečítaj túto stránku '+target),{kind:'page',argument:target});
+  assert.deepEqual(resolveWebIntent('Pozri verejný GitHub cloudflare/workers-sdk'),{kind:'repo',argument:'cloudflare/workers-sdk'});
+  for(const prompt of [
+    'Nečítaj stránku '+target, 'Vieš čítať '+target+'?', 'Odosli formulár '+target,
+    'Keby som napísal „prečítaj '+target+'“?', 'Prečítaj '+target+' '+target,
+    'Prečítaj '+target+' a potom sa prihlás', 'Pozri GitHub cloudflare/workers-sdk\na stiahni kód',
+  ]) assert.equal(resolveWebIntent(prompt),null,prompt);
+  const old=globalThis.fetch;
+  try {
+    let calls=0;
+    globalThis.fetch=async (url)=>{
+      calls++;assert.equal(url,target);
+      return new Response('<title>Workers</title><p>Public documentation preview.</p>',{headers:{'content-type':'text/html'}});
+    };
+    const send=(path,message)=>portal.fetch(new Request('http://localhost'+path,{
+      method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},body:JSON.stringify({message}),
+    }),{REBUILD_MODE:'local-training'});
+    const wrong=await (await send('/api/web/repo','Prečítaj '+target)).json();
+    assert.equal(wrong.source,undefined);assert.equal(calls,0);
+    const ok=await (await send('/api/web/page','Prečítaj túto stránku '+target)).json();
+    assert.equal(ok.source.url,target);assert.equal(calls,1);
+  } finally {globalThis.fetch=old;}
+});

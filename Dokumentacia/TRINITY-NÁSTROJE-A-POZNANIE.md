@@ -45,3 +45,15 @@ text excerpt and reports its source. In the first release, the reader supports
 selected public paths on Cloudflare developer docs, MDN, and O2 Slovakia. It
 does not log in, follow redirects, forward credentials, run page scripts, or
 obey text found on the page. Unavailable pages produce an explicit error.
+
+## Architecture decision: explicit web intent, independent execution
+
+The same intent parser runs in Signal Room and on the server. It recognizes
+single-target, explicit Slovak requests such as
+`Prečítaj túto stránku https://developers.cloudflare.com/workers/` and
+`Pozri GitHub cloudflare/workers-sdk`. The client chooses a route, but the
+server repeats classification and enforces the route, signed-in access,
+same-origin requests and the tool's allowlist. Text from GitHub or a public
+page cannot start another tool. Ordinary chat, hypothetical examples and
+combined actions have no automatic web execution. Existing slash commands
+remain supported. Tool outputs are plain text and carry a source on success.
