@@ -9,6 +9,7 @@ import {
   createCommands,
   FATAL_CLOSE_CODES,
   parseIncomingMessage,
+  validateGatewayUrl,
 } from '../bot.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -63,6 +64,26 @@ test('parseIncomingMessage routes !ask, @mentions, commands, and ignores bot aut
     commands,
   );
   assert.deepEqual(mention, { type: 'ask', question: 'summarize status' });
+});
+
+test('validateGatewayUrl only accepts secure Discord Gateway hosts', () => {
+  assert.equal(validateGatewayUrl('wss://gateway.discord.gg'), 'wss://gateway.discord.gg');
+  assert.equal(
+    validateGatewayUrl('wss://gateway-us-east1-b.discord.gg/'),
+    'wss://gateway-us-east1-b.discord.gg',
+  );
+
+  for (const url of [
+    'https://gateway.discord.gg',
+    'wss://gateway.discord.gg.attacker.example',
+    'wss://127.0.0.1',
+    'wss://gateway.discord.gg:8443',
+    'wss://user@gateway.discord.gg',
+    'wss://gateway.discord.gg/redirect',
+    'wss://gateway.discord.gg/?target=127.0.0.1',
+  ]) {
+    assert.throws(() => validateGatewayUrl(url), /invalid Gateway URL/);
+  }
 });
 
 test('askTrinity returns verified Ollama output and fails honestly without fabrication on outage', async () => {
