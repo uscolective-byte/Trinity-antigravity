@@ -123,6 +123,15 @@ clear.addEventListener('click', () => {
 });
 
 pc.addEventListener('click', () => sendMessage('/pc', false));
+form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
+  button.addEventListener('click', () => {
+    if (busy) return;
+    if (field.value.trim()) { field.focus(); return; }
+    field.value = button.dataset.compose;
+    field.focus();
+  });
+});
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   sendMessage(field.value.trim(), true);
@@ -147,7 +156,8 @@ async function sendMessage(message, useDraft) {
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
   try {
-    const endpoint = isToolCheck.test(message) ? 'api/tools/check' : 'api/chat';
+    const endpoint = isToolCheck.test(message) ? 'api/tools/check'
+      : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -370,7 +380,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env, scope, diagnosticsOnly = false) {
+async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -405,6 +415,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false) {
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
   const diagnostics = toolCheckCommand.exec(command);
   if (diagnosticsOnly && (!diagnostics || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-tool-check'}, 400);
   if (diagnostics && !Object.hasOwn(input, 'webDraft')) {
@@ -701,6 +712,8 @@ export default {
             fallback: 'podpis overený dočasnou zálohou',
           })[authSource] + '.</p>' : ''));
       }
+      case '/api/knowledge/legacy':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, true) : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/chat':

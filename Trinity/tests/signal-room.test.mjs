@@ -1,0 +1,49 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {renderPortal,portalCss} from '../src/rebuild-portal-ui.mjs';
+import portal from '../src/index.rebuild.js';
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+test('Signal Room keeps one instance of each wired control and the real owner pages', () => {
+  const page=renderPortal('', 'access-portal', [], esc);
+  for (const id of ['welcome','message','result','check-pc','clear-chat','pc-summary','voice-language','voice-dictate','voice-play','voice-status','chat-privacy','nastroje']) {
+    assert.equal(page.split('id="'+id+'"').length,2,id);
+  }
+  for(const path of ['/ops','/modules','/settings','/bridge-status','/handbook','/web-builder'])assert.match(page,new RegExp('href="'+path+'"'));
+  assert.match(page, /data-compose="\/over-nastroje"/);
+  assert.match(page, /data-compose="\/architektura legacy"/);
+  assert.doesNotMatch(page,/href="https:\/\/anderson\./);
+  assert.match(portalCss,/\.signal-body\{grid-template-columns:minmax\(0,1fr\);/);
+});
+test('Training keeps prefix and local mode never links to owner-only actions',()=>{
+  const training=renderPortal('/trinity-rebuild','access-training',[],esc);
+  assert.match(training,/href="\/trinity-rebuild\/ops"/);
+  assert.match(training,/src="\/trinity-rebuild\/assets\/chat.js"/);
+  const local=renderPortal('','local-training',[{id:'truth',title:'<Pravda>'}],esc);
+  assert.match(local,/&lt;Pravda&gt;/);
+  assert.doesNotMatch(local,/href="\/(?:ops|settings|modules)"/);
+});
+test('Shortcuts fill a draft only; protected portal still rejects anonymous access',async()=>{
+  const x = await portal.fetch(new Request('http://localhost/assets/chat.js'),{REBUILD_MODE:'local-training'});
+  const js=await x.text();
+  assert.match(js,/if \(field\.value\.trim\(\)\) \{ field\.focus\(\); return; \}/);
+  assert.match(js,/field\.value = button\.dataset\.compose/);
+  const clause=js.slice(js.indexOf("querySelectorAll('[data-compose]')"),js.indexOf("form.addEventListener('submit'"));
+  assert.doesNotMatch(clause,/sendMessage|requestSubmit|fetch/);
+  assert.equal((await portal.fetch(new Request('https://auru.space/'),{REBUILD_MODE:'access-portal'})).status,403);
+});
+test('Legacy knowledge endpoint returns source-backed capabilities without calling inference', async()=>{
+  const send = message => portal.fetch(new Request('http://localhost/api/knowledge/legacy', {
+    method:'POST', headers:{origin:'http://localhost','content-type':'application/json'}, body:JSON.stringify({message}),
+  }), {REBUILD_MODE:'local-training',AI:{run:()=>assert.fail('Knowledge lookup must not call a model')}});
+  const response=await send('/architektura legacy');
+  assert.equal(response.status,200);
+  const x=await response.json();
+  assert.equal(x.status,'handbook-text');
+  assert.equal(x.source.revision,'trinity-handbook-6');
+  assert.match(x.text,/Hustle/);
+  assert.match(x.text,/Ghost/);
+  assert.match(x.text,/PC Bridge/);
+  assert.match(x.text,/nie je prenos správ/);
+  assert.deepEqual(x.actionReceipts,[]);
+  assert.equal((await send('/cas')).status,400);
+});

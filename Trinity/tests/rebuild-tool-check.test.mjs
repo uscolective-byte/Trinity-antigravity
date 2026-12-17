@@ -61,5 +61,5 @@ test('Dedicated portal endpoint accepts only checks and cannot become a generic 
   assert.equal(state(await x.json(),'clock'),'verified');
   assert.equal((await portal.fetch(new Request('https://auru.space/api/tools/check'),{REBUILD_MODE:'access-portal'})).status,403);
   const script=await portal.fetch(new Request('http://localhost/assets/chat.js'),env);
-  assert.match(await script.text(),/isToolCheck\.test\(message\) \? 'api\/tools\/check' : 'api\/chat'/);
+  assert.match(await script.text(),/isToolCheck\.test\(message\) \? 'api\/tools\/check'/);
 });
