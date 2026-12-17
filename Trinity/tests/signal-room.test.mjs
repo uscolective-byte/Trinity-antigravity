@@ -61,3 +61,30 @@ test('First-screen launchers link to real tools and never describe local encrypt
     assert.equal((await portal.fetch(new Request('http://localhost'+path),{REBUILD_MODE:'local-training'})).status,200);
   }
 });
+test('Public web lookup from chat uses only a fixed GitHub origin and returns a sourced result',async()=>{
+  const send = (message, origin='http://localhost') => portal.fetch(new Request('http://localhost/api/web/repo', {
+    method:'POST', headers:{origin,'content-type':'application/json'}, body:JSON.stringify({message}),
+  }), {REBUILD_MODE:'local-training',AI:{run:()=>assert.fail('Explicit lookup must not call a model')}});
+  const real=globalThis.fetch;
+  let calls=0;
+  try {
+    globalThis.fetch=async (url, opts)=>{
+      calls++;
+      assert.equal(url,'https://api.github.com/repos/cloudflare/workers-sdk');
+      assert.equal(opts.redirect,'manual');
+      assert.equal(opts.method,'GET');
+      assert(!('authorization' in opts.headers));
+      return Response.json({private:false,full_name:'cloudflare/workers-sdk',stargazers_count:42,default_branch:'main'});
+    };
+    assert.equal((await send('/repo cloudflare/workers-sdk','https://outside.test')).status,403);
+    const reject=await (await send('/repo https://evil.test/repo')).json();
+    assert.match(reject.text,/Použi/);
+    assert.equal(calls,0);
+    const result=await (await send('/repo cloudflare/workers-sdk')).json();
+    assert.match(result.text,/vetva: main.*hviezdičky: 42/);
+    assert.equal(result.source.url,'https://github.com/cloudflare/workers-sdk');
+    assert.deepEqual(result.actionReceipts,[]);
+    assert.equal(calls,1);
+  } finally { globalThis.fetch=real; }
+  assert.equal((await portal.fetch(new Request('https://auru.space/api/web/repo',{method:'POST'}),{REBUILD_MODE:'access-portal'})).status,403);
+});

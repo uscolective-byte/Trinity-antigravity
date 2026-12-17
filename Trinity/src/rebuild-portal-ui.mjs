@@ -181,6 +181,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           <p class="panel-kicker">02 / Nástroje</p><h2>Spusti kontrolu, nie odhad.</h2>
           <p>Trinity otestuje hodiny, kalkulačku a tvorbu HTML. Zobrazí aj to, čo zostalo neoverené.</p>
           ${prompt('/cas','Čas servera')}${prompt('/vypocitaj ','Otvoriť kalkulačku')}
+          ${prompt('/repo cloudflare/workers-sdk','Prečítať verejný GitHub')}
           ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${prompt('/architektura legacy','Čo vedela pôvodná Trinity?')}${local ? link('/api/capabilities','Technický katalóg',' class="btn"') : link('/modules','Všetky moduly',' class="btn"')}
         </section>
         <section class="signal-panel">

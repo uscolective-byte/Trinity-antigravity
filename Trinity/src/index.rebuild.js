@@ -9,7 +9,7 @@ import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
-import { handleMobile } from './rebuild-mobile.mjs';
+import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -162,7 +162,8 @@ async function sendMessage(message, useDraft) {
   let restore = false;
   try {
     const endpoint = isToolCheck.test(message) ? 'api/tools/check'
-      : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy' : 'api/chat';
+      : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
+      : /^\\/repo(?:\\s|$)/i.test(message) ? 'api/web/repo' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -385,7 +386,7 @@ function coreRequest(input, env) {
   }), env);
 }
 
-async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false) {
+async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false, lookupOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'unsupported-content-type' }, 415);
@@ -421,6 +422,31 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   }
   const command = input.message.trim();
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  if (lookupOnly) {
+    const match = /^\/repo[ \t]+([a-z0-9_.-]+\/[a-z0-9_.-]+)$/i.exec(command);
+    if (!match || Object.hasOwn(input, 'webDraft')) return json({
+      status:'tool-text',text:'Použi /repo organizácia/repozitár, napríklad /repo cloudflare/workers-sdk.',actionReceipts:[],
+    });
+    const target = new URL('https://trinity.internal');
+    target.searchParams.set('repo',match[1]);
+    const result = await githubLookup(target);
+    const data = await result.json();
+    if (!result.ok) return json({
+      status:'tool-text',text:({
+        'github-not-found':'GitHub nenašiel verejný repozitár. Súkromný repozitár týmto nástrojom nečítam.',
+        'github-rate-limited':'GitHub obmedzil neautorizované čítanie. Skús neskôr.',
+        'invalid-repo':'Použi formát organizácia/repozitár.',
+      })[data.error] || 'GitHub nevrátil overiteľný výsledok. Nič som nezmenila.',
+      actionReceipts:[],
+    });
+    const source = 'https://github.com/'+data.name;
+    return json({
+      status:'tool-text',
+      text:data.name+' · predvolená vetva: '+(data.defaultBranch || 'neuvedená')+
+        ' · hviezdičky: '+data.stars+(data.archived?' · archív':'')+'\nZdroj: '+source,
+      source:{kind:'public-github',url:source,observedAt:new Date().toISOString()},actionReceipts:[],
+    });
+  }
   const diagnostics = toolCheckCommand.exec(command);
   if (diagnosticsOnly && (!diagnostics || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-tool-check'}, 400);
   if (diagnostics && !Object.hasOwn(input, 'webDraft')) {
@@ -719,6 +745,8 @@ export default {
       }
       case '/api/knowledge/legacy':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, true) : method('POST');
+      case '/api/web/repo':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, true) : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/chat':
