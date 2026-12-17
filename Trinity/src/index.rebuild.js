@@ -14,6 +14,7 @@ import { readPublicPage } from './rebuild-public-reader.mjs';
 import { resolveWebIntent } from './rebuild-web-intent.mjs';
 import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
 import { voiceSessionClient, voiceSessionPanel } from './rebuild-voice-session.mjs';
+import { readReviewedArchive } from './rebuild-archive.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -169,6 +170,7 @@ async function sendMessage(message, useDraft) {
     const webIntent = resolveWebIntent(message);
     const endpoint = isToolCheck.test(message) ? 'api/tools/check'
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
+      : message.toLowerCase() === '/archiv trinity' ? 'api/knowledge/archive'
       : webIntent?.kind === 'repo' ? 'api/web/repo'
       : webIntent?.kind === 'page' ? 'api/web/page' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
@@ -429,6 +431,19 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (lookupOnly === 'archive') {
+    if (command.toLowerCase() !== '/archiv trinity' || Object.hasOwn(input,'webDraft')) return json({error:'invalid-archive-request'},400);
+    const archive=await readReviewedArchive(env.REVIEWED_KNOWLEDGE);
+    if (archive.state !== 'verified') return json({
+      status:'tool-text',text:'Overený archívny záznam teraz nie je dostupný. Nenahrádzam ho odhadom.',
+      source:{kind:'reviewed-r2-archive',state:archive.state},actionReceipts:[],
+    });
+    const data=archive.record;
+    return json({
+      status:'handbook-text',text:data.title+'\n'+data.sections.join('\n')+'\nZdroj: '+data.source+' · '+data.revision,
+      source:{kind:'reviewed-r2-archive',state:'verified',revision:data.revision},actionReceipts:[],
+    });
+  }
   if (lookupOnly === 'voice') {
     if (!command || command.length > 1000 || Object.keys(input).length !== 1) return json({error:'invalid-voice-turn'},400);
     // Only the existing inference path is reachable; tools and chat commands are never dispatched here.
@@ -792,6 +807,8 @@ export default {
             fallback: 'podpis overený dočasnou zálohou',
           })[authSource] + '.</p>' : ''));
       }
+      case '/api/knowledge/archive':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'archive') : method('POST');
       case '/api/knowledge/legacy':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, true) : method('POST');
       case '/api/web/page':

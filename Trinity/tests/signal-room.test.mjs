@@ -182,3 +182,23 @@ test('Voice-only server path rejects cross-origin calls and cannot run other too
   assert.equal((await portal.fetch(req('A'.repeat(1001)),env)).status,400);
   assert.equal((await portal.fetch(new Request('https://auru.space/voice'),{REBUILD_MODE:'access-portal'})).status,403);
 });
+test('Reviewed archive reads one fixed R2 object, rejects changes and never uses an inference model',async()=>{
+  const text="{\"schema\":\"trinity-reviewed-archive-v1\",\"revision\":\"legacy-v030-overview-r1\",\"title\":\"Pôvodná Trinity v0.3.0\",\"source\":\"Cloudflare R2, README archívu v0.3.0-complete-deploy\",\"sections\":[\"Archív opisuje Trinity ako platformu na koordináciu AI agentov.\",\"README uvádza Workers AI na modely, D1 na dáta a samostatné Durable Objects pre hlavného agenta, chat a Guardian.\",\"Záznam je historický prehľad. Nepotvrdzuje, že dnes fungujú pôvodné väzby, ani neobsahuje staré správy, kľúče alebo konfiguračné hodnoty.\"]}";
+  const blob=new Blob([text]);
+  const {readReviewedArchive}=await import('../src/rebuild-archive.mjs');
+  const get=async key=>{
+    assert.equal(key,'reviewed/legacy-v030-overview-r1.json');
+    return blob;
+  };
+  assert.equal((await readReviewedArchive({get})).state,'verified');
+  assert.equal((await readReviewedArchive({get:async()=>new Blob([text.replace('D1','KV')])})).state,'unverified');
+  assert.equal((await readReviewedArchive()).state,'not-configured');
+  const send=(message,url='http://localhost')=> portal.fetch(new Request(url+'/api/knowledge/archive',{
+    method:'POST',headers:{origin:url,'content-type':'application/json'},body:JSON.stringify({message}),
+  }), {REBUILD_MODE:url.includes('localhost')?'local-training':'access-portal',REVIEWED_KNOWLEDGE:{get},
+    AI:{run:()=>assert.fail('Archive must not call a model')}});
+  const data=await (await send('/archiv trinity')).json();
+  assert.equal(data.source.state,'verified');assert.match(data.text,/Pôvodná Trinity v0.3.0/);assert.deepEqual(data.actionReceipts,[]);
+  assert.equal((await send('/archiv credentials')).status,400);
+  assert.equal((await send('/archiv trinity','https://auru.space')).status,403);
+});

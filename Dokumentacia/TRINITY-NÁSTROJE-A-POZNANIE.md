@@ -79,3 +79,15 @@ history. Local browser speech synthesis plays the reply when a local voice
 exists. Stop cancels the device's recognition and playback and suppresses a
 pending response; it does not guarantee cancellation inside an inference
 provider. This feature is not continuous voice or telephony.
+
+## Reviewed historical knowledge in R2
+
+`/archiv trinity` reads one reviewed historical record through a native R2
+binding. The copy is derived from the v0.3.0 deployment README and strips
+credentials, identifiers, old instructions, and personal or conversational
+data. The original archive is not bound to the portal. The separate bucket
+contains only curated records. The handler uses a fixed object key, size
+limit, schema version, and SHA-256 integrity check; it never lists the bucket,
+accepts a user-supplied key, executes content, or forwards the raw data to a
+model. An unavailable or altered record is not presented as verified. This is
+knowledge retrieval, not model training.

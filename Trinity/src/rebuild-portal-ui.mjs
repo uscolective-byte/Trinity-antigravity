@@ -186,7 +186,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           ${prompt('/cas','Čas servera')}${prompt('/vypocitaj ','Otvoriť kalkulačku')}
           ${prompt('/repo cloudflare/workers-sdk','Prečítať verejný GitHub')}
           ${prompt('/precitaj https://developers.cloudflare.com/workers/','Prečítať verejnú stránku')}
-          ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${prompt('/architektura legacy','Čo vedela pôvodná Trinity?')}${local ? link('/api/capabilities','Technický katalóg',' class="btn"') : link('/modules','Všetky moduly',' class="btn"')}
+          ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${prompt('/architektura legacy','Čo vedela pôvodná Trinity?')}${prompt('/archiv trinity','Overený historický archív')}${local ? link('/api/capabilities','Technický katalóg',' class="btn"') : link('/modules','Všetky moduly',' class="btn"')}
         </section>
         <section class="signal-panel">
           <p class="panel-kicker">03 / Stav služieb</p><h2>Prevádzkový prehľad</h2>
