@@ -18,7 +18,7 @@ test('Smoke check calls real local tools; skips inference and keeps receipts emp
     bridgeStatus:()=>({status:'recent-signal', observedAt:now.toISOString()}),
     inference:()=>assert.fail('Unrequested inference')
   });
-  assert.deepEqual(result.source.checks.map(x=>x.status),['verified','verified','verified','verified','not-checked']);
+  assert.deepEqual(result.source.checks.map(x=>x.status),['verified','verified','verified','verified','not-checked','unavailable']);
   assert.deepEqual(result.actionReceipts,[]);
   assert.equal(result.source.observedAt,now.toISOString());
 });
@@ -62,4 +62,16 @@ test('Dedicated portal endpoint accepts only checks and cannot become a generic 
   assert.equal((await portal.fetch(new Request('https://auru.space/api/tools/check'),{REBUILD_MODE:'access-portal'})).status,403);
   const script=await portal.fetch(new Request('http://localhost/assets/chat.js'),env);
   assert.match(await script.text(),/isToolCheck\.test\(message\) \? 'api\/tools\/check'/);
+});
+
+test('R2 check reports evidence without exposing archive excerpts or thrown details', async () => {
+  const valid = await toolCheck({...services,
+    archiveStatus: () => ({state:'verified',record:{sections:['private archive data']}}),
+  });
+  assert.equal(state(valid,'archive'),'verified');
+  assert.match(valid.text,/SHA-256 sedí/);
+  assert.doesNotMatch(JSON.stringify(valid),/private archive data/);
+  const failed = await toolCheck({...services,archiveStatus:()=>{throw new Error('private upstream detail');}});
+  assert.equal(state(failed,'archive'),'unavailable');
+  assert.doesNotMatch(JSON.stringify(failed),/private upstream detail/);
 });

@@ -96,7 +96,7 @@ test('workerd: dedicated tool checks run the real local tools but never route or
   const body = await result.json();
   assert.equal(body.source.kind, 'runtime-tool-check');
   assert.deepEqual(body.source.checks.map(({ status }) => status),
-    ['verified', 'verified', 'verified', 'unavailable', 'not-checked']);
+    ['verified', 'verified', 'verified', 'unavailable', 'not-checked', 'unavailable']);
   assert.deepEqual(body.actionReceipts, []);
   assert.equal((await ask('ordinary chat')).status, 400);
 });
@@ -111,10 +111,22 @@ test('workerd: reviewed record read through an isolated R2 runtime binding',asyn
     method:'POST',headers:{origin:local,'content-type':'application/json'},
     body:JSON.stringify({message:'/archiv trinity'}),
   })).json();
+  const health = async () => await (await worker.fetch(local+'/api/tools/check',{
+    method:'POST',headers:{origin:local,'content-type':'application/json'},
+    body:JSON.stringify({message:'/over-nastroje'}),
+  })).json();
+  const archiveCheck = (body) => body.source.checks.find(check => check.id === 'archive');
   assert.equal((await call()).source.state,'unavailable');
+  assert.equal(archiveCheck(await health()).status,'unavailable');
   await bucket.put(objectKey,record);
   const result=await call();
   assert.equal(result.source.state,'verified');assert.match(result.text,/v0\.3\.0/);assert.deepEqual(result.actionReceipts,[]);
+  const healthy = await health();
+  assert.equal(archiveCheck(healthy).status,'verified');
+  assert.doesNotMatch(JSON.stringify(healthy),/Durable Objects/);
+  assert.deepEqual(healthy.actionReceipts,[]);
   await bucket.put(objectKey,record.replace('D1','KV'));
   assert.equal((await call()).source.state,'unverified');
+  assert.equal(archiveCheck(await health()).status,'unverified');
+  await bucket.delete(objectKey);
 });

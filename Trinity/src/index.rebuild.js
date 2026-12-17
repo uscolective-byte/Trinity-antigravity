@@ -508,7 +508,8 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       } : undefined;
     return json(await toolCheck({
       clock: clockReply, calculate: toolReply, buildPage: buildStaticPage,
-      bridgeStatus: () => getBridgeState(env), inference, includeAI,
+      bridgeStatus: () => getBridgeState(env),
+      archiveStatus: () => readReviewedArchive(env.REVIEWED_KNOWLEDGE), inference, includeAI,
     }));
   }
   const webEdit = webEditCommand.exec(command);
