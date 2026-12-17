@@ -275,7 +275,7 @@ function modulesPage(prefix, env, settings = false) {
     ['web','Vytvoriť web',info.web,'/web-builder','Otvoriť formulár'],
     ['hustle','Hustle',info.hustle,'/learn/hustle?proposal=custom','Pripraviť návrh ponuky'],
     ['wallet','Wallet',info.wallet,null,'Otvoriť tréningový Wallet ↗',wallet],
-    ['encrypted','Šifrované správy',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
+    ['encrypted','Šifrovaná poznámka',info.sifrovanie,'/private-note/','Otvoriť šifrovanú poznámku'],
     ['search','Hľadať','Všeobecné webové vyhľadávanie nie je zapojené. Tréning má živý overiteľný verejný GitHub lookup.',null,'Otvoriť čítanie GitHubu v tréningu ↗',lookup],
     ['development','Vývoj',info.vyvoj,'/ops','Otvoriť prevádzku a schvaľovanie'],
     ['github','GitHub',info.github,'/github','Otvoriť pracovisko GitHub'],
