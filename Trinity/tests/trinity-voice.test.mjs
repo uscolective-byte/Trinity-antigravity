@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import portal from '../src/index.rebuild.js';
-import {installTrinityVoice} from '../src/trinity-voice.mjs';
+import {runInThisContext} from 'node:vm';
+import {trinityVoiceClient} from '../src/trinity-voice.mjs';
+const installTrinityVoice = runInThisContext(trinityVoiceClient + '\ninstallTrinityVoice;');
 
 function mock({recognition = true, voices = [{lang:'sk-SK',localService:true},{lang:'en-GB',localService:true}]} = {}) {
   const elements = Object.fromEntries(['voice-language','voice-dictate','voice-play','voice-status'].map(id => [id, {

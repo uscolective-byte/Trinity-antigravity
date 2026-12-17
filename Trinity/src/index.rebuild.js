@@ -1,5 +1,5 @@
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
-import { installTrinityVoice } from './trinity-voice.mjs';
+import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
@@ -58,10 +58,8 @@ const welcome = document.querySelector('#welcome');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
 const voice = (() => {
-  // Wrangler's function-name metadata helper lives outside the serialized function.
-  // Provide it in this client scope so the production bundle is self-contained.
-  const __name = (fn, name) => Object.defineProperty(fn, 'name', { value: name, configurable: true });
-  return (${installTrinityVoice.toString()})({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
+  ${trinityVoiceClient}
+  return installTrinityVoice({ document, window: typeof window === 'undefined' ? null : window, field, isBusy: () => busy });
 })();
 let previous = '';
 let busy = false;
