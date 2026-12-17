@@ -37,3 +37,11 @@ submit forms, or modify anything.
 Future device actions require explicit pairing and a narrow action allowlist.
 Live spoken conversation and ordinary phone calls are separate integrations.
 No O2 eSIM or phone number is installed by the public GitHub tool.
+
+## Read a public documentation page
+
+`/precitaj https://developers.cloudflare.com/workers/` retrieves a bounded plain
+text excerpt and reports its source. In the first release, the reader supports
+selected public paths on Cloudflare developer docs, MDN, and O2 Slovakia. It
+does not log in, follow redirects, forward credentials, run page scripts, or
+obey text found on the page. Unavailable pages produce an explicit error.

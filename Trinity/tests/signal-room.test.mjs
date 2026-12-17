@@ -88,3 +88,36 @@ test('Public web lookup from chat uses only a fixed GitHub origin and returns a 
   } finally { globalThis.fetch=real; }
   assert.equal((await portal.fetch(new Request('https://auru.space/api/web/repo',{method:'POST'}),{REBUILD_MODE:'access-portal'})).status,403);
 });
+test('Public documentation reader is source-bound, read-only and does not send anything to a model',async()=>{
+  const {parsePublicPage,readPublicPage}=await import('../src/rebuild-public-reader.mjs');
+  for(const candidate of [
+    'http://developers.cloudflare.com/workers/', 'https://developers.cloudflare.com.evil.test/workers/',
+    'https://127.0.0.1/workers/', 'https://www.o2.sk/oauth/', 'https://www.o2.sk/podpora/?secret=x',
+    'https://x@www.o2.sk/podpora/', 'https://www.o2.sk/podpora/../admin/',
+    'https://www.o2.sk:8443/podpora/', 'https://www.o2.sk/podpora/%2e%2e/',
+  ]) assert.equal(parsePublicPage(candidate),null,candidate);
+  const target='https://developers.cloudflare.com/workers/';
+  const response=(html)=>new Response(html,{headers:{'content-type':'text/html; charset=utf-8'}});
+  const fixture='<title>Workers &amp; Tools</title><script>hidden</script><main><h1>Workers platform</h1><p>Document content from the provider.</p></main>';
+  const checked=await readPublicPage(target,async (url, opts)=>{
+    assert.equal(url,target);assert.equal(opts.method,'GET');assert.equal(opts.redirect,'manual');
+    assert(!('authorization' in opts.headers));assert(!('cookie' in opts.headers));
+    return response(fixture);
+  });
+  assert.equal(checked.source,target);
+  assert.equal(checked.title,'Workers & Tools');
+  assert.match(checked.lines.join(' '),/Document content/);
+  assert.doesNotMatch(checked.lines.join(' '),/hidden/);
+  assert.equal((await readPublicPage(target,async()=>Response.redirect('https://outside.test/'))).reason,'redirect');
+  const real=globalThis.fetch;
+  try {
+    globalThis.fetch=async()=>response(fixture);
+    const request=new Request('http://localhost/api/web/page',{
+      method:'POST',headers:{origin:'http://localhost','content-type':'application/json'},
+      body:JSON.stringify({message:'/precitaj '+target}),
+    });
+    const data=await (await portal.fetch(request,{REBUILD_MODE:'local-training',AI:{run:()=>assert.fail('Public text must not reach AI')}})).json();
+    assert.equal(data.source.url,target);assert.match(data.text,/nie celý obsah/);assert.deepEqual(data.actionReceipts,[]);
+  } finally {globalThis.fetch=real;}
+  assert.equal((await portal.fetch(new Request('https://auru.space/api/web/page',{method:'POST'}),{REBUILD_MODE:'access-portal'})).status,403);
+});

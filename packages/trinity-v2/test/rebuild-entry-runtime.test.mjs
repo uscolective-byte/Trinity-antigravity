@@ -7,7 +7,7 @@ import { Miniflare } from 'miniflare';
 
 const root = new URL('../../../', import.meta.url);
 const mainModule = 'Trinity/src/index.rebuild.js';
-const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-tool-check.mjs', 'Trinity/src/trinity-voice.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
+const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-tool-check.mjs', 'Trinity/src/trinity-voice.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-public-reader.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
   'src/workers/core-v2-candidate.mjs',
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',
@@ -100,3 +100,4 @@ test('workerd: dedicated tool checks run the real local tools but never route or
   assert.deepEqual(body.actionReceipts, []);
   assert.equal((await ask('ordinary chat')).status, 400);
 });
+

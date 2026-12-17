@@ -10,6 +10,7 @@ import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
+import { readPublicPage } from './rebuild-public-reader.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
@@ -163,7 +164,8 @@ async function sendMessage(message, useDraft) {
   try {
     const endpoint = isToolCheck.test(message) ? 'api/tools/check'
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
-      : /^\\/repo(?:\\s|$)/i.test(message) ? 'api/web/repo' : 'api/chat';
+      : /^\\/repo(?:\\s|$)/i.test(message) ? 'api/web/repo'
+      : message.toLowerCase().startsWith('/precitaj ') || message.toLowerCase() === '/precitaj' ? 'api/web/page' : 'api/chat';
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: AbortSignal.timeout(20000),
@@ -422,6 +424,27 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   }
   const command = input.message.trim();
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  if (lookupOnly === 'page') {
+    const match = /^\/precitaj[ \t]+(\S+)$/i.exec(command);
+    const result = match && !Object.hasOwn(input,'webDraft')
+      ? await readPublicPage(match[1]) : {ok:false,reason:'not-allowed'};
+    if (!result.ok) return json({
+      status:'tool-text',text:({
+        'not-allowed':'Použi /precitaj s verejným odkazom na dokumentáciu Cloudflare, MDN alebo na podporu O2. Adresy s parametrami nepoužívam.',
+        redirect:'Stránka sa presmerovala. Vlož jej konečný verejný odkaz.',
+        empty:'Stránka nevrátila dostatok čitateľného textu.',
+        timeout:'Stránka neodpovedala načas.',
+      })[result.reason] || 'Verejnú stránku sa nepodarilo načítať.',
+      actionReceipts:[],
+    });
+    return json({
+      status:'tool-text',
+      text:result.title+'\nVerejný výňatok (nie celý obsah):\n'+result.lines.join('\n')+
+        '\nZdroj: '+result.source,
+      source:{kind:'public-page',url:result.source,observedAt:result.observedAt},
+      actionReceipts:[],
+    });
+  }
   if (lookupOnly) {
     const match = /^\/repo[ \t]+([a-z0-9_.-]+\/[a-z0-9_.-]+)$/i.exec(command);
     if (!match || Object.hasOwn(input, 'webDraft')) return json({
@@ -745,6 +768,8 @@ export default {
       }
       case '/api/knowledge/legacy':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, true) : method('POST');
+      case '/api/web/page':
+        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'page') : method('POST');
       case '/api/web/repo':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, true) : method('POST');
       case '/api/tools/check':
