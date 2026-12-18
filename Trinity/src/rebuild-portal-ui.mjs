@@ -154,6 +154,43 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
   .switch-main:has(.switch-tabs:not([hidden])) .switch-lane:nth-child(2){border-right:0}
 }
 
+/* The mural is decorative. All navigation and copy stay on readable surfaces. */
+.switchboard{--inset:#12131c;--line:#4e465a;--text:#fff8f5;--muted:#cbc3d3;--action:#74f6dc;background:#101018}
+.switch-mark{background:var(--action);color:#08231e;border-radius:4px;transform:rotate(-9deg)}
+.switch-mode{border:1px solid #6c5a79;border-radius:999px;padding:4px 8px}
+.switch-intro{background:#211929;color:var(--text);border:1px solid #594567;border-bottom:3px solid #ff805e;border-radius:14px 14px 4px 4px;padding:clamp(12px,3vw,24px)}
+.switch-intro::before{background:repeating-linear-gradient(0deg,#140f1b 0 2px,transparent 2px 30px),radial-gradient(ellipse at 42% 36%,#674886 0%,transparent 67%),linear-gradient(110deg,#161420,#2d1834)}
+.switch-intro::after{width:100%;background:repeating-linear-gradient(90deg,transparent 0 91px,#140f1b 91px 93px);mask-image:none;opacity:.34}
+.switch-title{color:#edddd9;letter-spacing:.085em;font-size:clamp(.65rem,2.1vw,.78rem)}
+.switch-wordmark{position:absolute;width:1px;height:1px;margin:-1px;padding:0;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
+.mural-tag{display:block;width:min(100%,510px);height:auto;margin:1px 0 0}
+.switch-intro p{color:#ffebe3;font-weight:650;font-size:.81rem;margin-bottom:2px}
+.switch-card,.switch-start,.switch-profile{background:#1b1924;border-color:#554861;border-radius:12px}
+.switch-start,.switch-profile,.switch-pair{border-left:3px solid var(--action);border-radius:11px;overflow:hidden}
+.switch-card-head{background:#242030;border-bottom:1px solid #4f445c}
+.switch-num{background:#c9a9ff;color:#201332;transform:rotate(-5deg);border-radius:3px}
+.switchboard .composer textarea{background:#14131e;border:1px solid #71637c;border-radius:8px}
+.switchboard .btn{border-color:#686079;background:#292536;border-radius:7px}
+.switchboard .btn:hover{border-color:var(--action);background:#343046}
+.switchboard .btn.primary,.switch-tabs button[aria-selected=true]{background:var(--action);color:#0a2521;border-color:var(--action)}
+.switchboard .btn.primary:hover,.switchboard .switch-tabs button[aria-selected=true]:hover{background:#a4fce9;color:#0a2521}
+.switch-tabs{border:0;padding:0;gap:6px;margin:12px 0 10px}
+.switchboard .switch-tabs .btn{border-bottom-width:3px}
+.switchboard .switch-tabs .btn[aria-selected=true]{border-bottom-color:#b578ff}
+.switch-output{border-top:1px dashed #6b5b79;background:#1a1725}
+.switch-output .turn,.switch-output .turn.is-user{background:#242033;border-color:#5b4c6a;border-radius:6px}
+.switch-output .turn.is-user{background:#2b2239;border-left-color:#c9a9ff}
+.switch-rack .switch-card-head{background:#bf9cf3;border-radius:10px 10px 0 0;border-bottom:0}
+.switch-rack .switch-card-head h2{color:#1c102d}
+.switch-rack .switch-num{background:#271638;color:#efe2ff}
+.switch-lane,.switch-main:has(.switch-tabs:not([hidden])) .switch-lane{border-color:#625171}
+.switch-fold{border-color:#655373}
+.switch-profile input,.switch-profile select{border-radius:7px;border-color:#726383;background:#161320}
+.switch-sample{border-color:#665571}
+@media(min-width:880px){.switch-intro p{position:absolute;right:24px;bottom:22px;max-width:31ch}}
+@media(max-width:600px){.switch-intro p{max-width:none}.switch-tabs .btn{font-size:.72rem;padding-inline:3px}}
+@media(prefers-reduced-motion:reduce){.switchboard *{transition:none!important}}
+
 `;
 
 export function renderPortal(prefix, mode, lessons, escape) {
@@ -179,6 +216,30 @@ export function renderPortal(prefix, mode, lessons, escape) {
       <header class="switch-intro">
         <div class="switch-title">Underground Street Collective / 01</div>
         <h1 class="switch-wordmark" id="workspace-title">Trinity</h1>
+        <svg class="mural-tag" viewBox="0 0 640 224" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mural-paint" x2="0" y2="100%"><stop stop-color="#fff5ed"/><stop offset=".48" stop-color="#ffb38f"/><stop offset="1" stop-color="#ff664c"/></linearGradient>
+    <g id="mural-letters">
+      <path d="M25 67 114 50 107 86 83 92 64 169 34 174 49 100 23 105Z"/>
+      <path fill-rule="evenodd" d="M121 61 174 50 199 73 188 108 169 123 187 154 156 168 139 133 127 170 99 174ZM139 87 133 111 164 101 169 84 164 81Z"/>
+      <path d="m205 61 66-16-9 31-15 4-15 58 16-2-9 31-66 16 9-31 16-4 16-58-18 4Z"/>
+      <path d="m275 61 28-14 17 58 16-63 30-7-28 122-28 10-17-55-15 63-31 10Z"/>
+      <path d="m373 56 63-14-8 30-17 5-15 57 16-4-7 32-66 17 7-30 17-5 16-59-16 4Z"/>
+      <path d="m437 49 85-18-8 34-24 6-20 87-33 9 21-88-29 5Z"/>
+      <path d="m518 46 29-8 9 39 29-48 38-9-56 91-14 47-33 11 15-54Z"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 157C97 108 433 30 589 41c67 5 10 54-58 84-102 44-374 90-486 78" stroke="#573793" stroke-width="26" opacity=".8"/>
+    <path d="M10 165C110 126 415 72 583 54m-97 107c-115 30-249 53-352 51m-38-168c22-5 57-10 94-7" stroke="#63f5db" stroke-width="5"/>
+    <path d="m57 190 6 22m24-26 4 14m373-28 2 17m60-17 3 26" stroke="#ff735b" stroke-width="7"/>
+    <path d="m366 35 6-24 14 12 16-16 9 11 21-11-6 16" stroke="#ffbf90" stroke-width="5"/>
+  </g>
+  <use href="#mural-letters" transform="translate(6 10)" fill="#43286d" stroke="#382558" stroke-width="19" stroke-linejoin="round"/>
+  <use href="#mural-letters" fill="url(#mural-paint)" stroke="#0c0811" stroke-width="10" stroke-linejoin="round" paint-order="stroke fill"/>
+  <path d="m29 79 65-14m35 8 40-9m46 4 36-9m191-1 67-15m66 5 24-10" fill="none" stroke="#fff9ee" stroke-opacity=".92" stroke-linecap="round" stroke-width="4"/>
+  <g fill="#9c71ff"><circle cx="14" cy="106" r="4"/><circle cx="38" cy="46" r="3"/><circle cx="612" cy="105" r="6"/><circle cx="626" cy="92" r="3"/><circle cx="446" cy="192" r="4"/><circle cx="303" cy="207" r="3"/></g>
+</svg>
         <p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo začni rozhovor.'}</p>
       </header>
       ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
