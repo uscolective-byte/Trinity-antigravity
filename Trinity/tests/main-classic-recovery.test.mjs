@@ -71,3 +71,16 @@ test('classic root and the modern chat adapter are independently gated and owner
   assert.equal(await result.text(),'{"type":"delta","text":"Verified test response"}\n');
   assert.deepEqual(calls,['https://auru.space/api/workspace/chat']);
 });
+
+test('Classic uses the shared direct chat with owner evidence and no delegated inference', async () => {
+  const config = {...env, TRINITY_CLASSIC_HOME:'true', TRINITY_MAIN_CHAT_DIRECT:'true',
+    ACCESS_AUDIENCE:'owner-aud', DB:{prepare:()=>({first:async()=>null})}};
+  const ctx={access:{aud:'owner-aud',getIdentity:async()=>({email:'owner@example.test'})}};
+  const request = new Request('https://auru.space/api/assistant/chat/stream',{
+    method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
+    body:JSON.stringify({message:'/automatizácia'}),
+  });
+  const reply=await serveClassicRecovery(request,config,ctx,legacy,owner,isOwner,edge);
+  assert.equal(reply.status,200);
+  assert.match((await reply.json()).text,/neviem overiť/);
+});

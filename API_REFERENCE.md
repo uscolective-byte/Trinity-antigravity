@@ -109,3 +109,9 @@ Spustí deterministickú AST a stack-trace diagnostiku pre `OmniDev Studio` a pr
 
 ### `POST /api/execute-privileged`
 Chránená exekučná brána (`executePrivileged`). Vyžaduje kryptograficky/OS overenú identitu Basterixa. Akýkoľvek neoverený textový vstup (`email`, `phone`, `windowsUser` bez platného tokenu/podpisu/SID) je okamžite odmietnutý stavom `403 ACCESS DENIED` (`SPOOFED_UNVERIFIED_*_INPUT`).
+
+## Spoločný chat
+
+V pracovnej verzii `POST /api/chat` a `POST /api/workspace/chat` prijímajú napríklad `{"message":"/automatizacia"}`. Príkaz vyžaduje overeného vlastníka. Odpoveď obsahuje text a prázdne `actionReceipts`. Pri nedostupnej databáze chat oznámi neistotu. Nevracia obsah úloh ani prihlasovacie údaje.
+
+Classic zachováva `POST /api/assistant/chat` a `POST /api/assistant/chat/stream`. Overuje pôvod požiadavky a zhodu identity Access s reláciou vlastníka. Do spoločného chatu odovzdá len text správy a klientovi vráti jeden riadok NDJSON s poľami `type` a `text`.

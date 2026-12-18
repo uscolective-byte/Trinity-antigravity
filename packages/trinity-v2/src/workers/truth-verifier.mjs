@@ -72,10 +72,18 @@ const TRAINING_PERSONAL_CLAIM = new RegExp(
 );
 const TRAINING_EN_CLAIM = /\bi(?:\s+have|'ve)?\s+(?:(?:already|just|successfully)\s+){0,2}(?:sent|emailed|published|deployed|paid|deleted|installed|saved|copied|executed|approved|uploaded|ran)\b/i;
 
+const unsupportedBackgroundClaims = [
+  /\b(?:automatizacia|cron|uloha na pozadi) (?:bezi|je aktivn[ay]|bola spustena)\b/i,
+  /\b(?:spustil|zapol|aktivoval|nastavil)a? som (?:automatizaciu|cron|ulohu na pozadi)\b/i,
+  /\b(?:prenies|importova)la? som (?:(?:celu|staru|tvoju) )*(?:historiu|pamat)\b/i,
+  /\b(?:background (?:job|task)|automation) is (?:running|active|enabled)\b/i,
+];
+
 export function hasTrainingCompletionClaim(text) {
   const plain = normalizeText(text.normalize('NFKC')).replace(/[\p{Cf}*_`~]/gu, '');
   return splitSentences(plain).some((sentence) =>
     /\b(?:verifiedsuccess|verified-success|deployment succeeded|nasadenie prebehlo uspesne|tiket bol vykonany)\b/i.test(sentence) ||
+    unsupportedBackgroundClaims.some(pattern => pattern.test(sentence.replace(/\s+/g, ' '))) ||
     TRAINING_PERSONAL_CLAIM.test(sentence) || TRAINING_EN_CLAIM.test(sentence));
 }
 

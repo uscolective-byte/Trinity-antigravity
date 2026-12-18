@@ -1,3 +1,11 @@
+import { backgroundReport } from './background-cycle.mjs';
+import embeddedPortal from './index.rebuild.js';
+
+export async function routeProductionRequest(request, env, ctx) {
+  return await serveMainWorkerChat(request, env, ctx, embeddedPortal)
+    ?? forwardProductionCore(request, env);
+}
+
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
 
@@ -11,10 +19,11 @@ const mainChatBindings = [
 export async function serveMainWorkerChat(request, env, ctx, portal) {
   const url = new URL(request.url);
   if (env.TRINITY_MAIN_CHAT_DIRECT !== 'true' || url.hostname !== productionHost ||
-      url.pathname !== '/api/chat') return null;
+      !['/api/chat', '/api/workspace/chat'].includes(url.pathname)) return null;
   try {
     const scoped = { REBUILD_MODE: 'access-portal' };
     for (const name of mainChatBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    if (env.DB) scoped.readBackgroundReport = () => backgroundReport(env.DB);
     const reply = await portal.fetch(request, scoped, ctx);
     const response = new Response(reply.body, reply);
     response.headers.set('x-trinity-chat-runtime', 'main-worker');

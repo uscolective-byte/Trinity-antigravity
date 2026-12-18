@@ -78,3 +78,15 @@ npm --prefix Trinity run build
 ```
 
 Tieto kontroly nevydávajú novú produkčnú verziu. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.
+
+## Spoločný chat v pracovnej verzii
+
+Zmeny v tejto časti vyžadujú nové nasadenie. [Porovnanie funkcií](ARCHITECTURE.md#spoločný-chat) a [rozhrania](API_REFERENCE.md#spoločný-chat) opisujú pracovný kód. Spusti `npm run test:unified-chat` v koreni projektu. Rovnakú kontrolu obsahuje Trinity CI.
+
+### Práca Trinity na pozadí
+
+V hlavnom Workeri spúšťa plán `*/30 * * * *` kontrolu služieb, spracovanie incidentov, analýzu úloh, vyhodnotenie chýb a kontrolu, či je čas na ďalší sken kódu. Denné spúšťače o 00:00 a 11:00 UTC vykonávajú len kontrolu služieb a incidentov. Opakované doručenie jednej udalosti môže cyklus zopakovať.
+
+Pri overení použi v priamom chate vlastníka na `/api/chat` príkaz `/automatizacia`. Číta posledný záznam `background_cycle` z D1. Čas označuje plánovaný termín v UTC. Ak záznam chýba alebo je starý, over udalosti Cron v Cloudflare a zápis do D1. Príkaz nespúšťa ďalšiu úlohu.
+
+Stav `returned` znamená návrat funkcie bez výnimky. Stav `scheduled` odkladá sken, `not_configured` označuje chýbajúcu konfiguráciu a `failed` zlyhanie kroku. Pred tvrdením o zmene kódu over konkrétny commit a nasadenú verziu samostatne.

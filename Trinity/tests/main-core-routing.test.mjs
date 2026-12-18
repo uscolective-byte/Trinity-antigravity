@@ -79,3 +79,23 @@ test('workspace keeps the present UI when Classic is the owner home', async () =
   }}});
   assert.equal(await reply.text(),'protected workspace');
 });
+
+test('only an authenticated owner can read the background summary', async () => {
+  let reads = 0;
+  const env = {
+    TRINITY_MAIN_CHAT_DIRECT:'true', ACCESS_OWNER_EMAIL:'owner@example.test', ACCESS_AUDIENCE:'owner-aud',
+    DB:{prepare:()=>({first:async()=>{
+      reads++;
+      return {details:JSON.stringify({scheduledAt:1800000000000,results:{scan:'not_configured'}})};
+    }})},
+  };
+  const chat = ctx => serveMainWorkerChat(new Request('https://auru.space/api/chat',{
+    method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
+    body:JSON.stringify({message:'/automatizacia'}),
+  }),env,ctx,portal);
+  assert.equal((await chat({})).status,403);
+  assert.equal(reads,0);
+  const response = await chat({access:{aud:'owner-aud',getIdentity:async()=>({email:'owner@example.test'})}});
+  assert.match((await response.json()).text,/not_configured/);
+  assert.equal(reads,1);
+});

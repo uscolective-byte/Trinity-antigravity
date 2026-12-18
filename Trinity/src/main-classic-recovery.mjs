@@ -1,5 +1,5 @@
 import { verifyRebuildAccess } from './rebuild-access.js';
-import { forwardProductionCore } from './main-core-routing.mjs';
+import { routeProductionRequest } from './main-core-routing.mjs';
 
 const assets = new Set([
   '/auth-bootstrap.js', '/chat.js', '/ghost-crypto.js', '/mobile-device.js', '/spotify.js',
@@ -43,7 +43,7 @@ async function boundedJSON(request) {
   finally { reader.releaseLock(); }
 }
 
-async function serveClassicChat(request, env) {
+async function serveClassicChat(request, env, ctx) {
   if (request.headers.get('origin') !== 'https://auru.space') return failure(403, 'origin-required');
   const input = await boundedJSON(request);
   if (!input || typeof input.message !== 'string' || !input.message.trim() || input.message.length > 4000) {
@@ -55,9 +55,9 @@ async function serveClassicChat(request, env) {
   for (const key of ['cf-access-jwt-assertion','cookie']) {
     const value = request.headers.get(key); if (value) headers.set(key,value);
   }
-  const reply = await forwardProductionCore(new Request('https://auru.space/api/workspace/chat',{
+  const reply = await routeProductionRequest(new Request('https://auru.space/api/workspace/chat',{
     method:'POST', headers, body:JSON.stringify({message:input.message.trim()}), signal:request.signal,
-  }),env);
+  }),env,ctx);
   if (!reply?.ok) return failure(reply?.status === 403 ? 403 : 503, 'modern-chat-unavailable');
   try {
     const output = await reply.json();
@@ -100,7 +100,7 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
     } catch { return failure(403, 'matching-owner-session-required'); }
   }
 
-  if (isChat) return serveClassicChat(request, env);
+  if (isChat) return serveClassicChat(request, env, ctx);
   if (path === '/api/auth/google/start') url.pathname = '/auth/google/start';
   if (home) {
     // Drop legacy device/mode query overrides; the original desktop shell adapts to mobile.
