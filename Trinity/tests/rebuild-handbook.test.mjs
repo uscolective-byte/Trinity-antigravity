@@ -33,7 +33,7 @@ for (const spec of [portal, training]) {
     assert.equal((await fetchRoute(spec, '/handbook', { method: 'POST' }, access(spec))).status, 405);
     const html = await handbook.text();
     assert.match(html, /Tréningové scenáre/);
-    assert.equal([...html.matchAll(/<details>/g)].length, 4);
+    assert.equal([...html.matchAll(/<details>/g)].length, trainingCases.length);
     for (const { title, expected } of trainingCases) {
       assert.ok(html.includes(title));
       assert.ok(html.includes(expected));

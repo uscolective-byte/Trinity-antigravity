@@ -1,5 +1,7 @@
 # Trinity entry-point rebuild
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](docs/JEDNA-TRINITY.md)
+
 `src/index.rebuild.js` is a fresh HTTP entry point, not a wrapper around the production router.
 The local configuration is loopback-only. The older Worker still uses `src/index.js`; the
 separate rebuild configurations use the new entry point. Check the target deployment before

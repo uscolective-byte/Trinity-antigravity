@@ -3,7 +3,7 @@
   "version": "2.5.0",
   "private": true,
   "scripts": {
-    "test:unified-chat": "node --test packages/trinity-v2/test/chat-inference.test.mjs Trinity/tests/main-classic-recovery.test.mjs Trinity/tests/main-core-routing.test.mjs Trinity/tests/rebuild-entry.test.mjs Trinity/tests/background-cycle.test.mjs Trinity/tests/chat-truth-output.test.mjs Trinity/tests/truth-adversarial-training.test.mjs",
+    "test:unified-chat": "node --test Trinity/tests/owner-tools.test.mjs trinity-agent-researcher/tests/research.test.mjs packages/trinity-v2/test/chat-inference.test.mjs Trinity/tests/main-classic-recovery.test.mjs Trinity/tests/main-core-routing.test.mjs Trinity/tests/rebuild-entry.test.mjs Trinity/tests/background-cycle.test.mjs Trinity/tests/chat-truth-output.test.mjs Trinity/tests/truth-adversarial-training.test.mjs",
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",

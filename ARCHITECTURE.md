@@ -1,8 +1,10 @@
 # TRINITY OMNI-CORE — 7-LAYER ARCHITECTURE & 35 EXECUTION EPICS
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
 **Systém:** TRINITY OMNI-CORE ([aktuálna verzia](README.md))
 **Výlučný Vlastník & Hlavný Architekt (Ring 0 Root Authority):** Basterix (Sabo Ivan)  
-**Domény:** `https://auru.space` (Production) · `https://auru.dev` (Production / Omni-Dev)
+**Domény:** `https://auru.space` (produkcia) · `https://auru.dev` (vývoj a tréning)
 **Lokálny Systémový Most:** `http://127.0.0.1:7788` (`system-bridge.js`) & `http://127.0.0.1:8791` (`Local-Gateway`)
 
 ---
@@ -90,7 +92,7 @@
 
 ## Spoločný chat
 
-Pracovná verzia používa `Trinity/src/main-core-entry.mjs` ako vstup. Classic overí vlastníka a prevedie správu do spoločného formátu. Funkcia `serveProductionWorkspace` vyberie jeden spôsob spracovania pre oba klienty. Pri zapnutom `TRINITY_MAIN_CHAT_DIRECT` sa používa vstavaný portál. Pri vypnutom prepínači požiadavky smerujú na službu `REBUILD_PORTAL_CORE`. Chyba autorizácie nesmie aktivovať inú cestu.
+Pracovná verzia používa `Trinity/src/main-core-entry.mjs` ako vstup. Classic overí vlastníka a prevedie správu do spoločného formátu. Funkcia `serveProductionWorkspace` vyberie jeden spôsob spracovania pre oba klienty. Pri zapnutom `TRINITY_UNIFIED_CORE` používa pracovisko vstavaný portál okrem vyhradenej cesty GitHubu. Inak `TRINITY_MAIN_CHAT_DIRECT` zapína priame spracovanie chatu a zvyšné požiadavky pracoviska smerujú na `REBUILD_PORTAL_CORE`. Chyba autorizácie nesmie aktivovať inú cestu.
 
 | Funkcia | Stav v pracovnom kóde | Čo ešte overiť |
 |---|---|---|

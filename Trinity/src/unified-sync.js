@@ -3,7 +3,7 @@
  * @subsystem UNIFIED_SYNC_HUB
  * @author Basterix (Root Architect)
  * @description Single synchronized state & communication bus unifying auru.space, auru.dev,
- * 46 canonical Trinity agents, 42 Cloudflare service workers, trinity-omni-bridge (17 providers),
+ * 46 canonical Trinity agents, Cloudflare service bindings, trinity-omni-bridge (17 providers),
  * Telegram, PC Bridge, and shared KV/D1 state under Truth Policy 2.1.
  */
 import { AGENTS } from './registry.js';
@@ -11,17 +11,8 @@ import { getPCBridgeStatus } from './system-actions.js';
 
 export const CANONICAL_DOMAINS = Object.freeze(['auru.space', 'auru.dev']);
 
-export const FLEET_SERVICE_BINDINGS = Object.freeze([
-  'HUSTLE_SERVICE', 'TRINITY_BROWSER', 'KNOWLEDGE_SERVICE', 'PC_BRIDGE_V2', 'PC_BRIDGE_SERVICE',
-  'OMNI_BRIDGE_SERVICE', 'CORE', 'BUILDER', 'DISPATCHER', 'CONNECTORS', 'GUARDIAN', 'MEMORY',
-  'SENTINEL', 'SKILLS', 'admin', 'admino', 'Trinity',
-  'AURA_ANALYZER', 'AURA_ARCHITECT', 'AURA_CODEGEN', 'AURA_DEPLOYER', 'AURA_EVOLVER',
-  'AURA_MEMORY', 'AURA_OPTIMIZER', 'AURA_PLANNER', 'AURA_SENTINEL', 'AURA_TESTER',
-  'CHAT_INFERENCE_SERVICE', 'CAPACITY_SERVICE', 'INTEGRATIONS_SERVICE', 'AUDIT_SERVICE',
-  'JERICHO_SERVICE', 'RESEARCHER_SERVICE', 'GEMINI_BRIDGE_SERVICE', 'OPS_SERVICE',
-  'CHAT_MAINTAINER_SERVICE', 'DEPLOYER_SERVICE', 'SEEDER_SERVICE', 'PROFILE_SERVICE',
-  'CORE_SERVICE', 'DISPATCHER_SERVICE', 'AI_INFERENCE_SERVICE'
-]);
+import {serviceBindings} from './owner-tools.mjs';
+export const FLEET_SERVICE_BINDINGS = serviceBindings;
 
 const DEFAULT_OMNI_BRIDGE_URL = 'https://trinity-omni-bridge.saboivan2008.workers.dev';
 

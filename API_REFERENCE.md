@@ -1,5 +1,7 @@
 # TRINITY OMNI-CORE — API REFERENCE
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
 **Version:** `11.1.0`  
 **Authority:** Basterix (Sole Owner & Chief Architect)  
 **Dual-Language Architecture:** English internal engineering layer / Slovak user communication layer.
