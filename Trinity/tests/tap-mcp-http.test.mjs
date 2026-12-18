@@ -1,6 +1,7 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { createApiKey } from '../src/api-keys.js';
@@ -34,9 +35,7 @@ async function rpc(response) {
 const toolPayload = result => JSON.parse(result.content.find(item => item.type === 'text').text);
 
 before(async () => {
-  const modules = readdirSync('dist').filter(name => !name.endsWith('.map') && !name.endsWith('.md'))
-    .map(name => ({ type: name === 'index.js' ? 'ESModule' : 'Text', path: resolve('dist', name) }));
-  modules.sort((a, b) => a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0);
+  const modules = loadTrinityWorkerModules();
   const bindings = { TRINITY_ENV: 'production', TRINITY_TAP_ENABLED: 'true', TRINITY_TAP_PRODUCTION: 'diagnostic-only' };
   mf = new Miniflare(convertV4MiniflareOptions({ workers: [
     { name: 'tap-http', modules, compatibilityDate: '2026-10-01', compatibilityFlags: ['nodejs_compat'], bindings,

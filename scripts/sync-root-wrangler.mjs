@@ -16,8 +16,8 @@ mirror.build = {command:'npm ci && node scripts/build-mcp-app.mjs',cwd:'Trinity'
 function rebase(value) {
   if (!value || typeof value !== 'object') return;
   if (Object.hasOwn(value, 'migrations_dir')) {
-    if (value.migrations_dir !== 'migrations') throw new Error('Unexpected migrations path; refusing a blind rewrite.');
-    value.migrations_dir = 'Trinity/migrations';
+    if (!['migrations', 'migrations-rebuild-ops'].includes(value.migrations_dir)) throw new Error('Unexpected migrations path; refusing a blind rewrite.');
+    value.migrations_dir = 'Trinity/' + value.migrations_dir;
   }
   for (const nested of Object.values(value)) rebase(nested);
 }

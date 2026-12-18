@@ -90,7 +90,7 @@
 
 ## Spoločný chat
 
-Pracovná verzia používa `Trinity/src/main-core-entry.mjs` ako vstup. Classic overí vlastníka a prevedie správu do spoločného formátu. Funkcia `routeProductionRequest` vyberie jeden spôsob spracovania pre oba klienty. Pri zapnutom `TRINITY_MAIN_CHAT_DIRECT` sa používa vstavaný portál. Pri vypnutom prepínači požiadavky smerujú na službu `REBUILD_PORTAL_CORE`. Chyba autorizácie nesmie aktivovať inú cestu.
+Pracovná verzia používa `Trinity/src/main-core-entry.mjs` ako vstup. Classic overí vlastníka a prevedie správu do spoločného formátu. Funkcia `serveProductionWorkspace` vyberie jeden spôsob spracovania pre oba klienty. Pri zapnutom `TRINITY_MAIN_CHAT_DIRECT` sa používa vstavaný portál. Pri vypnutom prepínači požiadavky smerujú na službu `REBUILD_PORTAL_CORE`. Chyba autorizácie nesmie aktivovať inú cestu.
 
 | Funkcia | Stav v pracovnom kóde | Čo ešte overiť |
 |---|---|---|

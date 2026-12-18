@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {assertDomainOwnership} from '../scripts/check-trinity-domain-ownership.mjs';
@@ -49,10 +49,28 @@ test('release preflight rejects a dropped or rerouted portal binding', () => {
 
 test('D1 migration paths remain valid from the root working directory', () => {
   for (const group of [mirror, ...Object.values(mirror.env)]) for (const database of group.d1_databases || [])
-    if (database.migrations_dir) assert.equal(database.migrations_dir, 'Trinity/migrations');
+    if (database.migrations_dir) {
+      const expected = database.binding === 'OPS_TICKETS' ? 'Trinity/migrations-rebuild-ops' : 'Trinity/migrations';
+      assert.equal(database.migrations_dir, expected);
+      assert.ok(existsSync(new URL('../' + expected, import.meta.url)));
+    }
 });
 
 test('root configuration generator reports an up-to-date compatibility configuration', () => {
   const result = spawnSync(process.execPath, ['scripts/sync-root-wrangler.mjs', '--check'], {cwd: root, encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('unified workspace points to the same three resources as the compatibility portal', () => {
+  const portal = load('Trinity/wrangler.rebuild-portal.jsonc');
+  for (const config of [canonical,canonical.env.production,mirror,mirror.env.production]) {
+    for (const field of ['services','r2_buckets','d1_databases']) {
+      const [binding] = portal[field];
+      const matches = config[field].filter(x => x.binding === binding.binding);
+      assert.equal(matches.length,1,field);
+      const {migrations_dir:_a,...actual} = matches[0];
+      const {migrations_dir:_b,...expected} = binding;
+      assert.deepEqual(actual,expected,field);
+    }
+  }
 });

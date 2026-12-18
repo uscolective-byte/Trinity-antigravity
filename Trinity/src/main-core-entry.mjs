@@ -1,5 +1,6 @@
 import existingWorker from './index.js';
-import { routeProductionRequest } from './main-core-routing.mjs';
+import portal from './index.rebuild.js';
+import { serveProductionWorkspace } from './main-core-routing.mjs';
 import { serveClassicRecovery } from './main-classic-recovery.mjs';
 import { authenticate, isOwnerEmail } from './security.js';
 
@@ -7,8 +8,10 @@ export * from './index.js';
 export default {
   ...existingWorker,
   async fetch(request, env, ctx) {
-    const forwarded = await serveClassicRecovery(request, env, ctx, existingWorker, authenticate, isOwnerEmail)
-      ?? await routeProductionRequest(request, env, ctx);
+    const dispatchWorkspace = input => serveProductionWorkspace(input, env, ctx, portal);
+    const forwarded = await serveClassicRecovery(
+      request, env, ctx, existingWorker, authenticate, isOwnerEmail, undefined, dispatchWorkspace,
+    ) ?? await dispatchWorkspace(request);
     if (!forwarded) return existingWorker.fetch(request, env, ctx);
     const response = new Response(forwarded.body, forwarded);
     response.headers.set('x-trinity-gateway', 'trinity');

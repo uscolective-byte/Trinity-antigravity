@@ -1,14 +1,13 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
-import {resolve} from 'node:path';
+import { readFileSync } from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 let mf,db;
 const session='a'.repeat(64),digest=createHash('sha256').update(session).digest('hex');
 before(async()=>{
- const modules=readdirSync('dist').filter(n=>!n.endsWith('.map')&&!n.endsWith('.md')).map(name=>({type:name==='index.js'?'ESModule':name.endsWith('.webp')?'Data':'Text',path:resolve('dist',name)}));
- modules.sort((a,b)=>a.type==='ESModule'?-1:b.type==='ESModule'?1:0);
+ const modules = loadTrinityWorkerModules();
  mf=new Miniflare(convertV4MiniflareOptions({modules,compatibilityDate:'2026-10-11',compatibilityFlags:['nodejs_compat'],bindings:{TRINITY_AUTH_MODE:'google',TRINITY_OWNER_EMAIL:'owner@example.test'},d1Databases:{DB:'overview-test'}}));
  db=await mf.getD1Database('DB');
  await db.batch([db.prepare('CREATE TABLE ops_sessions(token_hash TEXT PRIMARY KEY,expires_at INTEGER,email TEXT)'),db.prepare('CREATE TABLE ops_users(email TEXT PRIMARY KEY,role TEXT,status TEXT)'),db.prepare('CREATE TABLE ops_control(id INTEGER,emergency_stop INTEGER,reason TEXT,updated_by TEXT,updated_at TEXT)'),

@@ -1,10 +1,4 @@
 import { backgroundReport } from './background-cycle.mjs';
-import embeddedPortal from './index.rebuild.js';
-
-export async function routeProductionRequest(request, env, ctx) {
-  return await serveMainWorkerChat(request, env, ctx, embeddedPortal)
-    ?? forwardProductionCore(request, env);
-}
 
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
@@ -14,6 +8,51 @@ const mainChatBindings = [
   'ACCESS_JWKS_FALLBACK', 'ACCESS_JWKS_VALID_UNTIL', 'AI', 'CHAT_MODEL',
   'PC_BRIDGE_SIGNAL_PROFILE', 'PC_BRIDGE_V3_SUMMARY',
 ];
+
+const unifiedPortalBindings = [...mainChatBindings.filter(name => name !== 'CHAT_MEMORY'),
+  'OPS_TICKETS', 'REVIEWED_KNOWLEDGE',
+];
+
+const isProduction = url => url.origin === 'https://' + productionHost;
+const unavailable = () => Response.json({ error: 'trinity-core-unavailable' }, {
+  status: 503,
+  headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+});
+
+// The original shell and the workspace use this same gateway. The GitHub adapter
+// keeps its separately scoped credential and is not an alternate chat engine.
+export async function serveProductionWorkspace(request, env, ctx, workspace) {
+  const url = new URL(request.url);
+  if (url.hostname !== productionHost || existingCorePaths.has(url.pathname)) return null;
+  if (!isProduction(url)) return Response.json({ error: 'https-required' }, {
+    status: 403, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+  });
+  if (env.TRINITY_UNIFIED_CORE !== 'true' || url.pathname === '/github') {
+    return await serveMainWorkerChat(request, env, ctx, workspace) ?? forwardProductionCore(request, env);
+  }
+  if (url.pathname === '/workspace/' && request.method === 'GET') return Response.redirect('https://auru.space/workspace', 308);
+  if (url.pathname === '/workspace') {
+    url.pathname = '/';
+    url.search = '';
+    request = new Request(url, request);
+  }
+  try {
+    const scoped = { REBUILD_MODE: 'access-portal' };
+    // Do not hand legacy DB, execution bindings or credentials to workspace routes.
+    for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    if (env.DB) scoped.readBackgroundReport = () => backgroundReport(env.DB);
+    const result = await workspace.fetch(request, scoped, ctx);
+    const response = new Response(result.body, result);
+    response.headers.set('x-trinity-workspace-runtime', 'main-worker');
+    if (url.pathname === '/api/chat' || url.pathname === '/api/workspace/chat') {
+      response.headers.set('x-trinity-chat-runtime', 'main-worker');
+    }
+    return response;
+  } catch {
+    // Never replay an authenticated action through the compatibility Worker.
+    return unavailable();
+  }
+}
 
 // Opt in per release. The portal remains responsible for authorization; no legacy fallback.
 export async function serveMainWorkerChat(request, env, ctx, portal) {

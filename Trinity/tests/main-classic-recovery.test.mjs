@@ -80,7 +80,28 @@ test('Classic uses the shared direct chat with owner evidence and no delegated i
     method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
     body:JSON.stringify({message:'/automatizácia'}),
   });
-  const reply=await serveClassicRecovery(request,config,ctx,legacy,owner,isOwner,edge);
+  const {serveProductionWorkspace} = await import('../src/main-core-routing.mjs');
+  const {default: workspace} = await import('../src/index.rebuild.js');
+  const reply=await serveClassicRecovery(request,config,ctx,legacy,owner,isOwner,edge,
+    input => serveProductionWorkspace(input,config,ctx,workspace));
   assert.equal(reply.status,200);
   assert.match((await reply.json()).text,/neviem overiť/);
+});
+
+test('classic chat invokes the same local workspace handler when unification is enabled', async () => {
+  const {serveProductionWorkspace} = await import('../src/main-core-routing.mjs');
+  const {default: workspace} = await import('../src/index.rebuild.js');
+  const config = {...env,ACCESS_AUDIENCE:'prod-fixture',TRINITY_CLASSIC_HOME:'true',TRINITY_UNIFIED_CORE:'true',
+    REBUILD_PORTAL_CORE:{fetch(){assert.fail('classic chat must not forward to the separate Worker');}}};
+  const ctx = {access:{aud:'prod-fixture',getIdentity:async()=>({email:'owner@example.test'})}};
+  const request = new Request('https://auru.space/api/assistant/chat/stream',{
+    method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},
+    body:JSON.stringify({message:'Koľko je 6 krát 7?'}),
+  });
+  const result = await serveClassicRecovery(request,config,ctx,legacy,owner,isOwner,edge,
+    input => serveProductionWorkspace(input,config,ctx,workspace));
+  assert.equal(result.status,200);
+  const event = JSON.parse(await result.text());
+  assert.equal(event.type,'delta');
+  assert.match(event.text,/42/);
 });

@@ -1,3 +1,4 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
@@ -22,12 +23,7 @@ async function req(path,body,auth=true,extra={}){
 }
 
 before(async()=>{
-  const modules=readdirSync('dist').filter(x=>!x.endsWith('.map')&&!x.endsWith('.md')).map(name=>({
-    type:name==='index.js'?'ESModule':'Text',
-    path:resolve('dist',name)
-  }));
-  modules.sort((a,b)=>a.type==='ESModule'?-1:b.type==='ESModule'?1:0);
-
+  const modules = loadTrinityWorkerModules();
   mf=new Miniflare(convertV4MiniflareOptions({
     workers:[
       {
