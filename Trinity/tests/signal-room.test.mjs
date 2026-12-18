@@ -205,3 +205,12 @@ test('Reviewed archive reads one fixed R2 object, rejects changes and never uses
   assert.equal((await send('/archiv credentials')).status,400);
   assert.equal((await send('/archiv trinity','https://auru.space')).status,403);
 });
+
+test('workspace chat timeout uses AbortController rather than the newer AbortSignal.timeout API',async()=>{
+  const response=await portal.fetch(new Request('http://localhost/assets/chat.js'),{REBUILD_MODE:'local-training'});
+  const js=await response.text();
+  assert.match(js,/new AbortController\(\)/);
+  assert.match(js,/signal: controller\.signal/);
+  assert.match(js,/clearTimeout\(timeout\)/);
+  assert.doesNotMatch(js,/AbortSignal\.timeout/);
+});

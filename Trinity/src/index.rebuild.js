@@ -169,6 +169,8 @@ async function sendMessage(message, useDraft) {
   if (useDraft) field.value = '';
   result.textContent = 'Čakám na odpoveď…';
   let restore = false;
+  let timeout;
+  let requestTimedOut = false;
   try {
     const webIntent = resolveWebIntent(message);
     const endpoint = isToolCheck.test(message) ? 'api/tools/check'
@@ -177,11 +179,29 @@ async function sendMessage(message, useDraft) {
       : webIntent?.kind === 'repo' ? 'api/web/repo'
       : webIntent?.kind === 'page' ? 'api/web/page' :
         location.hostname === 'auru.space' ? 'api/workspace/chat' : 'api/chat';
+    const controller = new AbortController();
+    timeout = setTimeout(() => {
+      requestTimedOut = true;
+      controller.abort();
+    }, 20000);
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: payload(), signal: AbortSignal.timeout(20000),
+      body: payload(), signal: controller.signal,
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json') || res.redirected) {
+      restore = true;
+      result.textContent = res.redirected || res.status === 401 || res.status === 403
+        ? 'Prístup k chatu sa nepodarilo overiť.'
+        : 'Server nevrátil odpoveď chatu.';
+      return;
+    }
     const reply = await res.json();
+    if ((res.status === 401 || res.status === 403) && reply.status !== 'memory-text') {
+      restore = true;
+      result.textContent = 'Prístup k chatu sa nepodarilo overiť.';
+      return;
+    }
     result.textContent = reply.status === 'memory-text' ? reply.text : res.ok && ['tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status)
       ? reply.text : reply.status === 'blocked-action-claim'
         ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
@@ -214,12 +234,13 @@ async function sendMessage(message, useDraft) {
     }
   } catch {
     restore = true;
-    result.textContent = 'Služba neodpovedala.';
+    result.textContent = requestTimedOut ? 'Chat neodpovedal do 20 sekúnd. Skús správu odoslať neskôr.' : 'Spojenie s chatom zlyhalo.';
     if (message === '/pc') {
       summary.dataset.state = 'unverified';
       summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
     }
   } finally {
+    clearTimeout(timeout);
     if (restore && useDraft && !field.value) field.value = message;
     previous = result.firstChild?.textContent ?? result.textContent;
     send.disabled = false; clear.disabled = false; pc.disabled = false; busy = false;
