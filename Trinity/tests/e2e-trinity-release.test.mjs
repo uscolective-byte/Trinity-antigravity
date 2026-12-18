@@ -9,6 +9,7 @@
  * Zero silent skips, zero working-tree mutations, zero real secrets, CWD-independent paths.
  */
 
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -23,7 +24,6 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 // ---------------------------------------------------------------------------
 const TRINITY_DIR = fileURLToPath(new URL('..', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const DIST_DIR = resolve(TRINITY_DIR, 'dist');
 const MIGRATIONS_DIR = resolve(TRINITY_DIR, 'migrations');
 const ASSISTANT_DIR = resolve(TRINITY_DIR, 'public/assistant');
 const SRC_DIR = resolve(TRINITY_DIR, 'src');
@@ -610,24 +610,7 @@ export default {
 `;
 
 async function createWorkerHarness({ tag = 'primary', extraBindings = {} } = {}) {
-  const distIndex = resolve(DIST_DIR, 'index.js');
-  assert.ok(
-    existsSync(distIndex),
-    `Trinity/dist/index.js must be built via "npm --prefix Trinity run build" before running HTTP E2E tests (missing ${distIndex})`
-  );
-
-  const modules = readdirSync(DIST_DIR)
-    .filter(name => !name.endsWith('.map') && !name.endsWith('.md'))
-    .map(name => ({
-      type: name === 'index.js'
-        ? 'ESModule'
-        : (name.endsWith('.png') || name.endsWith('.webp'))
-          ? 'Data'
-          : 'Text',
-      path: resolve(DIST_DIR, name)
-    }));
-  modules.sort((a, b) => (a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0));
-
+  const modules = loadTrinityWorkerModules();
   const mf = new Miniflare(convertV4MiniflareOptions({
     workers: [
       {

@@ -1,7 +1,6 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { TRINITY_VERSION } from '../src/version.js';
 import { AGENTS } from '../src/registry.js';
@@ -13,13 +12,7 @@ import { SkillForge } from '../src/v4/SkillForge.js';
 import { EvoEngineV3 } from '../src/v4/EvoEngineV3.js';
 
 function loadDistModules() {
-  const modules = readdirSync('dist')
-    .filter(x => !x.endsWith('.map') && !x.endsWith('.md'))
-    .map(name => ({
-      type: name === 'index.js' ? 'ESModule' : 'Text',
-      path: resolve('dist', name)
-    }));
-  modules.sort((a, b) => (a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0));
+  const modules = loadTrinityWorkerModules();
   return modules;
 }
 

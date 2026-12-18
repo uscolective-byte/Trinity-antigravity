@@ -1,3 +1,4 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -17,14 +18,7 @@ let mf;
 let db;
 
 async function createTrinityMiniflare(extraBindings = {}) {
-  const modules = readdirSync('dist')
-    .filter(x => !x.endsWith('.map') && !x.endsWith('.md'))
-    .map(name => ({
-      type: name === 'index.js' ? 'ESModule' : 'Text',
-      path: resolve('dist', name)
-    }));
-  modules.sort((a, b) => (a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0));
-
+  const modules = loadTrinityWorkerModules();
   const instance = new Miniflare(convertV4MiniflareOptions({
     workers: [
       {
@@ -278,13 +272,7 @@ test('P0 PII Redaction & Honesty: GET /api/status strips google_accounts and win
   assert.equal(body.integrations.omnidev_studio, 'configured');
 
   // Verify unconfigured when AI/DB bindings are absent
-  const modules = readdirSync('dist')
-    .filter(x => !x.endsWith('.map') && !x.endsWith('.md'))
-    .map(name => ({
-      type: name === 'index.js' ? 'ESModule' : 'Text',
-      path: resolve('dist', name)
-    }));
-  modules.sort((a, b) => (a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0));
+  const modules = loadTrinityWorkerModules();
   const bareMf = new Miniflare(convertV4MiniflareOptions({
     workers: [{ name: 'trinity-bare', modules, compatibilityDate: '2026-10-01', compatibilityFlags: ['nodejs_compat'] }]
   }));

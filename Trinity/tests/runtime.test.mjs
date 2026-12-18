@@ -1,3 +1,4 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import {issueSession,hash} from '../src/security.js';
 import {PLUGINS} from '../src/plugins.js';
 import {test,before,after} from 'node:test';
@@ -45,8 +46,7 @@ test('capability status requires authentication and does not mistake configured 
   assert.equal(JSON.stringify(report).includes(gatewayKey),false);
 });
 before(async()=>{
-  const modules=readdirSync('dist').filter(x=>!x.endsWith('.map')&&!x.endsWith('.md')).map(name=>({type:name==='index.js'?'ESModule':'Text',path:resolve('dist',name)}));
-  modules.sort((a,b)=>a.type==='ESModule'?-1:b.type==='ESModule'?1:0);
+  const modules = loadTrinityWorkerModules();
   mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'trinity',modules,compatibilityDate:'2026-10-01',compatibilityFlags:['nodejs_compat'],bindings:{CF_VERSION_METADATA:{id:'test-deployment',tag:'test-commit',timestamp:'2026-10-17T00:00:00.000Z'},TRINITY_OPS_KEY:key,TRINITY_OWNER_EMAIL:"fixture-owner@example.test",TRINITY_GATEWAY_KEY:gatewayKey,TRINITY_VAULT_KEY:Buffer.alloc(32,7).toString('base64url'),OLLAMA_API_KEY:'test-only-ollama-key',OLLAMA_MODEL:'gemma4:31b'},kvNamespaces:{Mastermind:'test-kv',PC_STATE:'test-pc-state'},d1Databases:{DB:'test-db'},r2Buckets:{ARTIFACTS:'test-r2'},
     serviceBindings:{AI:{name:'mock',entrypoint:'MockAI'}},workflows:{OPS_WORKFLOW:{name:'test-workflow',className:'TrinityOperations'}}},
     {name:'mock',modules:true,compatibilityDate:'2026-10-01',script:`import {WorkerEntrypoint} from 'cloudflare:workers'; export class MockAI extends WorkerEntrypoint{async run(model,args){if(model.includes('flux'))return {image:btoa('mock-jpeg')};if(model.includes('whisper'))return {text:'test voice transcript'};if(model.includes('melotts'))return new Uint8Array([73,68,51]);const prompt=args.messages.at(-1).content;if(args.messages.some(m=>String(m.content).includes("FAIL_TOOL_TRUTH_TEST")))return {response:(prompt.includes("Tool result")||prompt.includes("Výsledok nástroja"))?"437":JSON.stringify({tool:"calculate",arguments:{operation:"invalid",values:[19,23]}})};if(prompt==='FAIL_TEST'||(prompt==='FAIL_PLANNER'&&args.messages[0].content.includes('Rozlož zadanie na vykonateľné kroky')))throw new Error('Simulated failure');if(prompt.includes('STUDIO_TEST')){const revised=prompt.includes('STUDIO_TEST_REVISION');return {response:'<!doctype html><html><head><title>Studio test</title></head><body><main><h1>'+(revised?'Revised':'Created')+'</h1></main></body></html>'};}return {response:'TEST_MODEL_RESULT'};}} export default {fetch(){return new Response('mock')}};`} ]}));

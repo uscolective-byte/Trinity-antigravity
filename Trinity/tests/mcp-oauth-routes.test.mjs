@@ -1,15 +1,13 @@
+import { loadTrinityWorkerModules } from './helpers/worker-dist.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdir} from 'node:fs/promises';
-import {resolve} from 'node:path';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {hash} from '../src/security.js';
 
 let mf;
 const key='test-only-mcp-oauth-owner-key-1234567890',session='b'.repeat(64),origin='https://auru.dev';
 before(async()=>{
-  const modules=(await readdir('dist')).filter(x=>!x.endsWith('.map')&&!x.endsWith('.md')).map(name=>({type:name==='index.js'?'ESModule':'Text',path:resolve('dist',name)}));
-  modules.sort((a,b)=>(a.type==='ESModule'?-1:b.type==='ESModule'?1:0));
+  const modules = loadTrinityWorkerModules();
   mf=new Miniflare(convertV4MiniflareOptions({workers:[{name:'trinity',modules,compatibilityDate:'2026-10-01',compatibilityFlags:['nodejs_compat'],bindings:{TRINITY_OPS_KEY:key,TRINITY_OWNER_EMAIL:'owner@example.com',TRINITY_ENV:'production'},kvNamespaces:{Mastermind:'test-mcp-oauth-kv'},d1Databases:{DB:'test-mcp-oauth-routes'}}]}));
   const db=await mf.getD1Database('DB','trinity');
   await db.prepare('CREATE TABLE ops_control(id INTEGER PRIMARY KEY,emergency_stop INTEGER,reason TEXT,updated_by TEXT,updated_at TEXT)').run();

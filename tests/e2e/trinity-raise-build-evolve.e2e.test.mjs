@@ -18,6 +18,7 @@
  * Zero silent skips, zero repo mutations, zero secrets printed, CWD-independent paths.
  */
 
+import { loadTrinityWorkerModules } from '../../Trinity/tests/helpers/worker-dist.mjs';
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +35,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const TRINITY_DIR = path.join(REPO_ROOT, 'Trinity');
-const TRINITY_DIST_DIR = path.join(TRINITY_DIR, 'dist');
 const TRINITY_MIGRATIONS_DIR = path.join(TRINITY_DIR, 'migrations');
 const ENV_SETUP_SCRIPT = '/home/antigravity/env-setup.sh';
 
@@ -94,25 +94,12 @@ let sharedWorkerRuntime = null;
 async function getWorkerRuntime() {
   if (sharedWorkerRuntime) return sharedWorkerRuntime;
 
-  assert.ok(
-    fs.existsSync(path.join(TRINITY_DIST_DIR, 'index.js')),
-    'Compiled Worker bundle Trinity/dist/index.js is required. Run `npm --prefix Trinity run build` first.'
-  );
-
   const reqTrinity = createRequire(path.join(TRINITY_DIR, 'package.json'));
   const miniflareEntry = pathToFileURL(reqTrinity.resolve('miniflare')).href;
   const { Miniflare, convertV4MiniflareOptions } = await import(miniflareEntry);
   const { createApiKey } = await import(pathToFileURL(path.join(TRINITY_DIR, 'src/api-keys.js')).href);
 
-  const modules = fs
-    .readdirSync(TRINITY_DIST_DIR)
-    .filter((name) => !name.endsWith('.map') && !name.endsWith('.md'))
-    .map((name) => ({
-      type: name === 'index.js' ? 'ESModule' : 'Text',
-      path: path.join(TRINITY_DIST_DIR, name)
-    }));
-  modules.sort((a, b) => (a.type === 'ESModule' ? -1 : b.type === 'ESModule' ? 1 : 0));
-
+  const modules = loadTrinityWorkerModules();
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
