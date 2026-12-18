@@ -15,7 +15,8 @@ test('Signal Room keeps one instance of each wired control and the real owner pa
   assert.equal(commands.length, new Set(commands).size);
   assert.ok(page.indexOf('id="chat"') < page.indexOf('id="nastroje"'));
   assert.doesNotMatch(page,/href="https:\/\/anderson\./);
-  assert.match(portalCss,/\.switch-pair\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(page, /Underground Street Collective \/ 01/);
+  assert.match(portalCss,/\.switch-pair\{display:grid;gap:0;min-width:0/);
 });
 test('Training keeps prefix and local mode never links to owner-only actions',()=>{
   const training=renderPortal('/trinity-rebuild','access-training',[],esc);

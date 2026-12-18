@@ -63,61 +63,65 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:370px){.composer{padding:9px}.actions .btn{padding-inline:7px}.actions .primary{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.btn,.rail a{transition:background-color .15s ease}}
 
-/* Switchboard: set a request beside its output and place the tool rack beneath both. */
-.switchboard{--canvas:#101321;--plate:#1a2035;--paper:#f6eeff;--paper-ink:#251938;--line:#434d72;--muted:#c4cce1;--text:#f7f3ff;--action:#ffc96e;--accent:#d9c8ff;--key:#e1d2ff;min-height:100svh;background:var(--canvas);color:var(--text);padding:0 clamp(12px,4vw,48px) 32px}
-.switchboard .switch-header{max-width:1260px;margin:auto;border-bottom:1px solid var(--line);min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
-.switch-id{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;font-weight:850;font-size:1.04rem;letter-spacing:-.03em;min-height:44px}
-.switch-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--key);font:800 .85rem ui-monospace,monospace;color:var(--key)}
-.switch-mode{padding:5px 8px;border:1px dashed #7b85a8;color:var(--muted);font:700 .72rem/1.35 ui-monospace,monospace}
-.switch-nav{display:flex;flex-wrap:wrap;gap:5px}
-.switch-nav a{color:var(--muted);font-size:.83rem;padding:10px 6px;min-height:44px;text-decoration:none}
-.switch-nav a:hover,.switch-nav a:focus-visible{color:var(--text);text-decoration:underline}
-.switch-main{max-width:1260px;margin:auto}
-.switch-intro{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(12px,3vw,34px);padding:clamp(13px,3vw,31px) 0}
-.switch-wordmark{font:900 clamp(2.05rem,5vw,4.7rem)/.87 system-ui,sans-serif;letter-spacing:-.085em}
-.switch-title{color:var(--key);font:750 clamp(.75rem,1.35vw,.96rem)/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}
-.switch-intro p{font-size:.86rem;color:var(--muted);margin:3px 0 0}
-.switch-pair{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:clamp(9px,1.7vw,22px);align-items:start}
-.switch-card{min-width:0;border:1px solid var(--line);border-radius:4px;background:var(--plate)}
-.switch-card-head{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 12px;border-bottom:1px solid var(--line)}
-.switch-num{font:700 .72rem ui-monospace,monospace;letter-spacing:.08em;color:var(--key);padding:4px 6px;border:1px solid currentColor}
-.switch-card-head h2{font-size:.93rem;font-weight:800}
-.switchboard .composer{margin:0;padding:12px;border:0;border-radius:0;background:transparent;box-shadow:none}
+/* Photocopied street poster above a single working surface. No external visual assets. */
+.switchboard{color-scheme:dark;--inset:#1b1b19;--line:#55534a;--text:#f4efe5;--muted:#c7c1b4;--action:#e6fc39;min-height:100svh;background:#141412;color:var(--text);padding:0 clamp(12px,4vw,48px) 30px}
+.switch-header,.switch-main{max-width:1080px;margin:auto}
+.switch-header{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.switch-id{display:flex;align-items:center;gap:7px;min-height:44px;color:var(--text);text-decoration:none;font:900 .89rem ui-monospace,monospace;text-transform:uppercase;white-space:nowrap}
+.switch-mark{display:grid;place-items:center;width:25px;height:25px;background:var(--action);color:#161713;transform:rotate(-6deg)}
+.switch-mode{padding:3px 6px;border:1px solid #827d6f;color:var(--muted);font:700 .69rem ui-monospace,monospace;text-transform:uppercase}
+.switch-nav{display:flex;flex-wrap:wrap;gap:2px 12px}
+.switch-nav a{min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:.84rem;text-decoration:none}
+.switch-nav a:hover,.switch-nav a:focus-visible{color:var(--action);text-decoration:underline}
+.switch-intro{isolation:isolate;position:relative;overflow:hidden;background:#e8dfcb;color:#151511;padding:clamp(14px,3vw,27px);margin-bottom:14px;border-bottom:5px solid var(--action)}
+.switch-intro::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(169deg,transparent 0 25px,#2720140d 26px 28px),repeating-linear-gradient(3deg,transparent 0 3px,#34291518 4px 5px)}
+.switch-intro::after{content:"";position:absolute;z-index:-1;right:0;inset-block:0;width:25%;background:repeating-linear-gradient(135deg,#25241b 0 6px,transparent 6px 12px);opacity:.2;mask-image:linear-gradient(to right,transparent,#000)}
+.switch-title{font:800 .73rem ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}
+.switch-wordmark{font:1000 clamp(2.6rem,9vw,7.3rem)/.87 system-ui,sans-serif;letter-spacing:-.088em;text-transform:uppercase;transform:rotate(-2deg);transform-origin:left center;margin:8px 0 12px}
+.switch-intro p{font-size:.81rem;font-weight:720}
+.switch-pair{display:grid;gap:0;min-width:0;border:1px solid var(--line);border-left:4px solid var(--action)}
+.switch-card{min-width:0;background:#191917}
+.switch-card-head{display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 12px;border-bottom:1px solid var(--line)}
+.switch-num{font:800 .72rem ui-monospace,monospace;color:#151511;background:var(--action);padding:4px 6px;transform:rotate(-4deg)}
+.switch-card-head h2{color:var(--text);font:850 .81rem ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em}
+.switchboard .composer{margin:0;padding:10px 12px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .switchboard .composer label{color:var(--muted)}
-.switchboard .composer textarea{border:1px solid #68749a;border-radius:4px;background:#111628;padding:10px;min-height:112px}
-.switchboard .composer textarea::placeholder{color:#c3bdd5}
-.switchboard .composer .actions{gap:6px;flex-wrap:wrap}
-.switchboard .btn{border:1px solid #68749a;border-radius:4px;background:#262e49;color:var(--text);min-height:44px;font-size:.81rem;padding:7px 9px}
-.switchboard .btn:hover{background:#374268}
-.switchboard .btn.primary{border:1px solid transparent;background:var(--action);color:#281900;font-weight:850;margin-left:auto}
-.switchboard .btn.primary:hover{background:#ffd995}
-.switchboard .composer .hint{color:var(--muted);font-size:.76rem}
+.switchboard .composer textarea{border:1px solid #787365;border-radius:0;background:#10100f;padding:9px;min-height:78px;font-size:16px}
+.switchboard .composer textarea::placeholder{color:#b8b2a6}
+.switchboard .composer .actions{gap:5px}
+.switchboard .btn{border:1px solid #787365;border-radius:0;background:#242420;color:var(--text);min-height:44px;font-size:.81rem;padding:6px 9px}
+.switchboard .btn:hover{border-color:var(--action);background:#313122}
+.switchboard .btn.primary{border-color:var(--action);background:var(--action);color:#171711;font-weight:880;margin-left:auto}
+.switchboard .btn.primary:hover{background:#f0ff88}
+.switchboard .hint{color:var(--muted);font-size:.74rem}
 #compose-status:empty{display:none}.switchboard #compose-status:not(:empty){border-left:2px solid var(--action);padding-left:7px}
-.switch-output{background:var(--paper);color:var(--paper-ink);border-color:#d6c9e8;min-height:233px}
-.switch-output .switch-card-head{border-color:#af9dc5;background:#ebdfff}
-.switch-output .switch-num{color:#5d3982}
-.switch-output .conversation{padding:10px 12px;margin:0;gap:6px}
-.switch-output .turns{gap:7px}.switch-output .turn,.switch-output .turn.is-user{border-radius:4px;border-color:#c3addc;color:#261a38;background:#fff9ff;margin-left:0}
-.switch-output .turn.is-user{background:#eadcf8}.switch-output .turn b,.switch-output a{color:#583880}
-.switch-output .switch-empty{display:none;padding:6px 0;color:#68597d;font-size:.84rem}
+.switch-output{border-top:1px dashed #7b7767;background:#1d1d19}
+.switch-output .conversation{padding:9px 12px;margin:0;gap:6px}
+.switch-output .turns{gap:7px}.switch-output .turn,.switch-output .turn.is-user{border-radius:0;border-color:var(--line);background:#23231e;margin-left:0}
+.switch-output .turn.is-user{border-left:3px solid #b1aa93;background:#2c2b24}
+.switch-output .turn b,.switch-output a{color:var(--action)}
+.switch-output .switch-empty{display:none;color:var(--muted);font-size:.82rem}
 .switch-output:has(#result:empty):has(#turns:empty) .switch-empty{display:block}
-.switch-rack{margin-top:15px}
-.switch-rack .switch-card-head{position:relative}
-.switch-rack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px}
-.switch-lane{border:1px solid #4f5b84;background:#151b30;min-width:0;padding:10px;display:grid;gap:5px;align-content:start}
-.switch-lane h3{margin:0 0 3px;color:var(--key);font:800 .76rem ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.switch-rack{margin-top:16px;border:1px solid var(--line)}
+.switch-rack .switch-card-head{background:var(--action);border-bottom-color:#141412}
+.switch-rack .switch-card-head h2{color:#141412}
+.switch-rack .switch-num{color:var(--action);background:#141412}
+.switch-rack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.switch-lane{border-right:1px dashed #635f53;min-width:0;padding:10px;display:grid;gap:5px;align-content:start}
+.switch-lane:last-child{border-right:0}
+.switch-lane h3{margin:0 0 3px;color:var(--muted);font:800 .75rem ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 .switch-lane .btn{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
 .switch-lane .switch-module{align-items:flex-start;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
 .switch-lane .switch-module small{display:block;color:var(--muted);font-size:.7rem;font-weight:480;margin-top:3px}
-.switch-fold{margin-top:13px;border:1px solid var(--line);border-radius:4px;padding:4px 10px 9px;background:#171d31}
+.switch-fold{margin-top:12px;border-top:1px dashed #827d6f;padding:4px 0 9px;background:transparent}
 .switch-fold summary{min-height:44px;padding-block:10px;cursor:pointer;font-size:.83rem;color:var(--muted)}
 .switch-fold p{color:var(--muted);margin:4px 0;font-size:.82rem}
 .switch-fold .status-note{color:var(--action)}
 .switch-misc{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}
-.switchboard :focus-visible{outline:2px solid var(--action);outline-offset:3px}.switch-output :focus-visible{outline-color:#603390}
+.switchboard :focus-visible{outline:2px solid var(--action);outline-offset:3px}
 .phone-panel [hidden]{display:none!important}.phone-panel #phone-target{display:block;width:min(100%,23rem);margin-block:8px;padding:10px;font:inherit;color:inherit;background:var(--inset);border:1px solid var(--line);border-radius:8px}
-@media(max-width:760px){.switch-header{flex-wrap:wrap}.switch-nav{width:100%}.switchboard .switch-header{gap:0}.switch-intro p{display:none}.switch-pair{grid-template-columns:minmax(0,1fr)}.switch-output{min-height:94px}.switchboard .composer textarea{min-height:82px}.switch-rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:400px){.switch-lane:last-child{grid-column:1/-1}.switchboard .composer .actions .btn{padding-inline:7px}.switch-nav a{padding:10px 3px}.switchboard .composer .actions .btn.primary{margin-left:auto}}
+@media(min-width:880px){.switch-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,.42fr);gap:14px;align-items:start}.switch-intro,.switch-fold{grid-column:1/-1;margin:0}.switch-rack{margin-top:0}.switch-rack-grid{grid-template-columns:1fr}.switch-lane{border-right:0;border-bottom:1px dashed #635f53;grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane h3{grid-column:1/-1}.switch-lane:last-child{border-bottom:0}}
+@media(max-width:600px){.switch-header{flex-wrap:wrap;gap:0 10px}.switch-nav{width:100%;border-top:1px dashed #55534a}.switch-nav a{font-size:.73rem}.switch-rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane:nth-child(2){border-right:0}.switch-lane:last-child{grid-column:1/-1;border-top:1px dashed #635f53;grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane:last-child h3{grid-column:1/-1}.switchboard .composer .actions .btn{padding-inline:7px}.switch-intro p{max-width:31ch}}
 
 `;
 
@@ -140,13 +144,14 @@ export function renderPortal(prefix, mode, lessons, escape) {
     </header>
     <div class="switch-main">
       <header class="switch-intro">
-        <h1 class="switch-wordmark" id="workspace-title">Spojovňa</h1>
-        <div><div class="switch-title">Zadanie → Výsledok</div><p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Pracovný pult Trinity: píš, overuj a tvor na jednom mieste.'}</p></div>
+        <div class="switch-title">Underground Street Collective / 01</div>
+        <h1 class="switch-wordmark" id="workspace-title">Trinity</h1>
+        <p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo začni rozhovor.'}</p>
       </header>
       ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
       <div class="switch-pair">
         <section class="switch-card" aria-labelledby="input-title">
-          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Vstup</h2></div>
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Napíš Trinity</h2></div>
           <form class="composer" id="chat">
             <label for="message">Zadanie</label>
             <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
@@ -160,7 +165,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           </form>
         </section>
         <section class="switch-card switch-output" aria-labelledby="output-title">
-          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">Výstup a história</h2></div>
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">Rozhovor a výsledky</h2></div>
           <div class="conversation">
             <p class="switch-empty">Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.</p>
             <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
@@ -169,7 +174,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
         </section>
       </div>
       <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
-        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Pripoj nástroj</h2></div>
+        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
         <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
           <section class="switch-lane"><h3>Overiť</h3>
             ${prompt('/over-nastroje','Overiť nástroje')}
