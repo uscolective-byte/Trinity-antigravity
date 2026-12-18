@@ -79,3 +79,49 @@ test('workspace keeps the present UI when Classic is the owner home', async () =
   }}});
   assert.equal(await reply.text(),'protected workspace');
 });
+
+test('unified main Worker executes both chat paths with one scoped runtime and no fallback', async () => {
+  const { serveProductionWorkspace } = await import('../src/main-core-routing.mjs');
+  const owner = {access:{aud:'unified-aud',getIdentity:async()=>({email:'owner@example.test'})}};
+  const env = {
+    TRINITY_UNIFIED_CORE:'true', ACCESS_AUDIENCE:'unified-aud', ACCESS_OWNER_EMAIL:'owner@example.test',
+    REVIEWED_KNOWLEDGE:{}, PC_BRIDGE_V3_SUMMARY:{}, OPS_TICKETS:{}, CHAT_MEMORY:{},
+    DB:{}, TRINITY_GITHUB_ISSUES_TOKEN:'do-not-project',
+    REBUILD_PORTAL_CORE:{fetch(){assert.fail('workspace must not depend on the old Worker');}},
+  };
+  const shared = {fetch(req, scoped, ctx) {
+    for (const key of ['DB','CHAT_MEMORY','TRINITY_GITHUB_ISSUES_TOKEN','REBUILD_PORTAL_CORE']) assert.ok(!(key in scoped));
+    for (const key of ['REVIEWED_KNOWLEDGE','PC_BRIDGE_V3_SUMMARY','OPS_TICKETS']) assert.equal(scoped[key],env[key]);
+    return portal.fetch(req,scoped,ctx);
+  }};
+  const results = [];
+  for (const path of ['/api/chat','/api/workspace/chat']) {
+    const make = origin => new Request('https://auru.space'+path,{
+      method:'POST',headers:{origin,'content-type':'application/json'},
+      body:JSON.stringify({message:'Koľko je 6 krát 7?'}),
+    });
+    const res = await serveProductionWorkspace(make('https://auru.space'),env,owner,shared);
+    assert.equal(res.status,200);
+    assert.equal(res.headers.get('x-trinity-workspace-runtime'),'main-worker');
+    results.push(await res.json());
+    assert.equal((await serveProductionWorkspace(make('https://auru.space'),env,{},shared)).status,403);
+    assert.equal((await serveProductionWorkspace(make('https://elsewhere.test'),env,owner,shared)).status,403);
+    assert.equal((await serveProductionWorkspace(make('https://auru.space'),env,owner,{fetch(){throw Error('offline');}})).status,503);
+  }
+  assert.deepEqual(results[0],results[1]);
+  assert.match(results[0].text,/42/);
+  const home = await serveProductionWorkspace(new Request('https://auru.space/workspace'),env,owner,shared);
+  assert.equal(home.status,200);
+  const asset = await serveProductionWorkspace(new Request('https://auru.space/assets/chat.js'),env,owner,shared);
+  assert.equal(asset.status,200);
+  assert.match(await asset.text(),/api\/workspace\/chat/);
+  for (const url of ['https://auru.space/ready','https://auru.dev/workspace']) {
+    assert.equal(await serveProductionWorkspace(new Request(url),env,owner,shared),null);
+  }
+  assert.equal((await serveProductionWorkspace(new Request('http://auru.space/api/chat'),env,owner,shared)).status,403);
+  const split = {...env,REBUILD_PORTAL_CORE:{fetch(req) {
+    assert.equal(new URL(req.url).pathname,'/github');
+    return new Response('GitHub adapter');
+  }}};
+  assert.equal(await (await serveProductionWorkspace(new Request('https://auru.space/github'),split,owner,shared)).text(),'GitHub adapter');
+});

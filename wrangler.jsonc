@@ -139,6 +139,12 @@
       "binding": "TAP_DB",
       "database_name": "trinity-tap-production",
       "database_id": "9baf0ec8-63fc-4a55-a837-bcb8c8b4f141"
+    },
+    {
+      "binding": "OPS_TICKETS",
+      "database_name": "trinity-rebuild-ops-prod",
+      "database_id": "96f939c4-6884-4821-876d-224a68e8b4e3",
+      "migrations_dir": "Trinity/migrations-rebuild-ops"
     }
   ],
   "kv_namespaces": [
@@ -175,6 +181,10 @@
     {
       "binding": "TAP_ARTIFACTS",
       "bucket_name": "trinity-tap-evidence-production"
+    },
+    {
+      "binding": "REVIEWED_KNOWLEDGE",
+      "bucket_name": "trinity-reviewed-knowledge"
     }
   ],
   "vectorize": [
@@ -476,6 +486,11 @@
     {
       "binding": "CRON_SERVICE",
       "service": "trinity-cron"
+    },
+    {
+      "binding": "PC_BRIDGE_V3_SUMMARY",
+      "service": "trinity-rebuild-pc-heartbeat",
+      "entrypoint": "BridgeSummary"
     }
   ],
   "secrets_store_secrets": [
@@ -576,6 +591,12 @@
           "binding": "TAP_DB",
           "database_name": "trinity-tap-production",
           "database_id": "9baf0ec8-63fc-4a55-a837-bcb8c8b4f141"
+        },
+        {
+          "binding": "OPS_TICKETS",
+          "database_name": "trinity-rebuild-ops-prod",
+          "database_id": "96f939c4-6884-4821-876d-224a68e8b4e3",
+          "migrations_dir": "Trinity/migrations-rebuild-ops"
         }
       ],
       "kv_namespaces": [
@@ -612,6 +633,10 @@
         {
           "binding": "TAP_ARTIFACTS",
           "bucket_name": "trinity-tap-evidence-production"
+        },
+        {
+          "binding": "REVIEWED_KNOWLEDGE",
+          "bucket_name": "trinity-reviewed-knowledge"
         }
       ],
       "vectorize": [
@@ -899,6 +924,11 @@
         {
           "binding": "CRON_SERVICE",
           "service": "trinity-cron"
+        },
+        {
+          "binding": "PC_BRIDGE_V3_SUMMARY",
+          "service": "trinity-rebuild-pc-heartbeat",
+          "entrypoint": "BridgeSummary"
         }
       ],
       "secrets_store_secrets": [

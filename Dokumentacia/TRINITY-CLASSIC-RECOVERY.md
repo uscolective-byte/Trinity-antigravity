@@ -70,3 +70,18 @@ not open public registration, old access-key entry, payments, or GHOST writes.
   no: the old navigation is visible, but sending is disabled in this release.
 - Ask whether Gmail or Gemini is connected. Treat configuration as distinct
   from successful use; never report account access from a stored binding alone.
+
+## Unified production runtime
+
+With `TRINITY_UNIFIED_CORE=true`, the canonical `trinity` Worker serves the original Owner UI,
+the workspace shell, its assets and both chat routes through one scoped handler. The Classic
+transport only translates a verified request and response; it does not run its own model.
+The workspace reuses its existing reviewed archive, PC heartbeat reader and operations-ticket
+database. No records are copied; the legacy application database and credentials are not projected.
+Chat memory is not implicitly enabled or migrated. The GitHub adapter stays on its existing narrowly
+scoped service binding; it is not a second chat runtime. Training routes are unchanged.
+
+Before enabling, verify Access configuration parity, the three existing resource identities,
+the exact release, protected anonymous responses and approvals behavior. Do not retry failed
+actions through another runtime. Turning the flag off restores previous workspace routing
+without reverting stored data; no route, Access rule or DB migration is required.

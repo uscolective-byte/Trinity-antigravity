@@ -43,7 +43,7 @@ async function boundedJSON(request) {
   finally { reader.releaseLock(); }
 }
 
-async function serveClassicChat(request, env) {
+async function serveClassicChat(request, dispatchWorkspace) {
   if (request.headers.get('origin') !== 'https://auru.space') return failure(403, 'origin-required');
   const input = await boundedJSON(request);
   if (!input || typeof input.message !== 'string' || !input.message.trim() || input.message.length > 4000) {
@@ -55,9 +55,9 @@ async function serveClassicChat(request, env) {
   for (const key of ['cf-access-jwt-assertion','cookie']) {
     const value = request.headers.get(key); if (value) headers.set(key,value);
   }
-  const reply = await forwardProductionCore(new Request('https://auru.space/api/workspace/chat',{
+  const reply = await dispatchWorkspace(new Request('https://auru.space/api/workspace/chat',{
     method:'POST', headers, body:JSON.stringify({message:input.message.trim()}), signal:request.signal,
-  }),env);
+  }));
   if (!reply?.ok) return failure(reply?.status === 403 ? 403 : 503, 'modern-chat-unavailable');
   try {
     const output = await reply.json();
@@ -70,7 +70,8 @@ async function serveClassicChat(request, env) {
 }
 
 // Both switches are opt-in. The old shell is never an unauthenticated fallback.
-export async function serveClassicRecovery(request, env, ctx, legacy, authenticate, ownerMatches, verify = verifyRebuildAccess) {
+export async function serveClassicRecovery(request, env, ctx, legacy, authenticate, ownerMatches, verify = verifyRebuildAccess,
+  dispatchWorkspace = input => forwardProductionCore(input, env)) {
   const url = new URL(request.url);
   if (env.TRINITY_CLASSIC_OWNER_PREVIEW !== 'true' || url.origin !== 'https://auru.space') return null;
   const path = url.pathname;
@@ -100,7 +101,7 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
     } catch { return failure(403, 'matching-owner-session-required'); }
   }
 
-  if (isChat) return serveClassicChat(request, env);
+  if (isChat) return serveClassicChat(request, dispatchWorkspace);
   if (path === '/api/auth/google/start') url.pathname = '/auth/google/start';
   if (home) {
     // Drop legacy device/mode query overrides; the original desktop shell adapts to mobile.
