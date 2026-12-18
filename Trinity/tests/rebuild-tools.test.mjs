@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clockReply, toolReply } from '../src/rebuild-tools.mjs';
+import { calculationReply, clockReply, toolReply } from '../src/rebuild-tools.mjs';
 import { TOOL_CATALOG } from '../../packages/trinity-v2/src/lib/tool-catalog.mjs';
 
 test('ordinary messages and partial commands pass through', () => {
@@ -52,4 +52,22 @@ test('server clock handles Bratislava winter and summer across midnight', () => 
   for(const command of ['Ako funguje meranie času?', 'Koľko je hodín v Tokiu?', 'Aký je dátum zajtra?', '/cas extra']) {
     assert.equal(clockReply(command),null);
   }
+});
+
+test('natural calculator recognizes only a standalone bounded arithmetic request', () => {
+  for (const [message, suffix] of [
+    ['Trinity, koľko je 6 krát 7?', '42'], ['Vypočítaj mi 12,5 krát 4!', '50'],
+    ['What is 4 divided by 2?', '2'], ['vypočítaj -3 × 2', '-6'], ['Koľko je 3+2?', '5'],
+  ]) {
+    const reply = calculationReply(message);
+    assert.ok(reply.text.endsWith(suffix), message);
+    assert.deepEqual(reply.source, {kind:'local-tool',tool:'calculator',state:'calculated'});
+    assert.deepEqual(reply.actionReceipts, []);
+  }
+  for (const message of [
+    'Nevypočítaj 6 krát 7', 'Koľko je hodín?', 'Koľko je 6 krát 7 a pošli e-mail',
+    'Vypočítaj 2+3+4', 'Koľko je 5 eur krát 4?', 'Vypočítaj 1+2\n2+3',
+  ]) assert.equal(calculationReply(message), null, message);
+  assert.equal(calculationReply('Koľko je 3 deleno 0?').source.state,'undefined');
+  assert.equal(calculationReply('/vypocitaj abc').source.state,'invalid-input');
 });

@@ -29,16 +29,43 @@ export function clockReply(command, now = new Date()) {
   };
 }
 
+const operand = '[+-]?[0-9]{1,12}(?:[.,][0-9]{1,8})?';
+const binaryInput = new RegExp('^(' + operand + ') *([+*/-]) *(' + operand + ')$', 'u');
+const spokenInput = new RegExp('^(' + operand + ') +'
+  + '(plus|minus|krat|times|x|×|delene|deleno|divided by|÷) +(' + operand + ')$', 'u');
+const spokenOperator = {
+  plus: '+', minus: '-', krat: '*', times: '*', x: '*', '×': '*',
+  delene: '/', deleno: '/', 'divided by': '/', '÷': '/',
+};
+const calculatorHelp = 'Zadaj dve čísla a jeden operátor (+, -, *, /). Príklad: /vypocitaj 12,5 * 4';
+
 function calculate(input) {
-  const match = /^([+-]?\d{1,12}(?:[.,]\d{1,8})?)\s*([+*/-])\s*([+-]?\d{1,12}(?:[.,]\d{1,8})?)$/u.exec(input);
-  if (!match) return 'Zadaj dve čísla a jeden operátor (+, -, *, /). Príklad: /vypocitaj 12,5 * 4';
-  const [, left, operator, right] = match;
+  const match = input.length <= 128 ? binaryInput.exec(input) || spokenInput.exec(input) : null;
+  if (!match) return { state: 'invalid-input', text: calculatorHelp };
+  const [, left, token, right] = match;
+  const operator = spokenOperator[token] ?? token;
   const a = Number(left.replace(',', '.'));
   const b = Number(right.replace(',', '.'));
-  if (operator === '/' && b === 0) return 'Nulou sa nedá deliť.';
-  const result = operator === '+' ? a + b : operator === '-' ? a - b : operator === '*' ? a * b : a / b;
-  return 'Výsledok (približne, 12 platných číslic): ' +
-    result.toLocaleString('sk-SK', { maximumSignificantDigits: 12, useGrouping: false });
+  if (operator === '/' && b === 0) return { state: 'undefined', text: 'Nulou sa nedá deliť.' };
+  const value = operator === '+' ? a + b : operator === '-' ? a - b : operator === '*' ? a * b : a / b;
+  return { state: 'calculated', text: 'Výsledok z kalkulačky (približne, 12 platných číslic): ' +
+    value.toLocaleString('sk-SK', { maximumSignificantDigits: 12, useGrouping: false }) };
+}
+
+// Natural phrasing opts in only for one complete, unambiguous arithmetic request.
+export function calculationReply(command) {
+  if (typeof command !== 'string' || command.length > 240) return null;
+  const normalized = fold(command.trim());
+  if (/[\r\n\t]/u.test(normalized)) return null;
+  const explicit = /^\/vypocitaj(?: +(.*))?$/u.exec(normalized);
+  const natural = /^(?:trinity[,: ]+)?(?:kolko je|vypocitaj(?: mi)?|spocitaj(?: mi)?|what is|calculate) +(.+?)[?!]?$/u.exec(normalized);
+  if (!explicit && !natural) return null;
+  const result = calculate((explicit?.[1] ?? natural?.[1] ?? '').trim());
+  if (!explicit && result.state === 'invalid-input') return null;
+  return {
+    status: 'tool-text', text: result.text,
+    source: { kind: 'local-tool', tool: 'calculator', state: result.state }, actionReceipts: [],
+  };
 }
 
 export function toolReply(command) {
@@ -48,7 +75,7 @@ export function toolReply(command) {
   const name = match[1].toLowerCase();
   const input = (match[2] ?? '').trim();
   if (input.length > 128) return 'Skráť vstup na najviac 128 znakov.';
-  if (name === 'vypocitaj') return calculate(input);
+  if (name === 'vypocitaj') return calculate(fold(input)).text;
   const query = fold(input);
   if (name === 'skripty') {
     const found = scripts.filter(entry => fold(entry).includes(query));

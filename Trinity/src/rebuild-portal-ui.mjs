@@ -94,6 +94,11 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .switchboard .btn.primary{border-color:var(--action);background:var(--action);color:#171711;font-weight:880;margin-left:auto}
 .switchboard .btn.primary:hover{background:#f0ff88}
 .switchboard .hint{color:var(--muted);font-size:.74rem}
+.switch-sample{border-top:1px dashed #55534a;padding-top:3px}
+.switch-sample summary{display:list-item;cursor:pointer;min-height:44px;padding-block:10px;color:var(--action);font-size:.8rem;font-weight:750}
+.switch-sample-items{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 6px}
+.switch-sample .btn{text-align:left}
+
 #compose-status:empty{display:none}.switchboard #compose-status:not(:empty){border-left:2px solid var(--action);padding-left:7px}
 .switch-output{border-top:1px dashed #7b7767;background:#1d1d19}
 .switch-output .conversation{padding:9px 12px;margin:0;gap:6px}
@@ -123,6 +128,32 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(min-width:880px){.switch-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,.42fr);gap:14px;align-items:start}.switch-intro,.switch-fold{grid-column:1/-1;margin:0}.switch-rack{margin-top:0}.switch-rack-grid{grid-template-columns:1fr}.switch-lane{border-right:0;border-bottom:1px dashed #635f53;grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane h3{grid-column:1/-1}.switch-lane:last-child{border-bottom:0}}
 @media(max-width:600px){.switch-header{flex-wrap:wrap;gap:0 10px}.switch-nav{width:100%;border-top:1px dashed #55534a}.switch-nav a{font-size:.73rem}.switch-rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane:nth-child(2){border-right:0}.switch-lane:last-child{grid-column:1/-1;border-top:1px dashed #635f53;grid-template-columns:repeat(2,minmax(0,1fr))}.switch-lane:last-child h3{grid-column:1/-1}.switchboard .composer .actions .btn{padding-inline:7px}.switch-intro p{max-width:31ch}}
 
+.switchboard [hidden]{display:none!important}
+.switch-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-block:4px;margin-bottom:10px;border-block:1px dashed #716e5f}
+.switch-tabs button{font:850 .77rem ui-monospace,monospace;text-transform:uppercase;min-width:0}
+.switch-tabs button[aria-selected=true]{background:var(--action);color:#171711;border-color:var(--action)}
+.switch-start,.switch-profile{background:#1b1b18;border:1px solid var(--line);border-left:4px solid var(--action);padding:clamp(12px,3vw,24px)}
+.switch-start h2,.switch-profile h2{font-size:clamp(1.2rem,4vw,2rem);line-height:1.22}
+.switch-start p,.switch-profile p{color:var(--muted);max-width:60ch;margin:.4rem 0;font-size:.86rem}
+.switch-start-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.switch-start-actions button{justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+.switch-start-actions b{margin-left:5px;color:var(--action)}
+.switch-profile form{display:grid;gap:7px;max-width:390px;margin-top:13px;font-size:.9rem}
+.switch-profile input,.switch-profile select{color:var(--text);background:var(--inset);border:1px solid #827d6f;border-radius:0;padding:8px;min-height:44px;font:inherit;width:100%}
+.switch-profile .actions{margin-top:5px}
+.switch-profile .actions .primary{margin-left:0}
+.switch-profile #profile-status:empty,.switch-start #profile-focus-label:empty{display:none}
+.switch-main:has(.switch-tabs:not([hidden])) > *{grid-column:1/-1}
+.switch-main:has(.switch-tabs:not([hidden])) .switch-rack-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.switch-main:has(.switch-tabs:not([hidden])) .switch-lane{border-right:1px dashed #635f53;border-bottom:0}
+.switch-main:has(.switch-tabs:not([hidden])) .switch-lane:last-child{border-right:0}
+@media(max-width:600px){
+  .switch-tabs .btn{padding-inline:3px}
+  .switch-start-actions{grid-template-columns:minmax(0,1fr)}
+  .switch-main:has(.switch-tabs:not([hidden])) .switch-rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .switch-main:has(.switch-tabs:not([hidden])) .switch-lane:nth-child(2){border-right:0}
+}
+
 `;
 
 export function renderPortal(prefix, mode, lessons, escape) {
@@ -133,12 +164,14 @@ export function renderPortal(prefix, mode, lessons, escape) {
   const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
   const moduleLink = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>', ' class="switch-module btn"');
+  const tabs = ['start','chat','tools','profile'];
+  const labels = ['Štart','Chat','Nástroje','Profil'];
   return `<div class="switchboard">
     <header class="switch-header">
       ${link('/', '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
       <span class="switch-mode">${label}</span>
       <nav class="switch-nav" aria-label="Hlavná navigácia">
-        <a href="#nastroje">Nástroje</a>${ownerLinks}${link('/handbook', 'Príručka Trinity')}
+        ${ownerLinks}${link('/handbook', 'Príručka Trinity')}
         ${mode === 'access-training' ? link('/mobile/', 'Mobilný pilot') : ''}
       </nav>
     </header>
@@ -149,7 +182,20 @@ export function renderPortal(prefix, mode, lessons, escape) {
         <p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo začni rozhovor.'}</p>
       </header>
       ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
-      <div class="switch-pair">
+      <div class="switch-tabs" role="tablist" aria-label="Pracovisko Trinity" hidden>
+        ${tabs.map((tab, i) => '<button class="btn" type="button" id="workspace-tab-' + tab + '" role="tab" data-workspace-tab="' + tab + '" aria-controls="workspace-' + tab + '" aria-selected="false" tabindex="-1">' + labels[i] + '</button>').join('')}
+      </div>
+      <section class="switch-start" id="workspace-start" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-start" hidden>
+        <h2 id="profile-greeting">Vyber, na čom chceš pracovať.</h2>
+        <p id="profile-focus-label"></p>
+        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
+        <div class="switch-start-actions">
+          <button type="button" class="btn" data-workspace-open="chat" disabled>Otvoriť chat <b aria-hidden="true">→</b></button>
+          <button type="button" class="btn" data-workspace-open="tools" disabled>Otvoriť nástroje <b aria-hidden="true">→</b></button>
+          <button type="button" class="btn" data-workspace-open="profile" disabled>Nastaviť profil <b aria-hidden="true">→</b></button>
+        </div>
+      </section>
+      <div class="switch-pair" id="workspace-chat" role="tabpanel" aria-labelledby="workspace-tab-chat" data-workspace-panel>
         <section class="switch-card" aria-labelledby="input-title">
           <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Napíš Trinity</h2></div>
           <form class="composer" id="chat">
@@ -162,6 +208,14 @@ export function renderPortal(prefix, mode, lessons, escape) {
             </div>
             <p class="hint" id="chat-privacy">Chat používa posledné tri výmeny z tejto karty. Skratky sa samy neodosielajú.</p>
             <p class="hint" id="compose-status" role="status"></p>
+            <details class="switch-sample">
+              <summary>Vyskúšaj príklad</summary>
+              <p class="hint">Ťuknutím vložíš zadanie. Odoslanie je na tebe.</p>
+              <div class="switch-sample-items">
+                ${prompt('Koľko je 6 krát 7?', 'Výpočet bez lomky')}
+                ${prompt('Vytvor web pre Cyklodielňu | Servis bicyklov na objednávku', 'Návrh webu')}
+              </div>
+            </details>
           </form>
         </section>
         <section class="switch-card switch-output" aria-labelledby="output-title">
@@ -173,6 +227,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
           </div>
         </section>
       </div>
+      <section id="workspace-tools" role="tabpanel" aria-labelledby="workspace-tab-tools" data-workspace-panel>
       <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
         <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
         <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
@@ -193,6 +248,28 @@ export function renderPortal(prefix, mode, lessons, escape) {
             ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
           </section>
         </div>
+      </section>
+      </section>
+      <section class="switch-profile" id="workspace-profile" role="tabpanel" aria-labelledby="workspace-tab-profile" data-workspace-panel hidden>
+        <h2>Pracovný profil</h2>
+        <p id="profile-local-note">Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.</p>
+        <form id="local-profile" data-profile-scope="${mode}" aria-describedby="profile-local-note">
+          <label for="profile-picker">Vyber pracovný profil</label>
+          <select id="profile-picker"></select>
+          <label for="profile-name">Prezývka</label>
+          <input id="profile-name" type="text" required maxlength="48" autocomplete="off">
+          <label for="profile-focus">Zameranie</label>
+          <select id="profile-focus">
+            <option value="all">Bez zamerania</option><option value="building">Tvorba</option>
+            <option value="research">Výskum</option><option value="business">Biznis</option>
+          </select>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="profile-save">Vytvoriť profil</button>
+            <button type="button" class="btn" id="profile-add" hidden>Nový profil</button>
+            <button type="button" class="btn" id="profile-remove" hidden>Odstrániť profil</button>
+          </div>
+          <p id="profile-status" role="status"></p>
+        </form>
       </section>
       <details class="switch-fold">
         <summary>Prevádzka a doplnkové ovládanie</summary>

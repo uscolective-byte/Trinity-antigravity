@@ -36,7 +36,7 @@ test('browser picker displays only bounded plain text and never uploads content'
   }
   const script = await (await request('/assets/chat.js')).text();
   vm.runInNewContext(script + '\nshowLocalFilePicker();', {
-    document: { querySelector: element, createElement(tag) {
+    document: { querySelector: selector => selector === '#local-profile' ? null : element(selector), querySelectorAll: () => [], createElement(tag) {
       const el = element(tag); elements.push(el); return el;
     }},
     fetch: () => assert.fail('local preview must not upload'),
@@ -391,4 +391,36 @@ test('production workspace and its chat share one portal version; legacy chat st
   assert.equal((await postChat('/api/workspace/chat',null)).status,403);
   assert.equal((await postChat('/api/workspace/chat',owner,'https://elsewhere.test')).status,403);
   assert.equal((await request('/api/workspace/chat',post({message:'Ahoj'}))).status,404);
+});
+
+test('casual calculator request is deterministic on both chat routes, without a model call', async () => {
+  const env = {
+    REBUILD_MODE:'access-portal', ACCESS_AUDIENCE:'fixture', ACCESS_OWNER_EMAIL:'test@example.test',
+    CHAT_MODEL:'@cf/test/model', AI:{run:()=>assert.fail('Explicit calculator request must not invoke inference')},
+  };
+  const ctx = { access:{aud:'fixture', getIdentity:async()=>({email:'test@example.test'})} };
+  for (const path of ['/api/chat', '/api/workspace/chat']) {
+    const request = new Request('https://auru.space'+path,{
+      method:'POST', headers:{'content-type':'application/json', origin:'https://auru.space'},
+      body:JSON.stringify({message:'Koľko je 6 krát 7?'}),
+    });
+    const res = await worker.fetch(request,env,ctx);
+    assert.equal(res.status,200);
+    const out = await res.json();
+    assert.match(out.text,/kalkulačky.*42$/);
+    assert.deepEqual(out.source,{kind:'local-tool',tool:'calculator',state:'calculated'});
+    assert.deepEqual(out.actionReceipts,[]);
+  }
+});
+
+test('protected landing page advertises four panels and a local-only profile without a named submission', async () => {
+  const page = await request('/');
+  const markup = await page.text();
+  for (const panel of ['start', 'chat', 'tools', 'profile']) {
+    assert.match(markup, new RegExp('role="tab" data-workspace-tab="' + panel + '" aria-controls="workspace-' + panel + '"'));
+    assert.match(markup, new RegExp('id="workspace-' + panel + '" role="tabpanel"'));
+  }
+  assert.match(markup,/id="local-profile" data-profile-scope="local-training"/);
+  assert.match(markup,/Nejde o účty, oprávnenia ani oddelené histórie chatu/);
+  assert.doesNotMatch(markup, /id="profile-name"[^>]+name=/);
 });

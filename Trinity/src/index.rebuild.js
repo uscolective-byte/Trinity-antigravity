@@ -3,7 +3,7 @@ import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
-import { clockReply, toolReply } from './rebuild-tools.mjs';
+import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
@@ -67,6 +67,135 @@ let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
 const isToolCheck = new RegExp(${JSON.stringify(toolCheckCommand.source)}, 'iu');
+const workspaceTabs = (() => {
+  const tabs = Array.from(document.querySelectorAll('[data-workspace-tab]'));
+  const panels = Array.from(document.querySelectorAll('[data-workspace-panel]'));
+  if (!tabs.length || tabs.length !== panels.length) return () => {};
+  const activate = (tab, focus = false) => {
+    if (!tabs.includes(tab)) return;
+    for (const item of tabs) {
+      const current = item === tab;
+      item.setAttribute('aria-selected', String(current));
+      item.tabIndex = current ? 0 : -1;
+    }
+    for (const panel of panels) panel.hidden = panel.id !== tab.getAttribute('aria-controls');
+    if (focus) tab.focus();
+  };
+  const show = (name, focus = false) => activate(tabs.find((tab) => tab.dataset.workspaceTab === name), focus);
+  tabs[0].parentElement.hidden = false;
+  show('start');
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activate(tab));
+    tab.addEventListener('keydown', (event) => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+        : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      activate(tabs[next], true);
+    });
+  });
+  document.querySelectorAll('[data-workspace-open]').forEach((button) => {
+    button.addEventListener('click', () => show(button.dataset.workspaceOpen, true));
+    button.disabled = false;
+  });
+  return show;
+})();
+
+const profileForm = document.querySelector('#local-profile');
+if (profileForm) {
+  const name = document.querySelector('#profile-name');
+  const focus = document.querySelector('#profile-focus');
+  const status = document.querySelector('#profile-status');
+  const greeting = document.querySelector('#profile-greeting');
+  const remove = document.querySelector('#profile-remove');
+  const picker = document.querySelector('#profile-picker');
+  const add = document.querySelector('#profile-add');
+  const key = 'trinity.local-profiles.v1.' + profileForm.dataset.profileScope;
+  const validFocus = (value) => ['all', 'building', 'research', 'business'].includes(value);
+  let entries = [];
+  let active = '';
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    const seen = new Set();
+    if (Array.isArray(saved?.entries)) entries = saved.entries.slice(0, 6).filter((entry) => {
+      if (typeof entry?.id !== 'string' || entry.id.length > 70 || seen.has(entry.id) ||
+        typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 48 || !validFocus(entry.focus)) return false;
+      seen.add(entry.id);
+      return true;
+    });
+    active = saved?.active === '' ? '' : entries.some((entry) => entry.id === saved?.active) ? saved.active : entries[0]?.id ?? '';
+  } catch {}
+  const persist = (next, selected) => {
+    try {
+      localStorage.setItem(key, JSON.stringify({entries:next, active:selected}));
+      entries = next;
+      active = selected;
+      return true;
+    } catch { status.textContent = 'Prehliadač neumožnil uložiť profily.'; return false; }
+  };
+  const renderProfile = () => {
+    const current = entries.find((entry) => entry.id === active);
+    name.value = current?.name ?? '';
+    focus.value = current?.focus ?? 'all';
+    greeting.textContent = current ? 'Vitaj, ' + current.name + '.' : 'Vyber, na čom chceš pracovať.';
+    document.querySelector('#profile-focus-label').textContent =
+      current?.focus && current.focus !== 'all' ? 'Zameranie: ' + focus.selectedOptions[0].textContent : '';
+    document.querySelector('#profile-save').textContent = current ? 'Uložiť zmeny' : 'Vytvoriť profil';
+    remove.hidden = !current;
+    add.hidden = !current || entries.length >= 6;
+    picker.replaceChildren();
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'Nový pracovný profil';
+    empty.disabled = entries.length >= 6;
+    picker.append(empty);
+    for (const entry of entries) {
+      const option = document.createElement('option');
+      option.value = entry.id;
+      option.textContent = entry.name;
+      picker.append(option);
+    }
+    picker.value = active;
+  };
+  renderProfile();
+  const select = (id) => {
+    if (id && !entries.some((entry) => entry.id === id)) return;
+    if (persist(entries, id)) {
+      renderProfile();
+      status.textContent = id ? 'Profil je aktívny v tomto prehliadači.' : 'Vytvor nový pracovný profil.';
+    } else picker.value = active;
+  };
+  picker.addEventListener('change', () => select(picker.value));
+  add.addEventListener('click', () => { select(''); name.focus(); });
+  profileForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const clean = name.value.trim();
+    if (!clean || clean.length > 48 || !validFocus(focus.value)) {
+      status.textContent = 'Zadaj prezývku (1 až 48 znakov) a vyber zameranie.';
+      return;
+    }
+    if (!active && entries.length >= 6) {
+      status.textContent = 'V tomto prehliadači môžeš mať najviac šesť profilov.';
+      return;
+    }
+    const id = active || crypto.randomUUID();
+    const next = {id, name:clean, focus:focus.value};
+    if (persist(active ? entries.map((entry) => entry.id === id ? next : entry) : [...entries, next], id)) {
+      renderProfile();
+      status.textContent = 'Profil je uložený v tomto prehliadači.';
+    }
+  });
+  remove.addEventListener('click', () => {
+    const next = entries.filter((entry) => entry.id !== active);
+    if (persist(next, next[0]?.id ?? '')) {
+      renderProfile();
+      status.textContent = 'Lokálny profil bol odstránený.';
+      (next.length ? picker : name).focus();
+    }
+  });
+}
+
 function resetDownload() {
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = undefined;
@@ -135,6 +264,7 @@ pc.addEventListener('click', () => sendMessage('/pc', false));
 form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
   button.addEventListener('click', () => {
     if (busy) return;
+    workspaceTabs('chat');
     if (field.value.trim()) {
       composeStatus.textContent = 'Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.';
       field.focus();
@@ -596,6 +726,8 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   }
   const clock = clockReply(command);
   if (clock) return json(clock);
+  const calculation = calculationReply(command);
+  if (calculation) return json(calculation);
   const toolText = toolReply(command);
   if (toolText !== null) {
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
