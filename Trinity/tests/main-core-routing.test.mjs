@@ -69,3 +69,13 @@ test('opt-in main Worker runs the real chat handler and never delegates the requ
   }
   assert.equal((await serveMainWorkerChat(chat(),env,ctx,{fetch(){throw Error('failed');}})).status,503);
 });
+
+test('workspace keeps the present UI when Classic is the owner home', async () => {
+  const req = new Request('https://auru.space/workspace',{headers:{'cf-access-jwt-assertion':'fixture'}});
+  const reply = await forwardProductionCore(req,{REBUILD_PORTAL_CORE:{fetch(input){
+    assert.equal(input.url,'https://auru.space/');
+    assert.equal(input.headers.get('cf-access-jwt-assertion'),'fixture');
+    return new Response('protected workspace');
+  }}});
+  assert.equal(await reply.text(),'protected workspace');
+});

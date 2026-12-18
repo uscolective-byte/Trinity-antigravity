@@ -43,3 +43,30 @@ workspace profile is not an account or a permission grant.
 4. Only then consider making the old shell the root and enabling further
    features one at a time. Never roll back the database or weaken Access to
    make a UI work.
+
+## Restoring the original home without replacing the new chat
+
+`TRINITY_CLASSIC_OWNER_PREVIEW=true` permits `/classic/` only.
+When `TRINITY_CLASSIC_HOME=true` is also present, the old shell becomes the
+owner home on auru.space. `/workspace` still loads the modern interface.
+No other host changes. Both flags are normal non-secret bindings. Preserve all
+other bindings, runtime options, and Durable Object exports on release.
+To stop a home rollout, restore the previous main version or unset only
+`TRINITY_CLASSIC_HOME`; neither option implies a database rollback.
+
+The old text chat accepts messages only from a matching Owner session with
+verified Access and a same-origin request. It sends a bounded text-only request
+to the existing workspace handler and displays the actual response in the
+classic format. It never uses the old engine picker or file, memory, or session
+flags. History synchronization is not included. The old interface may show
+modules whose write actions are intentionally unavailable. The owner home does
+not open public registration, old access-key entry, payments, or GHOST writes.
+
+### Training checks, not training claims
+
+- Ask for the current time. Accept only the server-clock reply, not a guessed
+  time or a claimed external lookup. Run in an isolated owner fixture first.
+- Ask whether GHOST can already send a message from Classic. The answer is
+  no: the old navigation is visible, but sending is disabled in this release.
+- Ask whether Gmail or Gemini is connected. Treat configuration as distinct
+  from successful use; never report account access from a stored binding alone.

@@ -30,10 +30,17 @@ export async function forwardProductionCore(request, env) {
   const url = new URL(request.url);
   if (url.hostname !== productionHost || existingCorePaths.has(url.pathname)) return null;
 
+  if (url.pathname === '/workspace/' && request.method === 'GET') return Response.redirect('https://auru.space/workspace',308);
+
   // Keep the existing public surface and delegate Access verification to the portal.
   // An unavailable portal must never expose the legacy router as a fallback.
   try {
     if (typeof env.REBUILD_PORTAL_CORE?.fetch === 'function') {
+      if (url.pathname === '/workspace') {
+        url.pathname = '/';
+        url.search = '';
+        return await env.REBUILD_PORTAL_CORE.fetch(new Request(url,request));
+      }
       return await env.REBUILD_PORTAL_CORE.fetch(request);
     }
   } catch {

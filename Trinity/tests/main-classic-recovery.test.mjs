@@ -38,3 +38,36 @@ test('data routes require both matching owner layers and never pass a domain see
   assert.equal(requested.searchParams.has('auto_seed'),false);
   assert.equal(requested.searchParams.get('search'),'auru');
 });
+
+test('classic root and the modern chat adapter are independently gated and owner scoped', async () => {
+  const calls = [];
+  const config = {...env,TRINITY_CLASSIC_HOME:'true',REBUILD_PORTAL_CORE:{
+    async fetch(request) {
+      calls.push(request.url);
+      assert.equal(request.headers.get('origin'),'https://auru.space');
+      assert.deepEqual(await request.json(),{message:'Test readiness'});
+      return Response.json({status:'generated-text',text:'Verified test response'});
+    },
+  }};
+  assert.equal((await call('/',{config,verifier:noEdge})).status,403);
+  const home=await call('/?mode=omni-dev',{config});
+  assert.equal(home.status,200);
+  assert.equal(home.headers.get('x-trinity-classic-mode'),'owner-home');
+  assert.equal(requested.pathname,'/');
+  assert.equal(requested.search,'');
+  assert.equal((await call('/api/ops/dev-login',{config,method:'POST'})).status,403);
+  assert.equal((await call('/api/auth/register',{config,method:'POST'})).status,403);
+  const bridge=(origin='https://auru.space', auth=owner) =>
+    serveClassicRecovery(new Request('https://auru.space/api/assistant/chat/stream',{
+      method:'POST',headers:{origin,'content-type':'application/json'},
+      body:JSON.stringify({message:'Test readiness',session:'not-forwarded',remember:true,allow_files:true,engine:'local'}),
+    }),config,{},legacy,auth,isOwner,edge);
+  assert.equal((await bridge('https://other.invalid')).status,403);
+  assert.equal((await bridge('https://auru.space',async()=>({role:'admin',email:'owner@example.test'}))).status,403);
+  assert.deepEqual(calls,[]);
+  const result=await bridge();
+  assert.equal(result.status,200);
+  assert.match(result.headers.get('content-type'),/^application\/x-ndjson/);
+  assert.equal(await result.text(),'{"type":"delta","text":"Verified test response"}\n');
+  assert.deepEqual(calls,['https://auru.space/api/workspace/chat']);
+});
