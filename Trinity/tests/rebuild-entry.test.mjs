@@ -176,7 +176,7 @@ test('main portal serves only authenticated owner training and rejects legacy en
   assert.equal((await worker.fetch(new Request('https://auru.dev/'), env, ctx)).status, 404);
   const home = await worker.fetch(make('/'), env, ctx);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /<h1 id="workspace-title">Čo dnes spravíme\?<\/h1>/);
+  assert.match(await home.text(), /<h1 id="workspace-title">Signal Room<\/h1>/);
   assert.equal((await worker.fetch(make('/assets/chat.js'), env, ctx)).status, 200);
   for (const path of ['/pay/123', '/mcp', '/api/payments/status', '/api/system/actions/claim', '/api/webhook/test']) {
     assert.equal((await worker.fetch(make(path), env, ctx)).status, 404);

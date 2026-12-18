@@ -63,52 +63,55 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:370px){.composer{padding:9px}.actions .btn{padding-inline:7px}.actions .primary{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.btn,.rail a{transition:background-color .15s ease}}
 
-/* Signal Room, scoped to the logged-in home so operational forms retain their styles. */
-.signal-room{--bg:#0d0e0c;--card:#171913;--inset:#10130d;--line:#393d2c;--muted:#b7bcaa;--text:#f4f4e9;--signal:#ddff78;--hot:var(--signal);--ink:#13180d;--accent:var(--signal);--amber:#f7c97e;--radius:12px;grid-template-columns:192px minmax(0,1fr);background:var(--bg);color:var(--text);min-height:100svh}
-.signal-room .rail{background:#12140f;border-color:var(--line);padding:21px 12px;min-width:0}
-.signal-room .brand{gap:11px;padding:2px 6px 21px;letter-spacing:-.03em}.signal-room .brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid var(--signal);background:var(--signal);color:var(--ink);border-radius:8px;font-size:1.15rem}
+/* Signal Room — operator workspace, with the same tokens on the owner pages. */
+.signal-room{--bg:#101210;--card:#1a1e18;--inset:#151914;--line:#373f33;--muted:#b7c0b5;--text:#f1f3eb;--signal:#ddff78;--hot:var(--signal);--ink:#13180d;--accent:var(--signal);--amber:#ffd093;--radius:14px;grid-template-columns:212px minmax(0,1fr);background:var(--bg);color:var(--text);min-height:100svh}
+.signal-room .rail{background:#121611;border-color:var(--line);padding:24px 14px;min-width:0}
+.signal-room .brand{gap:11px;padding:2px 6px 24px;letter-spacing:-.03em}.signal-room .brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid var(--signal);background:var(--signal);color:var(--ink);border-radius:8px;font-size:1.15rem}
 .signal-room .brand-mini{font:700 .62rem ui-monospace,monospace;letter-spacing:.1em;color:var(--muted)}
-.signal-room .rail-label,.signal-room .eyebrow,.signal-room .panel-kicker{font:700 .69rem/1.5 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
-.signal-room .rail nav>a,.signal-room .rail summary{display:flex;align-items:center;padding:10px 9px;min-height:44px}
-.signal-room .rail nav>a:hover,.signal-room .rail summary:hover,.signal-room .rail nav>a[aria-current]{background:#2c3620;color:var(--signal)}
-.signal-room .surface{background:radial-gradient(ellipse at 70% -5%,#2c3220 0,transparent 58%),var(--bg)}
-.signal-room .top{padding:16px clamp(14px,3vw,34px);border-bottom:1px solid var(--line);min-height:62px;gap:8px}
-.signal-room .top strong{color:var(--text);font-size:.84rem;letter-spacing:.02em}
-.signal-room .mode-pill{border-color:var(--line);color:var(--signal);background:#222a18;border-radius:4px;padding:5px 8px;font:700 .72rem/1.4 ui-monospace,monospace}
-.signal-body{max-width:1390px;margin:auto;padding:clamp(17px,3vw,42px);display:grid;gap:clamp(17px,2.4vw,36px);grid-template-columns:minmax(0,1fr) minmax(245px,312px);align-items:start}
+.signal-room .rail-label,.signal-room .eyebrow,.signal-room .panel-kicker,.signal-room .workspace-code{font:700 .69rem/1.5 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}
+.signal-room .rail nav>a,.signal-room .rail summary{display:flex;align-items:center;padding:8px 10px;min-height:44px}
+.signal-room .rail nav>a:hover,.signal-room .rail summary:hover,.signal-room .rail nav>a[aria-current]{background:#293323;color:var(--signal)}
+.signal-room .surface{background:radial-gradient(ellipse at 86% 0%,#263428 0,transparent 58%),var(--bg)}
+.signal-room .top{padding:10px clamp(14px,3vw,34px);border-bottom:1px solid var(--line);min-height:56px;gap:8px}
+.signal-room .top strong{color:var(--text);font-size:.84rem;letter-spacing:.03em}
+.signal-room .mode-pill{display:inline-flex;align-items:center;gap:7px;border-color:#516043;color:var(--signal);background:#222a18;border-radius:6px;padding:5px 8px;font:700 .7rem/1.4 ui-monospace,monospace}
+.signal-room .mode-pill::before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.signal-body{max-width:1390px;margin:auto;padding:clamp(16px,3vw,36px);display:grid;gap:clamp(16px,2.4vw,32px);grid-template-columns:minmax(0,1fr) minmax(235px,290px);align-items:start}
 .signal-room .stage{max-width:none;margin:0;padding:0;min-width:0}
-.signal-hero{position:relative;background:linear-gradient(115deg,#27321e,#151911 80%);border:1px solid #485d2a;border-radius:var(--radius);padding:clamp(15px,3vw,30px);margin-bottom:20px;overflow:hidden}
-.signal-hero::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 29px,#c3ef7914 30px 31px);mask-image:linear-gradient(100deg,transparent 42%,#000)}
-.signal-hero>*{position:relative;z-index:1}.signal-hero .eyebrow{color:var(--signal);margin:0 0 7px}
-.signal-hero h1{font-size:clamp(2rem,4.1vw,4.3rem);line-height:.98;letter-spacing:-.065em}.signal-hero .lead{max-width:47ch;color:#d4deca;font-size:.95rem;margin-top:10px}
-.signal-room .welcome{text-align:left;margin:0 0 11px}.signal-room .voice-access{border:1px solid var(--line);border-radius:var(--radius);padding:9px 13px;margin-top:14px}.signal-room .voice-access summary{min-height:44px;display:flex;align-items:center;font-size:.84rem;color:var(--muted)}
+.signal-hero{position:relative;background:linear-gradient(115deg,#26362a,#151b15 85%);border:1px solid #495a46;border-radius:var(--radius);padding:clamp(14px,2.6vw,27px);margin-bottom:16px;overflow:hidden}
+.signal-hero::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 25px,#b5e5ab13 26px 27px);mask-image:linear-gradient(100deg,transparent 44%,#000)}
+.signal-hero>*{position:relative;z-index:1}.signal-hero .eyebrow{color:var(--signal);margin:0 0 5px}
+.signal-hero h1{font-size:clamp(1.95rem,4vw,3.8rem);line-height:1;letter-spacing:-.065em}.signal-hero .lead{max-width:55ch;color:#d4deca;font-size:.88rem;margin-top:8px}
+.signal-room .voice-access{border:1px solid var(--line);border-radius:var(--radius);padding:5px 13px 10px;margin-top:14px}.signal-room .voice-access summary{min-height:44px;padding-block:10px;font-size:.86rem;color:var(--muted);cursor:pointer}
 .signal-room .voice-access .side-card{margin:0;max-width:none}
-.signal-room .btn{border-color:#4d563d;border-radius:8px;background:#23291c;min-height:44px;color:var(--text)}
-.signal-room .btn:hover{background:#303a25}.signal-room .btn.primary{background:var(--signal);color:var(--ink);border-color:transparent}.signal-room .btn.primary:hover{background:#edffa8}
-.signal-room .composer{border-color:#48553b;border-radius:var(--radius);background:#1b2017;box-shadow:none;padding:13px}
-.signal-room .composer label{color:var(--text)}.signal-room .composer textarea{min-height:83px}
-.signal-room .turn{border-radius:9px}.signal-room .turn.is-user{background:#263320}.signal-room .turn b{color:var(--signal)}
-.signal-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
-.signal-room .tool-shelf{border:1px solid var(--line);border-radius:var(--radius);padding:4px 12px 12px;margin:13px 0 15px}
-.signal-room .tool-shelf summary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer;font-weight:700}
-.signal-room #compose-status:not(:empty){border-left:2px solid var(--amber);padding-left:9px}
-.signal-shortcuts .btn{background:transparent;font-size:.83rem;padding-inline:10px}
-.signal-room .mode-note{text-align:left;font-size:.77rem;line-height:1.48}
+.signal-room .btn{border-color:#4c5a45;border-radius:9px;background:#232c22;min-height:44px;color:var(--text)}
+.signal-room .btn:hover{background:#303e2d}.signal-room .btn.primary{background:var(--signal);color:var(--ink);border-color:transparent}.signal-room .btn.primary:hover{background:#edffa8}
+.signal-room .composer{border-color:#56664c;border-radius:var(--radius);background:#1b231a;box-shadow:0 10px 24px #0005;padding:12px}
+.signal-room .composer:focus-within{border-color:#a2bc83}
+.signal-room .composer label{color:var(--text);font-size:.86rem}.signal-room .composer textarea{min-height:74px}
+.signal-room .turn{border-radius:10px}.signal-room .turn.is-user{background:#273429}.signal-room .turn b{color:var(--signal)}
+.signal-room .mode-note{text-align:left;font-size:.75rem;line-height:1.45}
+.signal-room .tool-shelf{border:1px solid var(--line);border-radius:var(--radius);background:#151b15;padding:6px 12px 12px;margin:14px 0}
+.signal-room .tool-shelf summary{min-height:44px;display:list-item;padding-block:9px;cursor:pointer;font-weight:750}
+.signal-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:5px 0 0}
+.signal-shortcuts .btn{justify-content:flex-start;background:#1f281e;text-align:left;font-size:.8rem;padding:8px 10px;overflow-wrap:anywhere}
+.signal-room #compose-status:not(:empty){border-left:2px solid var(--amber);padding-left:9px;margin-top:8px}
 .signal-stack{display:grid;gap:12px;min-width:0}
-.signal-panel{border:1px solid var(--line);border-radius:var(--radius);background:#171a13;padding:15px;min-width:0}
-.signal-panel .panel-kicker{color:var(--signal);margin-bottom:5px}.signal-panel h2{font-size:1.08rem;line-height:1.22}.signal-panel p:not(.panel-kicker){font-size:.87rem;color:var(--muted);margin:7px 0}
+.signal-panel{border:1px solid var(--line);border-radius:var(--radius);background:#191f18;padding:15px;min-width:0}
+.signal-panel .panel-kicker{color:var(--signal);margin-bottom:5px}.signal-panel h2{font-size:1.04rem;line-height:1.22}.signal-panel p:not(.panel-kicker){font-size:.86rem;color:var(--muted);margin:7px 0}
 .signal-panel a:not(.btn){color:var(--signal)}.signal-panel .btn{width:100%;margin-top:7px;justify-content:flex-start}
-.signal-panel .status-note{color:var(--amber);font-size:.8rem;border-left:2px solid #b78e4b;padding-left:9px}
-/* First-screen launchers use the same guarded routes as their modules. */
-.signal-launch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 15px}
-.signal-launch a{display:flex;flex-direction:column;justify-content:center;min-height:59px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;color:var(--text);text-decoration:none;font-size:.88rem;font-weight:700;line-height:1.24}
+.signal-panel .status-note{color:var(--amber);font-size:.8rem;border-left:2px solid #ba8f57;padding-left:9px}
+.signal-launch-heading{font-size:.95rem;margin-bottom:8px}
+.signal-launch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.signal-launch a{display:flex;flex-direction:column;justify-content:center;min-height:66px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 10px;color:var(--text);text-decoration:none;font-size:.86rem;font-weight:700;line-height:1.24;overflow-wrap:anywhere}
+.signal-launch a:hover{border-color:var(--signal);background:#273426}.signal-launch small{color:var(--muted);font-size:.72rem;font-weight:500;line-height:1.35;margin-top:3px}
 .phone-panel [hidden]{display:none!important}.phone-panel #phone-target{display:block;width:min(100%,23rem);margin-block:8px;padding:10px;font:inherit;color:inherit;background:var(--inset);border:1px solid var(--line);border-radius:8px}
-.signal-launch a:hover{border-color:var(--signal);background:#242d1b}.signal-launch small{color:var(--muted);font-size:.71rem;font-weight:500;line-height:1.35;margin-top:3px}
-@media(max-width:390px){.signal-launch{gap:5px}.signal-launch a{padding:7px 6px;font-size:.78rem}}
 .signal-room :focus-visible{outline:2px solid var(--signal);outline-offset:3px}
-@media(max-width:980px){.signal-room{grid-template-columns:158px minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr) minmax(215px,260px)}}
-@media(max-width:780px){.signal-room{grid-template-columns:minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr);padding:14px}.signal-room .rail{border-right:0;border-bottom:1px solid var(--line);padding:9px 12px}.signal-room .brand{padding:0 2px 5px}.signal-room .rail nav{display:flex;overflow-x:auto;flex-wrap:nowrap;gap:3px;padding-bottom:2px}.signal-room .rail nav>a,.signal-room .rail details{flex:0 0 auto;white-space:nowrap;font-size:.8rem}.signal-room .rail details{max-width:100%}.signal-room .rail details[open]{white-space:normal}.signal-room .top{min-height:48px;padding-inline:14px}.signal-hero{margin-bottom:14px}.signal-room .stage{order:0}}
-@media(max-width:390px){.signal-room .actions .btn{padding-inline:7px}.signal-room .composer{padding:10px}.signal-room .composer textarea{min-height:72px}}
+.ops{--line:#373f33;--inset:#151914;--hot:#ddff78;--ink:#13180d;--accent:var(--theme-accent)}
+.ops section{background:#191f18;border:1px solid var(--line);border-radius:var(--radius)}
+@media(max-width:980px){.signal-room{grid-template-columns:164px minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr) minmax(215px,245px)}}
+@media(max-width:780px){.signal-room{grid-template-columns:minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr);padding:12px}.signal-room .rail{border-right:0;border-bottom:1px solid var(--line);padding:8px 12px}.signal-room .brand{padding:0 2px 5px}.signal-room .rail nav{display:flex;flex-wrap:wrap;gap:3px}.signal-room .rail nav>a,.signal-room .rail details{font-size:.8rem}.signal-room .top{min-height:45px;padding-inline:12px}.signal-hero{margin-bottom:11px}}
+@media(max-width:480px){.signal-shortcuts,.signal-launch{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-room .actions .btn{padding-inline:7px}.signal-room .composer{padding:10px}.signal-room .composer textarea{min-height:69px}.signal-room .top strong{font-size:.75rem}}
 
 `;
 
@@ -146,8 +149,8 @@ export function renderPortal(prefix, mode, lessons, escape) {
       <section class="stage" aria-labelledby="workspace-title">
         <header class="signal-hero">
           <p class="eyebrow">01 / Pracovné centrum</p>
-          <h1 id="workspace-title">Čo dnes spravíme?</h1>
-          <p class="lead">${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo si over stav. Výsledok si môžeš skontrolovať priamo v chate.'}</p>
+          <h1 id="workspace-title">Signal Room</h1>
+          <p class="lead">${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu do chatu alebo otvor konkrétny nástroj.'}</p>
         </header>
         <div class="conversation">
           <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
@@ -157,7 +160,6 @@ export function renderPortal(prefix, mode, lessons, escape) {
           <label for="message">Zadanie</label>
           <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
           <div class="actions">
-            ${local ? '' : link('/modules','Otvoriť moduly',' class="btn"')}
             <button class="btn" type="button" id="check-pc">Overiť PC</button>
             <button class="btn" type="button" id="clear-chat">Vymazať kontext</button>
             <button class="btn primary" type="submit">Odoslať ↑</button>
@@ -171,6 +173,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
             ${quickActions.map(([command, title]) => prompt(command, title)).join('')}
           </div>
         </details>
+        <h2 class="signal-launch-heading">Pracovné moduly</h2>
         <nav class="signal-launch" aria-label="Rýchly prístup k nástrojom">
           ${local ? '' : launcher('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
           ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
@@ -195,12 +198,12 @@ export function renderPortal(prefix, mode, lessons, escape) {
       </section>
       <aside class="signal-stack" aria-label="Nástroje a stav">
         <section class="signal-panel">
-          <p class="panel-kicker">03 / Stav služieb</p><h2>Prevádzkový prehľad</h2>
+          <p class="panel-kicker">02 / Stav služieb</p><h2>Prevádzkový prehľad</h2>
           <p class="status-note" id="pc-summary" aria-live="polite">Stav zatiaľ neoverený.</p>
           <p>Posledný signál nepotvrdzuje, že sa dajú spúšťať príkazy.</p>
           ${link('/bridge-status','Podrobný stav PC',' class="btn"')}${local ? '' : link('/ops','Prevádzka a tikety',' class="btn"')}
         </section>
-        ${local ? '' : '<section class="signal-panel"><p class="panel-kicker">04 / Pracovisko</p><h2>Od zadania k výsledku</h2><p>Hustle pripravuje ponuky bez odoslania. Súkromná poznámka šifruje text v zariadení; nejde o chat.</p>'+link('/web-builder','Vytvoriť web',' class="btn"')+link('/learn/hustle?proposal=custom','Pripraviť ponuku',' class="btn"')+link('/settings','Nastavenia',' class="btn"')+'</section>'}
+        ${local ? '' : '<section class="signal-panel"><p class="panel-kicker">03 / Pracovisko</p><h2>Od zadania k výsledku</h2><p>Hustle pripravuje ponuky bez odoslania. Súkromná poznámka šifruje text v zariadení; nejde o chat.</p></section>'}
       </aside>
     </div>
   </div>
