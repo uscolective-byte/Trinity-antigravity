@@ -54,7 +54,7 @@ const clear = document.querySelector('#clear-chat');
 const pc = document.querySelector('#check-pc');
 const summary = document.querySelector('#pc-summary');
 const turns = document.querySelector('#turns');
-const welcome = document.querySelector('#welcome');
+const composeStatus = document.querySelector('#compose-status');
 const send = form.querySelector('button[type="submit"]');
 const history = [];
 const voice = (() => {
@@ -127,7 +127,7 @@ clear.addEventListener('click', () => {
   previous = '';
   field.value = '';
   result.textContent = '';
-  welcome.hidden = false;
+  composeStatus.textContent = '';
   field.focus();
 });
 
@@ -135,8 +135,13 @@ pc.addEventListener('click', () => sendMessage('/pc', false));
 form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
   button.addEventListener('click', () => {
     if (busy) return;
-    if (field.value.trim()) { field.focus(); return; }
+    if (field.value.trim()) {
+      composeStatus.textContent = 'Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.';
+      field.focus();
+      return;
+    }
     field.value = button.dataset.compose;
+    composeStatus.textContent = 'Príkaz je v zadaní. Zatiaľ sa neodoslal.';
     field.focus();
   });
 });
@@ -151,7 +156,7 @@ async function sendMessage(message, useDraft) {
   voice.reset();
   resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
-  welcome.hidden = true;
+  composeStatus.textContent = '';
   if (previous) addTurn('Trinity', previous);
   addTurn('Ty', useDraft ? message : 'Overiť stav PC');
   const recent = [...history];

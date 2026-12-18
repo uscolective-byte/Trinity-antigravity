@@ -5,12 +5,15 @@ import portal from '../src/index.rebuild.js';
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 test('Signal Room keeps one instance of each wired control and the real owner pages', () => {
   const page=renderPortal('', 'access-portal', [], esc);
-  for (const id of ['welcome','message','result','check-pc','clear-chat','pc-summary','voice-language','voice-dictate','voice-play','voice-status','chat-privacy','nastroje']) {
+  for (const id of ['compose-status','message','result','check-pc','clear-chat','pc-summary','voice-language','voice-dictate','voice-play','voice-status','chat-privacy','nastroje']) {
     assert.equal(page.split('id="'+id+'"').length,2,id);
   }
   for(const path of ['/ops','/modules','/settings','/bridge-status','/handbook','/web-builder'])assert.match(page,new RegExp('href="'+path+'"'));
   assert.match(page, /data-compose="\/over-nastroje"/);
   assert.match(page, /data-compose="\/architektura legacy"/);
+  const commands = Array.from(page.matchAll(/data-compose="([^"]+)"/g), match => match[1]);
+  assert.equal(commands.length, new Set(commands).size);
+  assert.ok(page.indexOf('id="chat"') < page.indexOf('id="nastroje"'));
   assert.doesNotMatch(page,/href="https:\/\/anderson\./);
   assert.match(portalCss,/\.signal-body\{grid-template-columns:minmax\(0,1fr\);/);
 });
@@ -25,7 +28,7 @@ test('Training keeps prefix and local mode never links to owner-only actions',()
 test('Shortcuts fill a draft only; protected portal still rejects anonymous access',async()=>{
   const x = await portal.fetch(new Request('http://localhost/assets/chat.js'),{REBUILD_MODE:'local-training'});
   const js=await x.text();
-  assert.match(js,/if \(field\.value\.trim\(\)\) \{ field\.focus\(\); return; \}/);
+  assert.match(js,/if \(field\.value\.trim\(\)\) \{[\s\S]*?Rozpísané zadanie zostalo nezmenené[\s\S]*?return;/);
   assert.match(js,/field\.value = button\.dataset\.compose/);
   const clause=js.slice(js.indexOf("querySelectorAll('[data-compose]')"),js.indexOf("form.addEventListener('submit'"));
   assert.doesNotMatch(clause,/sendMessage|requestSubmit|fetch/);

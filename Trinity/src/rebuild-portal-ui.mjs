@@ -88,7 +88,10 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .signal-room .composer{border-color:#48553b;border-radius:var(--radius);background:#1b2017;box-shadow:none;padding:13px}
 .signal-room .composer label{color:var(--text)}.signal-room .composer textarea{min-height:83px}
 .signal-room .turn{border-radius:9px}.signal-room .turn.is-user{background:#263320}.signal-room .turn b{color:var(--signal)}
-.signal-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 13px}
+.signal-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.signal-room .tool-shelf{border:1px solid var(--line);border-radius:var(--radius);padding:4px 12px 12px;margin:13px 0 15px}
+.signal-room .tool-shelf summary{min-height:44px;display:list-item;padding-block:10px;cursor:pointer;font-weight:700}
+.signal-room #compose-status:not(:empty){border-left:2px solid var(--amber);padding-left:9px}
 .signal-shortcuts .btn{background:transparent;font-size:.83rem;padding-inline:10px}
 .signal-room .mode-note{text-align:left;font-size:.77rem;line-height:1.48}
 .signal-stack{display:grid;gap:12px;min-width:0}
@@ -116,6 +119,15 @@ export function renderPortal(prefix, mode, lessons, escape) {
   const link = (href, title, extra = '') => '<a href="' + prefix + href + '"' + extra + '>' + title + '</a>';
   const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
+  const quickActions = [
+    ['/over-nastroje', 'Overiť nástroje'],
+    ['/cas', 'Čas servera'],
+    ['/vypocitaj ', 'Kalkulačka'],
+    ['/architektura legacy', 'Pôvodná Trinity'],
+    ['/archiv trinity', 'Historický archív'],
+    ['/repo cloudflare/workers-sdk', 'Verejný GitHub'],
+    ['/precitaj https://developers.cloudflare.com/workers/', 'Verejná stránka'],
+  ];
   const launcher = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>');
   return `<div class="workspace signal-room">
   <aside class="rail" aria-label="Pracovný priestor Trinity">
@@ -137,18 +149,6 @@ export function renderPortal(prefix, mode, lessons, escape) {
           <h1 id="workspace-title">Čo dnes spravíme?</h1>
           <p class="lead">${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo si over stav. Výsledok si môžeš skontrolovať priamo v chate.'}</p>
         </header>
-        <nav class="signal-launch" aria-label="Rýchly prístup k nástrojom">
-          ${local ? '' : launcher('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
-          ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
-          ${launcher('/web-builder','Web Builder','Vytvorí HTML')}
-          ${launcher('/phone','Telefón a SIM','Otvorí vytáčanie')}
-          ${launcher('/voice','Hlasový rozhovor','Otvorí mikrofón až na klik')}
-        </nav>
-        <div class="welcome" id="welcome">
-          <div class="signal-shortcuts" aria-label="Rýchle zadania">
-            ${prompt('/over-nastroje','Overiť nástroje')}${prompt('/cas','Čas servera')}${prompt('/architektura legacy','Pôvodná Trinity')}
-          </div>
-        </div>
         <div class="conversation">
           <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
           <p class="turn" id="result" aria-live="polite" aria-atomic="true"></p>
@@ -164,6 +164,20 @@ export function renderPortal(prefix, mode, lessons, escape) {
           </div>
         </form>
         <p class="hint mode-note" id="chat-privacy">Na odpoveď sa používa kontext posledných troch výmen z tejto karty. Rýchle zadania sa samy neodosielajú.</p>
+        <p class="hint" id="compose-status" role="status"></p>
+        <details class="tool-shelf" id="nastroje" open>
+          <summary>Nástroje do chatu</summary>
+          <div class="signal-shortcuts" aria-label="Rýchle zadania">
+            ${quickActions.map(([command, title]) => prompt(command, title)).join('')}
+          </div>
+        </details>
+        <nav class="signal-launch" aria-label="Rýchly prístup k nástrojom">
+          ${local ? '' : launcher('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
+          ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
+          ${launcher('/web-builder','Web Builder','Vytvorí HTML')}
+          ${launcher('/phone','Telefón a SIM','Otvorí vytáčanie')}
+          ${launcher('/voice','Hlasový rozhovor','Otvorí mikrofón až na klik')}
+        </nav>
         <details class="voice-access">
           <summary>Doplnkové ovládanie</summary>
           <section class="side-card" aria-label="Hlas Trinity">
@@ -180,14 +194,6 @@ export function renderPortal(prefix, mode, lessons, escape) {
         </details>
       </section>
       <aside class="signal-stack" aria-label="Nástroje a stav">
-        <section class="signal-panel" id="nastroje">
-          <p class="panel-kicker">02 / Nástroje</p><h2>Spusti kontrolu, nie odhad.</h2>
-          <p>Trinity otestuje hodiny, kalkulačku a tvorbu HTML. Zobrazí aj to, čo zostalo neoverené.</p>
-          ${prompt('/cas','Čas servera')}${prompt('/vypocitaj ','Otvoriť kalkulačku')}
-          ${prompt('/repo cloudflare/workers-sdk','Prečítať verejný GitHub')}
-          ${prompt('/precitaj https://developers.cloudflare.com/workers/','Prečítať verejnú stránku')}
-          ${prompt('/over-nastroje','Vložiť kontrolu do chatu')}${prompt('/architektura legacy','Čo vedela pôvodná Trinity?')}${prompt('/archiv trinity','Overený historický archív')}${local ? link('/api/capabilities','Technický katalóg',' class="btn"') : link('/modules','Všetky moduly',' class="btn"')}
-        </section>
         <section class="signal-panel">
           <p class="panel-kicker">03 / Stav služieb</p><h2>Prevádzkový prehľad</h2>
           <p class="status-note" id="pc-summary" aria-live="polite">Stav zatiaľ neoverený.</p>
