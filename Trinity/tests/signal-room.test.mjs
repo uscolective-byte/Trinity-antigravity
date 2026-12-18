@@ -15,7 +15,7 @@ test('Signal Room keeps one instance of each wired control and the real owner pa
   assert.equal(commands.length, new Set(commands).size);
   assert.ok(page.indexOf('id="chat"') < page.indexOf('id="nastroje"'));
   assert.doesNotMatch(page,/href="https:\/\/anderson\./);
-  assert.match(portalCss,/\.signal-body\{grid-template-columns:minmax\(0,1fr\);/);
+  assert.match(portalCss,/\.switch-pair\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
 test('Training keeps prefix and local mode never links to owner-only actions',()=>{
   const training=renderPortal('/trinity-rebuild','access-training',[],esc);
@@ -53,9 +53,9 @@ test('Legacy knowledge endpoint returns source-backed capabilities without calli
 test('First-screen launchers link to real tools and never describe local encryption as chat',async()=>{
   const page=renderPortal('', 'access-portal', [], esc);
   assert.match(page, /aria-label="Rýchly prístup k nástrojom"/);
-  assert.match(page, /href="\/learn\/hustle\?proposal=custom">Hustle/);
-  assert.match(page, /href="\/private-note\/">Súkromná poznámka/);
-  assert.match(page, /href="\/web-builder">Web Builder/);
+  assert.match(page, /href="\/learn\/hustle\?proposal=custom"[^>]*>Hustle/);
+  assert.match(page, /href="\/private-note\/"[^>]*>Súkromná poznámka/);
+  assert.match(page, /href="\/web-builder"[^>]*>Web Builder/);
   assert.match(page, /nejde o chat/);
   for (const path of ['/private-note/','/web-builder','/learn/hustle?proposal=custom']) {
     assert.equal((await portal.fetch(new Request('https://auru.space'+path),{REBUILD_MODE:'access-portal'})).status,403);

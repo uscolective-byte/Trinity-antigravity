@@ -63,55 +63,61 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:370px){.composer{padding:9px}.actions .btn{padding-inline:7px}.actions .primary{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.btn,.rail a{transition:background-color .15s ease}}
 
-/* Signal Room — operator workspace, with the same tokens on the owner pages. */
-.signal-room{--bg:#101210;--card:#1a1e18;--inset:#151914;--line:#373f33;--muted:#b7c0b5;--text:#f1f3eb;--signal:#ddff78;--hot:var(--signal);--ink:#13180d;--accent:var(--signal);--amber:#ffd093;--radius:14px;grid-template-columns:212px minmax(0,1fr);background:var(--bg);color:var(--text);min-height:100svh}
-.signal-room .rail{background:#121611;border-color:var(--line);padding:24px 14px;min-width:0}
-.signal-room .brand{gap:11px;padding:2px 6px 24px;letter-spacing:-.03em}.signal-room .brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid var(--signal);background:var(--signal);color:var(--ink);border-radius:8px;font-size:1.15rem}
-.signal-room .brand-mini{font:700 .62rem ui-monospace,monospace;letter-spacing:.1em;color:var(--muted)}
-.signal-room .rail-label,.signal-room .eyebrow,.signal-room .panel-kicker,.signal-room .workspace-code{font:700 .69rem/1.5 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}
-.signal-room .rail nav>a,.signal-room .rail summary{display:flex;align-items:center;padding:8px 10px;min-height:44px}
-.signal-room .rail nav>a:hover,.signal-room .rail summary:hover,.signal-room .rail nav>a[aria-current]{background:#293323;color:var(--signal)}
-.signal-room .surface{background:radial-gradient(ellipse at 86% 0%,#263428 0,transparent 58%),var(--bg)}
-.signal-room .top{padding:10px clamp(14px,3vw,34px);border-bottom:1px solid var(--line);min-height:56px;gap:8px}
-.signal-room .top strong{color:var(--text);font-size:.84rem;letter-spacing:.03em}
-.signal-room .mode-pill{display:inline-flex;align-items:center;gap:7px;border-color:#516043;color:var(--signal);background:#222a18;border-radius:6px;padding:5px 8px;font:700 .7rem/1.4 ui-monospace,monospace}
-.signal-room .mode-pill::before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
-.signal-body{max-width:1390px;margin:auto;padding:clamp(16px,3vw,36px);display:grid;gap:clamp(16px,2.4vw,32px);grid-template-columns:minmax(0,1fr) minmax(235px,290px);align-items:start}
-.signal-room .stage{max-width:none;margin:0;padding:0;min-width:0}
-.signal-hero{position:relative;background:linear-gradient(115deg,#26362a,#151b15 85%);border:1px solid #495a46;border-radius:var(--radius);padding:clamp(14px,2.6vw,27px);margin-bottom:16px;overflow:hidden}
-.signal-hero::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 25px,#b5e5ab13 26px 27px);mask-image:linear-gradient(100deg,transparent 44%,#000)}
-.signal-hero>*{position:relative;z-index:1}.signal-hero .eyebrow{color:var(--signal);margin:0 0 5px}
-.signal-hero h1{font-size:clamp(1.95rem,4vw,3.8rem);line-height:1;letter-spacing:-.065em}.signal-hero .lead{max-width:55ch;color:#d4deca;font-size:.88rem;margin-top:8px}
-.signal-room .voice-access{border:1px solid var(--line);border-radius:var(--radius);padding:5px 13px 10px;margin-top:14px}.signal-room .voice-access summary{min-height:44px;padding-block:10px;font-size:.86rem;color:var(--muted);cursor:pointer}
-.signal-room .voice-access .side-card{margin:0;max-width:none}
-.signal-room .btn{border-color:#4c5a45;border-radius:9px;background:#232c22;min-height:44px;color:var(--text)}
-.signal-room .btn:hover{background:#303e2d}.signal-room .btn.primary{background:var(--signal);color:var(--ink);border-color:transparent}.signal-room .btn.primary:hover{background:#edffa8}
-.signal-room .composer{border-color:#56664c;border-radius:var(--radius);background:#1b231a;box-shadow:0 10px 24px #0005;padding:12px}
-.signal-room .composer:focus-within{border-color:#a2bc83}
-.signal-room .composer label{color:var(--text);font-size:.86rem}.signal-room .composer textarea{min-height:74px}
-.signal-room .turn{border-radius:10px}.signal-room .turn.is-user{background:#273429}.signal-room .turn b{color:var(--signal)}
-.signal-room .mode-note{text-align:left;font-size:.75rem;line-height:1.45}
-.signal-room .tool-shelf{border:1px solid var(--line);border-radius:var(--radius);background:#151b15;padding:6px 12px 12px;margin:14px 0}
-.signal-room .tool-shelf summary{min-height:44px;display:list-item;padding-block:9px;cursor:pointer;font-weight:750}
-.signal-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:5px 0 0}
-.signal-shortcuts .btn{justify-content:flex-start;background:#1f281e;text-align:left;font-size:.8rem;padding:8px 10px;overflow-wrap:anywhere}
-.signal-room #compose-status:not(:empty){border-left:2px solid var(--amber);padding-left:9px;margin-top:8px}
-.signal-stack{display:grid;gap:12px;min-width:0}
-.signal-panel{border:1px solid var(--line);border-radius:var(--radius);background:#191f18;padding:15px;min-width:0}
-.signal-panel .panel-kicker{color:var(--signal);margin-bottom:5px}.signal-panel h2{font-size:1.04rem;line-height:1.22}.signal-panel p:not(.panel-kicker){font-size:.86rem;color:var(--muted);margin:7px 0}
-.signal-panel a:not(.btn){color:var(--signal)}.signal-panel .btn{width:100%;margin-top:7px;justify-content:flex-start}
-.signal-panel .status-note{color:var(--amber);font-size:.8rem;border-left:2px solid #ba8f57;padding-left:9px}
-.signal-launch-heading{font-size:.95rem;margin-bottom:8px}
-.signal-launch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.signal-launch a{display:flex;flex-direction:column;justify-content:center;min-height:66px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 10px;color:var(--text);text-decoration:none;font-size:.86rem;font-weight:700;line-height:1.24;overflow-wrap:anywhere}
-.signal-launch a:hover{border-color:var(--signal);background:#273426}.signal-launch small{color:var(--muted);font-size:.72rem;font-weight:500;line-height:1.35;margin-top:3px}
+/* Switchboard: set a request beside its output and place the tool rack beneath both. */
+.switchboard{--canvas:#101321;--plate:#1a2035;--paper:#f6eeff;--paper-ink:#251938;--line:#434d72;--muted:#c4cce1;--text:#f7f3ff;--action:#ffc96e;--accent:#d9c8ff;--key:#e1d2ff;min-height:100svh;background:var(--canvas);color:var(--text);padding:0 clamp(12px,4vw,48px) 32px}
+.switchboard .switch-header{max-width:1260px;margin:auto;border-bottom:1px solid var(--line);min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.switch-id{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;font-weight:850;font-size:1.04rem;letter-spacing:-.03em;min-height:44px}
+.switch-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--key);font:800 .85rem ui-monospace,monospace;color:var(--key)}
+.switch-mode{padding:5px 8px;border:1px dashed #7b85a8;color:var(--muted);font:700 .72rem/1.35 ui-monospace,monospace}
+.switch-nav{display:flex;flex-wrap:wrap;gap:5px}
+.switch-nav a{color:var(--muted);font-size:.83rem;padding:10px 6px;min-height:44px;text-decoration:none}
+.switch-nav a:hover,.switch-nav a:focus-visible{color:var(--text);text-decoration:underline}
+.switch-main{max-width:1260px;margin:auto}
+.switch-intro{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(12px,3vw,34px);padding:clamp(13px,3vw,31px) 0}
+.switch-wordmark{font:900 clamp(2.05rem,5vw,4.7rem)/.87 system-ui,sans-serif;letter-spacing:-.085em}
+.switch-title{color:var(--key);font:750 clamp(.75rem,1.35vw,.96rem)/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}
+.switch-intro p{font-size:.86rem;color:var(--muted);margin:3px 0 0}
+.switch-pair{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:clamp(9px,1.7vw,22px);align-items:start}
+.switch-card{min-width:0;border:1px solid var(--line);border-radius:4px;background:var(--plate)}
+.switch-card-head{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.switch-num{font:700 .72rem ui-monospace,monospace;letter-spacing:.08em;color:var(--key);padding:4px 6px;border:1px solid currentColor}
+.switch-card-head h2{font-size:.93rem;font-weight:800}
+.switchboard .composer{margin:0;padding:12px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.switchboard .composer label{color:var(--muted)}
+.switchboard .composer textarea{border:1px solid #68749a;border-radius:4px;background:#111628;padding:10px;min-height:112px}
+.switchboard .composer textarea::placeholder{color:#c3bdd5}
+.switchboard .composer .actions{gap:6px;flex-wrap:wrap}
+.switchboard .btn{border:1px solid #68749a;border-radius:4px;background:#262e49;color:var(--text);min-height:44px;font-size:.81rem;padding:7px 9px}
+.switchboard .btn:hover{background:#374268}
+.switchboard .btn.primary{border:1px solid transparent;background:var(--action);color:#281900;font-weight:850;margin-left:auto}
+.switchboard .btn.primary:hover{background:#ffd995}
+.switchboard .composer .hint{color:var(--muted);font-size:.76rem}
+#compose-status:empty{display:none}.switchboard #compose-status:not(:empty){border-left:2px solid var(--action);padding-left:7px}
+.switch-output{background:var(--paper);color:var(--paper-ink);border-color:#d6c9e8;min-height:233px}
+.switch-output .switch-card-head{border-color:#af9dc5;background:#ebdfff}
+.switch-output .switch-num{color:#5d3982}
+.switch-output .conversation{padding:10px 12px;margin:0;gap:6px}
+.switch-output .turns{gap:7px}.switch-output .turn,.switch-output .turn.is-user{border-radius:4px;border-color:#c3addc;color:#261a38;background:#fff9ff;margin-left:0}
+.switch-output .turn.is-user{background:#eadcf8}.switch-output .turn b,.switch-output a{color:#583880}
+.switch-output .switch-empty{display:none;padding:6px 0;color:#68597d;font-size:.84rem}
+.switch-output:has(#result:empty):has(#turns:empty) .switch-empty{display:block}
+.switch-rack{margin-top:15px}
+.switch-rack .switch-card-head{position:relative}
+.switch-rack-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px}
+.switch-lane{border:1px solid #4f5b84;background:#151b30;min-width:0;padding:10px;display:grid;gap:5px;align-content:start}
+.switch-lane h3{margin:0 0 3px;color:var(--key);font:800 .76rem ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.switch-lane .btn{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.switch-lane .switch-module{align-items:flex-start;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.switch-lane .switch-module small{display:block;color:var(--muted);font-size:.7rem;font-weight:480;margin-top:3px}
+.switch-fold{margin-top:13px;border:1px solid var(--line);border-radius:4px;padding:4px 10px 9px;background:#171d31}
+.switch-fold summary{min-height:44px;padding-block:10px;cursor:pointer;font-size:.83rem;color:var(--muted)}
+.switch-fold p{color:var(--muted);margin:4px 0;font-size:.82rem}
+.switch-fold .status-note{color:var(--action)}
+.switch-misc{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}
+.switchboard :focus-visible{outline:2px solid var(--action);outline-offset:3px}.switch-output :focus-visible{outline-color:#603390}
 .phone-panel [hidden]{display:none!important}.phone-panel #phone-target{display:block;width:min(100%,23rem);margin-block:8px;padding:10px;font:inherit;color:inherit;background:var(--inset);border:1px solid var(--line);border-radius:8px}
-.signal-room :focus-visible{outline:2px solid var(--signal);outline-offset:3px}
-.ops{--line:#373f33;--inset:#151914;--hot:#ddff78;--ink:#13180d;--accent:var(--theme-accent)}
-.ops section{background:#191f18;border:1px solid var(--line);border-radius:var(--radius)}
-@media(max-width:980px){.signal-room{grid-template-columns:164px minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr) minmax(215px,245px)}}
-@media(max-width:780px){.signal-room{grid-template-columns:minmax(0,1fr)}.signal-body{grid-template-columns:minmax(0,1fr);padding:12px}.signal-room .rail{border-right:0;border-bottom:1px solid var(--line);padding:8px 12px}.signal-room .brand{padding:0 2px 5px}.signal-room .rail nav{display:flex;flex-wrap:wrap;gap:3px}.signal-room .rail nav>a,.signal-room .rail details{font-size:.8rem}.signal-room .top{min-height:45px;padding-inline:12px}.signal-hero{margin-bottom:11px}}
-@media(max-width:480px){.signal-shortcuts,.signal-launch{grid-template-columns:repeat(2,minmax(0,1fr))}.signal-room .actions .btn{padding-inline:7px}.signal-room .composer{padding:10px}.signal-room .composer textarea{min-height:69px}.signal-room .top strong{font-size:.75rem}}
+@media(max-width:760px){.switch-header{flex-wrap:wrap}.switch-nav{width:100%}.switchboard .switch-header{gap:0}.switch-intro p{display:none}.switch-pair{grid-template-columns:minmax(0,1fr)}.switch-output{min-height:94px}.switchboard .composer textarea{min-height:82px}.switch-rack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.switch-lane:last-child{grid-column:1/-1}.switchboard .composer .actions .btn{padding-inline:7px}.switch-nav a{padding:10px 3px}.switchboard .composer .actions .btn.primary{margin-left:auto}}
 
 `;
 
@@ -122,91 +128,88 @@ export function renderPortal(prefix, mode, lessons, escape) {
   const link = (href, title, extra = '') => '<a href="' + prefix + href + '"' + extra + '>' + title + '</a>';
   const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
-  const quickActions = [
-    ['/over-nastroje', 'Overiť nástroje'],
-    ['/cas', 'Čas servera'],
-    ['/vypocitaj ', 'Kalkulačka'],
-    ['/architektura legacy', 'Pôvodná Trinity'],
-    ['/archiv trinity', 'Historický archív'],
-    ['/repo cloudflare/workers-sdk', 'Verejný GitHub'],
-    ['/precitaj https://developers.cloudflare.com/workers/', 'Verejná stránka'],
-  ];
-  const launcher = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>');
-  return `<div class="workspace signal-room">
-  <aside class="rail" aria-label="Pracovný priestor Trinity">
-    ${link('/', '<span class="brand-mark" aria-hidden="true">✦</span> Trinity <span class="brand-mini">OS</span>', ' class="brand"')}
-    <p class="rail-label">Navigácia</p>
-    <nav aria-label="Hlavná navigácia">
-      ${link('/', 'Signal Room', ' aria-current="page"')}<a href="#nastroje">Nástroje</a>${ownerLinks}
-      ${link('/handbook', 'Príručka Trinity')}
-      ${mode === 'access-training' ? link('/mobile/', 'Mobilný pilot') : ''}
-      ${local ? '<details><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
-    </nav>
-  </aside>
-  <div class="surface">
-    <header class="top"><strong>TRINITY / SIGNAL ROOM</strong><span class="mode-pill">${label}</span></header>
-    <div class="signal-body">
-      <section class="stage" aria-labelledby="workspace-title">
-        <header class="signal-hero">
-          <p class="eyebrow">01 / Pracovné centrum</p>
-          <h1 id="workspace-title">Signal Room</h1>
-          <p class="lead">${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu do chatu alebo otvor konkrétny nástroj.'}</p>
-        </header>
-        <div class="conversation">
-          <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
-          <p class="turn" id="result" aria-live="polite" aria-atomic="true"></p>
-        </div>
-        <form class="composer" id="chat">
-          <label for="message">Zadanie</label>
-          <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
-          <div class="actions">
-            <button class="btn" type="button" id="check-pc">Overiť PC</button>
-            <button class="btn" type="button" id="clear-chat">Vymazať kontext</button>
-            <button class="btn primary" type="submit">Odoslať ↑</button>
-          </div>
-        </form>
-        <p class="hint mode-note" id="chat-privacy">Na odpoveď sa používa kontext posledných troch výmen z tejto karty. Rýchle zadania sa samy neodosielajú.</p>
-        <p class="hint" id="compose-status" role="status"></p>
-        <details class="tool-shelf" id="nastroje" open>
-          <summary>Nástroje do chatu</summary>
-          <div class="signal-shortcuts" aria-label="Rýchle zadania">
-            ${quickActions.map(([command, title]) => prompt(command, title)).join('')}
-          </div>
-        </details>
-        <h2 class="signal-launch-heading">Pracovné moduly</h2>
-        <nav class="signal-launch" aria-label="Rýchly prístup k nástrojom">
-          ${local ? '' : launcher('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
-          ${launcher('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
-          ${launcher('/web-builder','Web Builder','Vytvorí HTML')}
-          ${launcher('/phone','Telefón a SIM','Otvorí vytáčanie')}
-          ${launcher('/voice','Hlasový rozhovor','Otvorí mikrofón až na klik')}
-        </nav>
-        <details class="voice-access">
-          <summary>Doplnkové ovládanie</summary>
-          <section class="side-card" aria-label="Hlas Trinity">
-            <h2>Hlas Trinity</h2>
-            <label for="voice-language">Jazyk diktovania a prehrávania</label>
-            <select id="voice-language"><option value="sk-SK">Slovenčina</option><option value="en-GB">English</option></select>
+  const moduleLink = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>', ' class="switch-module btn"');
+  return `<div class="switchboard">
+    <header class="switch-header">
+      ${link('/', '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
+      <span class="switch-mode">${label}</span>
+      <nav class="switch-nav" aria-label="Hlavná navigácia">
+        <a href="#nastroje">Nástroje</a>${ownerLinks}${link('/handbook', 'Príručka Trinity')}
+        ${mode === 'access-training' ? link('/mobile/', 'Mobilný pilot') : ''}
+      </nav>
+    </header>
+    <div class="switch-main">
+      <header class="switch-intro">
+        <h1 class="switch-wordmark" id="workspace-title">Spojovňa</h1>
+        <div><div class="switch-title">Zadanie → Výsledok</div><p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Pracovný pult Trinity: píš, overuj a tvor na jednom mieste.'}</p></div>
+      </header>
+      ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
+      <div class="switch-pair">
+        <section class="switch-card" aria-labelledby="input-title">
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Vstup</h2></div>
+          <form class="composer" id="chat">
+            <label for="message">Zadanie</label>
+            <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
             <div class="actions">
-              <button class="btn" type="button" id="voice-dictate" aria-describedby="voice-privacy">Diktovať</button>
-              <button class="btn" type="button" id="voice-play" disabled>Prečítať odpoveď</button>
+              <button class="btn" type="button" id="check-pc">Overiť PC</button>
+              <button class="btn" type="button" id="clear-chat">Vymazať kontext</button>
+              <button class="btn primary" type="submit">Odoslať →</button>
             </div>
-            <p id="voice-privacy" class="hint">Diktovanie spracúva prehliadač a môže použiť svoju hlasovú službu. Do chatu odošleš len text, až keď to potvrdíš.</p>
-            <p id="voice-status" role="status" aria-live="polite"></p>
-          </section>
-        </details>
-      </section>
-      <aside class="signal-stack" aria-label="Nástroje a stav">
-        <section class="signal-panel">
-          <p class="panel-kicker">02 / Stav služieb</p><h2>Prevádzkový prehľad</h2>
-          <p class="status-note" id="pc-summary" aria-live="polite">Stav zatiaľ neoverený.</p>
-          <p>Posledný signál nepotvrdzuje, že sa dajú spúšťať príkazy.</p>
-          ${link('/bridge-status','Podrobný stav PC',' class="btn"')}${local ? '' : link('/ops','Prevádzka a tikety',' class="btn"')}
+            <p class="hint" id="chat-privacy">Chat používa posledné tri výmeny z tejto karty. Skratky sa samy neodosielajú.</p>
+            <p class="hint" id="compose-status" role="status"></p>
+          </form>
         </section>
-        ${local ? '' : '<section class="signal-panel"><p class="panel-kicker">03 / Pracovisko</p><h2>Od zadania k výsledku</h2><p>Hustle pripravuje ponuky bez odoslania. Súkromná poznámka šifruje text v zariadení; nejde o chat.</p></section>'}
-      </aside>
+        <section class="switch-card switch-output" aria-labelledby="output-title">
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">Výstup a história</h2></div>
+          <div class="conversation">
+            <p class="switch-empty">Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.</p>
+            <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
+            <p class="turn" id="result" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </section>
+      </div>
+      <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
+        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Pripoj nástroj</h2></div>
+        <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
+          <section class="switch-lane"><h3>Overiť</h3>
+            ${prompt('/over-nastroje','Overiť nástroje')}
+            ${prompt('/cas','Čas servera')}
+            ${prompt('/vypocitaj ','Kalkulačka')}
+          </section>
+          <section class="switch-lane"><h3>Čítať</h3>
+            ${prompt('/architektura legacy','Pôvodná Trinity')}
+            ${prompt('/archiv trinity','Historický archív')}
+            ${prompt('/repo cloudflare/workers-sdk','Verejný GitHub')}
+            ${prompt('/precitaj https://developers.cloudflare.com/workers/','Verejná stránka')}
+          </section>
+          <section class="switch-lane"><h3>Vytvoriť</h3>
+            ${moduleLink('/web-builder','Web Builder','Vytvorí HTML')}
+            ${local ? '' : moduleLink('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
+            ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
+          </section>
+        </div>
+      </section>
+      <details class="switch-fold">
+        <summary>Prevádzka a doplnkové ovládanie</summary>
+        <p class="status-note" id="pc-summary" aria-live="polite">Stav zatiaľ neoverený.</p>
+        <p>Signál z PC nepotvrdzuje možnosť spúšťať príkazy. Súkromná poznámka šifruje text v zariadení; nejde o chat.</p>
+        <div class="switch-misc">
+          ${link('/bridge-status','Podrobný stav PC',' class="btn"')}
+          ${link('/phone','Telefón a SIM',' class="btn"')}
+          ${link('/voice','Hlasový rozhovor',' class="btn"')}
+        </div>
+        <section class="side-card" aria-label="Hlas Trinity">
+          <h2>Hlas Trinity</h2>
+          <label for="voice-language">Jazyk diktovania a prehrávania</label>
+          <select id="voice-language"><option value="sk-SK">Slovenčina</option><option value="en-GB">English</option></select>
+          <div class="actions">
+            <button class="btn" type="button" id="voice-dictate" aria-describedby="voice-privacy">Diktovať</button>
+            <button class="btn" type="button" id="voice-play" disabled>Prečítať odpoveď</button>
+          </div>
+          <p id="voice-privacy" class="hint">Diktovanie spracúva prehliadač a môže použiť svoju hlasovú službu. Do chatu odošleš len text, až keď to potvrdíš.</p>
+          <p id="voice-status" role="status" aria-live="polite"></p>
+        </section>
+      </details>
     </div>
-  </div>
 </div><script src="${prefix}/assets/chat.js" defer></script>`;
 }
-
