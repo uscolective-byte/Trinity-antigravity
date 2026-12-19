@@ -371,8 +371,22 @@ async function sendMessage(message, useDraft) {
     }
   } finally {
     clearTimeout(timeout);
-    if (restore && useDraft && !field.value) field.value = message;
     previous = result.firstChild?.textContent ?? result.textContent;
+    if (restore && useDraft) {
+      if (!field.value) field.value = message;
+      else {
+        const details = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = 'Zobraziť pôvodnú správu';
+        const recovered = document.createElement('textarea');
+        recovered.setAttribute('aria-label', 'Pôvodná správa');
+        recovered.readOnly = true;
+        recovered.rows = 3;
+        recovered.value = message;
+        details.append(title, recovered);
+        result.append(details);
+      }
+    }
     send.disabled = false; clear.disabled = false; pc.disabled = false; busy = false;
   }
 }
