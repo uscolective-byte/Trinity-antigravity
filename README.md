@@ -1,5 +1,7 @@
 # Trinity Antigravity
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
 Trinity je AI projekt Underground Street Collective. **Ivan Sabo (Basterix) je tvorca pôvodného konceptu, zakladateľ a vlastník projektu.**
 
 Tento repozitár obsahuje Trinity nasadenú na Cloudflare. Osobná Trinity v ChatGPT je samostatná služba: nepreberá automaticky pamäť, prihlásenia ani nástroje do tohto Workera. Slack, Discord a Instagram nie sú miestom, kde beží produkčný Worker.
@@ -25,7 +27,7 @@ Snímka overená **17. decembra 2026**. Aktuálny stav sa môže zmeniť; overuj
 | [auru.dev](https://auru.dev/) | `auru-dev-holding` | Úvodná stránka vývojovej domény. Doména nie je celá jediná aplikácia. |
 | [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Samostatná chránená tréningová verzia. Ďalšie presné cesty na auru.dev môžu patriť iným Workerom. |
 
-Produkčný chat: commit [`ac591c9`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac591c954fdf6bfbdba475ad4ff31d3be1ce35a4), aktívna verzia Workera `f9f83739-71f2-4684-9171-678002fe0e2c`, nasadenie `fac42779-dfbc-411b-a21f-0caac4c12b54`. Pri nasadení sa zachovalo **164** pôvodných väzieb a pridalo **10** nastavení a väzieb pre priame vybavovanie chatu. Naživo prešli otázka na aktuálny slovenský čas a výpočet `/vypocitaj 21 * 2` → `42`.
+Predchádzajúci záznam o produkčnom chate: commit [`ac591c9`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac591c954fdf6bfbdba475ad4ff31d3be1ce35a4), vo vtedajšom nasadení verzia Workera `f9f83739-71f2-4684-9171-678002fe0e2c`, nasadenie `fac42779-dfbc-411b-a21f-0caac4c12b54`. Pri nasadení sa zachovalo **164** pôvodných väzieb a pridalo **10** nastavení a väzieb pre priame vybavovanie chatu. Naživo prešli otázka na aktuálny slovenský čas a výpočet `/vypocitaj 21 * 2` → `42`.
 
 `/health`, `/ready`, `/mcp` a `/connect/meta` zostali na pôvodnom Workeri. Odpoveď `200` z `/health` nepreukazuje, že funguje prihlásenie, živý chat, pošta alebo konkrétny konektor.
 
@@ -78,3 +80,15 @@ npm --prefix Trinity run build
 ```
 
 Tieto kontroly nevydávajú novú produkčnú verziu. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.
+
+## Spoločný chat v pracovnej verzii
+
+Zmeny v tejto časti vyžadujú nové nasadenie. [Porovnanie funkcií](ARCHITECTURE.md#spoločný-chat) a [rozhrania](API_REFERENCE.md#spoločný-chat) opisujú pracovný kód. Spusti `npm run test:unified-chat` v koreni projektu. Rovnakú kontrolu obsahuje Trinity CI.
+
+### Práca Trinity na pozadí
+
+V hlavnom Workeri spúšťa plán `*/30 * * * *` kontrolu služieb, spracovanie incidentov, analýzu úloh, vyhodnotenie chýb a kontrolu, či je čas na ďalší sken kódu. Denné spúšťače o 00:00 a 11:00 UTC vykonávajú len kontrolu služieb a incidentov. Opakované doručenie jednej udalosti môže cyklus zopakovať.
+
+Pri overení použi v priamom chate vlastníka na `/api/chat` príkaz `/automatizacia`. Číta posledný záznam `background_cycle` z D1. Čas označuje plánovaný termín v UTC. Ak záznam chýba alebo je starý, over udalosti Cron v Cloudflare a zápis do D1. Príkaz nespúšťa ďalšiu úlohu.
+
+Stav `returned` znamená návrat funkcie bez výnimky. Stav `scheduled` odkladá sken, `not_configured` označuje chýbajúcu konfiguráciu a `failed` zlyhanie kroku. Pred tvrdením o zmene kódu over konkrétny commit a nasadenú verziu samostatne.

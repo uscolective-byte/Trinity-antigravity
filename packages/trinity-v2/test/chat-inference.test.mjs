@@ -134,3 +134,13 @@ test('chat does not present the portal heartbeat capability as its own', async (
     assert.equal((await reply.json()).text, response);
   }
 });
+
+test('chat rejects unsupported background execution and memory migration claims', async () => {
+  for (const response of ['Automatizácia je aktívna.', 'Spustila som automatizáciu.',
+    'Preniesla som celú históriu.', 'The background job is running.']) {
+    const reply = await chat.fetch(make({message:'Čo sa zmenilo?'}), withReply({response}));
+    assert.equal(reply.status,502,response);
+  }
+  const reply = await chat.fetch(make({message:'Beží?'}),withReply({response:'Automatizáciu som nespustila. Stav neviem overiť.'}));
+  assert.equal(reply.status,200);
+});

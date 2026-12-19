@@ -249,9 +249,9 @@ export const AUXILIARY_WORKER_CATALOG = {
     name: 'Trinity Research Specialist',
     domain: 'research',
     probeAction: 'health',
-    role: 'Autonomous research agent with Llama 3.3 70B synthesis, web research, and memory persistence',
+    role: 'Wikipedia article excerpts with source links',
     rest: true,
-    actions: ['health', 'research', 'research/history']
+    actions: ['health', 'research']
   },
   GEMINI_BRIDGE_SERVICE: {
     service: 'trinity-gemini',

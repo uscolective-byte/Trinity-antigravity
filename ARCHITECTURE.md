@@ -1,8 +1,10 @@
 # TRINITY OMNI-CORE — 7-LAYER ARCHITECTURE & 35 EXECUTION EPICS
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
 **Systém:** TRINITY OMNI-CORE ([aktuálna verzia](README.md))
 **Výlučný Vlastník & Hlavný Architekt (Ring 0 Root Authority):** Basterix (Sabo Ivan)  
-**Domény:** `https://auru.space` (Production) · `https://auru.dev` (Production / Omni-Dev)
+**Domény:** `https://auru.space` (produkcia) · `https://auru.dev` (vývoj a tréning)
 **Lokálny Systémový Most:** `http://127.0.0.1:7788` (`system-bridge.js`) & `http://127.0.0.1:8791` (`Local-Gateway`)
 
 ---
@@ -87,3 +89,18 @@
    - Ekonomika Mini-Apps, AI Studia a botov/agentov/skillov,
    - Domény, používateľské mená (`@handle`), hosting a digitálne aktíva,
    - Ekonomika tvorcov, edge výpočtov/úložiska a neväzobný Tetrakis Space.
+
+## Spoločný chat
+
+Pracovná verzia používa `Trinity/src/main-core-entry.mjs` ako vstup. Classic overí vlastníka a prevedie správu do spoločného formátu. Funkcia `serveProductionWorkspace` vyberie jeden spôsob spracovania pre oba klienty. Pri zapnutom `TRINITY_UNIFIED_CORE` používa pracovisko vstavaný portál okrem vyhradenej cesty GitHubu. Inak `TRINITY_MAIN_CHAT_DIRECT` zapína priame spracovanie chatu a zvyšné požiadavky pracoviska smerujú na `REBUILD_PORTAL_CORE`. Chyba autorizácie nesmie aktivovať inú cestu.
+
+| Funkcia | Stav v pracovnom kóde | Čo ešte overiť |
+|---|---|---|
+| Classic a Workspace | Rovnaké spracovanie správ a kontrola odpovede | Prihlásenie a zhodné výsledky v oboch rozhraniach |
+| Staré relácie, história, domény a Hustle | Classic zachováva vybrané čítania vlastníka | Dostupnosť skutočných dát a rozsah prenosu |
+| Pamäť | Príkaz /memory pracuje s dostupnou pamäťou | Import starých konverzácií sa nevykonal |
+| PC Bridge | Chat zobrazuje stav signálu | Ovládanie PC nie je súčasťou chatu |
+| Akcie, platby a odosielanie | Samotný model nevykonáva externé akcie | Každá integrácia potrebuje vlastné overenie oprávnenia a výsledku |
+| Učenie | Príklady z foundation.mjs vstupujú do pokynov modelu a výučby | Nejde o pretrénovanie váh modelu |
+
+Pred vydaním skontroluj Cloudflare Access, väzby AI, CHAT_MODEL, DB, CHAT_MEMORY a konfiguráciu vlastníka. Classic na domovskej stránke vyžaduje TRINITY_CLASSIC_OWNER_PREVIEW aj TRINITY_CLASSIC_HOME. Otestuj odmietnutie cudzej relácie a porovnaj výsledok /automatizacia s posledným záznamom v D1. Zaznamenaj aktívnu verziu a výsledky.
