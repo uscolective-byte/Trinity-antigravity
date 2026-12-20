@@ -2,10 +2,16 @@
 
 **Systém:** TRINITY OMNI-CORE ([aktuálna verzia](README.md))
 **Výlučný Vlastník & Hlavný Architekt (Ring 0 Root Authority):** Basterix (Sabo Ivan)  
-**Domény:** `https://auru.space` (Production) · `https://auru.dev` (Production / Omni-Dev)
+**Domény:** `https://auru.space` (Production) · `https://auru.dev` (separate domain; not the canonical production gateway)
 **Lokálny Systémový Most:** `http://127.0.0.1:7788` (`system-bridge.js`) & `http://127.0.0.1:8791` (`Local-Gateway`)
 
 ---
+
+## Production request flow
+
+- Source of truth: GitHub `main`, configured by `Trinity/wrangler.jsonc`. Cloudflare Worker `trinity` serves `auru.space`; its entry point is `Trinity/src/main-core-entry.mjs`.
+- With the unified core enabled, the Classic and Omni-Dev chat adapters and the Workspace call the same scoped chat handler. Classic/Omni-Dev accept NDJSON replies; Workspace uses JSON. The separate GitHub adapter stays on its own scoped service binding.
+- Cloudflare Access and existing owner/session checks remain in force. Local fixtures are verification, not evidence of live signed-in access or model health. Production changes require the reviewed commit and the owner release workflow.
 
 ## Prehľad 7 Systémových Vrstiev (35 Exekučných Epikov)
 

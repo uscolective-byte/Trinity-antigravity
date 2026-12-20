@@ -5722,6 +5722,17 @@ function initOmniDevEvents(){
           throw new Error(d.error || ('HTTP ' + r.status));
         }
 
+        if(r.headers.get('content-type')?.toLowerCase().includes('application/x-ndjson')){
+          let answer = '';
+          await readChatStream(r, event => {
+            if(event.type === 'delta' && typeof event.text === 'string') answer += event.text;
+            if(event.type === 'error') throw new Error(event.error || 'Odpoveď sa prerušila.');
+          });
+          if(!answer.trim()) throw new Error('Neprišla žiadna odpoveď.');
+          astMsg.innerHTML = `<b>Trinity Omni-Dev:</b><div class="markdown-body" style="margin-top:6px;">${formatMarkdown(answer)}</div>`;
+          return;
+        }
+
         const job = await r.json();
         if(!job.id) throw new Error('Server nevrátil ID úlohy.');
 
@@ -5745,9 +5756,7 @@ function initOmniDevEvents(){
           }
           if(j.status === 'failed'){
             clearInterval(timerInterval);
-            astMsg.innerHTML = `<b>Trinity Omni-Dev:</b> <span style="color:#ef4444;">Chyba: ${j.error || 'Úloha zlyhala.'}</span>`;
-            completed = true;
-            break;
+            throw new Error(j.error || 'Úloha zlyhala.');
           }
         }
         if(!completed){
@@ -5755,10 +5764,16 @@ function initOmniDevEvents(){
           astMsg.innerHTML = `<b>Trinity Omni-Dev:</b> <span style="color:#f59e0b;">Úloha stále beží na pozadí (ID: ${job.id}).</span>`;
         }
       } catch(e) {
+        const error = document.createElement('span');
+        error.style.color = '#ef4444';
+        error.textContent = 'Chyba: ' + e.message;
+        astMsg.innerHTML = '<b>Trinity Omni-Dev:</b> ';
+        astMsg.appendChild(error);
+        if(!input.value) input.value = text;
+      } finally {
         clearInterval(timerInterval);
-        astMsg.innerHTML = `<b>Trinity Omni-Dev:</b> <span style="color:#ef4444;">Chyba: ${e.message}</span>`;
+        messagesBox.scrollTop = messagesBox.scrollHeight;
       }
-      messagesBox.scrollTop = messagesBox.scrollHeight;
     };
 
     $('omni-chat-send').onclick = sendOmniDevChat;

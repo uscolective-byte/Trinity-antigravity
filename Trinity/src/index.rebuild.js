@@ -332,7 +332,9 @@ async function sendMessage(message, useDraft) {
       result.textContent = 'Prístup k chatu sa nepodarilo overiť.';
       return;
     }
-    result.textContent = reply.status === 'memory-text' ? reply.text : res.ok && ['tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status)
+    const hasText = typeof reply.text === 'string' && reply.text.trim().length > 0;
+    const answered = hasText && res.ok && ['memory-text', 'tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status);
+    result.textContent = answered || (hasText && reply.status === 'memory-text')
       ? reply.text : reply.status === 'blocked-action-claim'
         ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
         : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
@@ -349,9 +351,9 @@ async function sendMessage(message, useDraft) {
     if (res.ok && reply.status === 'module-text' && reply.next === 'local-file-preview') {
       showLocalFilePicker();
     }
-    restore = !res.ok;
-    if (res.ok && reply.status === 'generated-text') voice.setReply(reply.text);
-    if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
+    restore = !answered;
+    if (answered && reply.status === 'generated-text') voice.setReply(reply.text);
+    if (answered && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
       if (history.length > 3) history.shift();
     }

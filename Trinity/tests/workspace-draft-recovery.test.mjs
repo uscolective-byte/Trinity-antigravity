@@ -87,3 +87,18 @@ test('a successful workspace request does not reinsert the sent draft', async ()
   assert.equal(ui.field.value, '');
   assert.deepEqual(ui.result.children, []);
 });
+
+test('a successful HTTP status without a chat answer restores the draft without replay', async () => {
+  for (const payload of [{ status: 'ok' }, { status: 'generated-text', text: '   ' }]) {
+    let calls = 0;
+    const ui = await browser(async () => {
+      calls++;
+      return Response.json(payload);
+    });
+    ui.submit('Moja rozpracovaná správa');
+    await new Promise(setImmediate);
+    assert.equal(ui.field.value, 'Moja rozpracovaná správa');
+    assert.match(ui.result.textContent, /Odpoveď nie je dostupná/);
+    assert.equal(calls, 1);
+  }
+});
