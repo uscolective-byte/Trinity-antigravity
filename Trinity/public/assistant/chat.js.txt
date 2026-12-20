@@ -1262,7 +1262,7 @@ $('login-form').onsubmit=safe(async()=>{await TrinityAuth.requestJSON('/api/ops/
 localize();
 Object.assign(words.sk,{greeting:'Na čom pracujeme?',intro:'Napíš otázku alebo otvor nástroj, ktorý potrebuješ.',welcomeLabel:'TRINITY · AI STUDIO',loginTitle:'Vstúp do Trinity',footnote:'Jedna Trinity. Spoločná pamäť. Skutočné výsledky, nie simulácia.'});
 localize();
-void TrinityAuth.start({configure:async()=>{await configureGoogleLogin();initPasskeyLogin();},initialize:init,lock:()=>lockSession(''),notice});
+void TrinityAuth.start({allowLegacy:location.hostname!=='auru.space',configure:async()=>{await configureGoogleLogin();initPasskeyLogin();},initialize:init,lock:()=>lockSession(''),notice});
 
 let domainDeal=null;
 function openDomainDeal(d,mode){domainDeal={d,mode};const card=$('domain-deal-card');if(!card)return;$('domain-deal-title').textContent=(mode==='sell'?'Predaj domény ':'Prenájom domény ')+d.domain_name;$('domain-deal-price').placeholder=mode==='sell'?'Predajná cena v EUR':'Mesačné nájomné v EUR';$('domain-deal-price').value=String(mode==='sell'?(d.sale_price||''):(d.lease_price_monthly||''));$('domain-deal-party').placeholder=mode==='sell'?'Kupujúci (prázdne = iba zaradiť do ponuky)':'Nájomca (prázdne = iba zaradiť do ponuky)';$('domain-deal-months').hidden=mode==='sell';card.hidden=false;card.scrollIntoView({behavior:'smooth',block:'center'});$('domain-deal-price').focus();}
