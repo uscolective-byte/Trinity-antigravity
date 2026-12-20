@@ -14,6 +14,7 @@ import { developerSkills, entertainmentSkills, educationSkills, lifestyleSkills,
  * 3️⃣ User skills (Dialog management, Multilingual support, Fallback, Rich-response formatting, Rate-limited UI feedback, Security & sanitisation)
  */
 
+import { readOllamaWorkerSecret } from './trinity-master-secrets.js';
 import { runPracticalTool } from './practical-skills.js';
 import {integrationReadiness} from './integration-readiness.js';
 import {assertCopilotSkillEnabled} from './copilot-plugins.js';
@@ -361,7 +362,7 @@ export const integrationSkills = {
 
   // Web-search: searches the web and returns relevant excerpts
   webSearch: async (query, env, options = {}) => {
-    const token = env?.OLLAMA_API_KEY || (typeof env?.OLLAMA_SECRET === 'string' ? env.OLLAMA_SECRET : null);
+    const token = await readOllamaWorkerSecret(env);
     if (!token) {
       return { query, results: [], note: 'Web search requires an active OLLAMA_API_KEY or Bing connector.' };
     }
