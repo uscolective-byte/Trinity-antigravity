@@ -1705,10 +1705,6 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/api/assistant/domains/subdomain'&&request.method==='POST'){requireAdmin(user);return json(await createSubdomain(env,await readJSON(request)));}
   if(path==='/api/assistant/domains'){
     if(request.method==='GET'){
-      if(url.searchParams.get('auto_seed')==='1'){
-        const existing=await listDomains(env,{});
-        if(existing.length<20)await seedTwentyCloudflareDomains(env,user.email||user.id);
-      }
       const filter={
         status:url.searchParams.get('status')||undefined,
         listing_type:url.searchParams.get('listing_type')||undefined,
@@ -1744,7 +1740,7 @@ async function route(request,env,ctx,authContext=null){
     return json(await getDomainMarketplace(env));
   }
   if(path==='/api/assistant/domains/environments'&&request.method==='GET'){
-    return json(await listDomainEnvironments(env,url.searchParams.get('domain')||'',{autoSeedIfEmpty:url.searchParams.get('auto_seed')==='1'}));
+    return json(await listDomainEnvironments(env,url.searchParams.get('domain')||''));
   }
   if(path==='/api/assistant/domains/environments/provision'&&request.method==='POST'){
     requireAdmin(user);

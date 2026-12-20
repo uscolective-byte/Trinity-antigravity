@@ -36,6 +36,16 @@ test('studio capabilities require authentication and expose no provider credenti
   assert.equal(JSON.stringify(report).includes('test-only-ollama-key'),false);
 });
 
+test('domain inventory GET requests cannot seed starter drafts',async()=>{
+  for(const path of ['/api/assistant/domains','/api/assistant/domains/environments']){
+    const baseline=await req(path);
+    assert.equal(baseline.status,200);
+    const injected=await req(path+'?auto_seed=1');
+    assert.equal(injected.status,200);
+    assert.deepEqual(await injected.json(),await baseline.json());
+  }
+});
+
 test('capability status requires authentication and does not mistake configured gateway for execution',async()=>{
   assert.equal((await req('/api/assistant/capabilities',undefined,false)).status,401);
   const response=await req('/api/assistant/capabilities');

@@ -554,12 +554,8 @@ export async function seedTwentyCloudflareDomains(env, actor = 'cloudflare-auto-
   };
 }
 
-export async function listDomainEnvironments(env, domainFilter = '', { autoSeedIfEmpty = false } = {}) {
-  let allMap = await readEnvironmentsMap(env);
-  if (autoSeedIfEmpty && Object.keys(allMap).length < 20) {
-    await seedTwentyCloudflareDomains(env, 'cloudflare-startup-seed');
-    allMap = await readEnvironmentsMap(env);
-  }
+export async function listDomainEnvironments(env, domainFilter = '') {
+  const allMap = await readEnvironmentsMap(env);
   let items = Object.values(allMap);
   if (domainFilter && String(domainFilter).trim()) {
     const q = String(domainFilter).trim().toLowerCase();
