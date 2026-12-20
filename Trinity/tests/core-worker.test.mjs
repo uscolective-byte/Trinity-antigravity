@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import core,{parseAgentDirective,modelText} from '../services/core.js';
+import inference from '../services/chat-inference.js';
 
 function request(body){return new Request('https://trinity.internal/',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});}
 
@@ -130,4 +131,47 @@ test('core.run executes browser_scrape tool and captures receipt', async () => {
   assert.equal(data.result.tool_log.length, 1);
   assert.equal(data.result.tool_log[0].tool, 'browser_scrape');
   assert.equal(data.result.tool_log[0].output.title, 'Example Domain');
+});
+
+test('core.run uses the real inference Worker route and preserves the winning model',async()=>{
+  let requests=0, fallbackCalls=0;
+  const env={
+    DB:mockDb(),
+    CHAT_INFERENCE_SERVICE:{async fetch(url,options){
+      requests++;
+      return inference.fetch(new Request(url,options),{
+        AI_MODEL:'@cf/test/core-contract',
+        AI:{async run(model,input){
+          assert.equal(model,'@cf/test/core-contract');
+          assert.ok(input.messages.some(message=>message.role==='user'&&message.content.includes('Odpovedz po slovensky.')));
+          return {response:requests===1
+            ?{type:'tool',tool:'calculate',arguments:{expression:'6*7'}}
+            :{type:'final',answer:'Odpovedalo jadro.'}};
+        }}
+      });
+    }},
+    AI:{async run(){fallbackCalls++;throw new Error('Unnecessary direct fallback');}}
+  };
+  const response=await core.fetch(request({action:'core.run',data:{prompt:'Odpovedz po slovensky.'},idempotency_key:crypto.randomUUID()}),env);
+  assert.equal(response.status,200);
+  const {result}=await response.json();
+  assert.equal(result.answer,'Odpovedalo jadro.');
+  assert.equal(result.model,'@cf/test/core-contract');
+  assert.equal(requests,2);
+  assert.equal(fallbackCalls,0);
+});
+
+test('core.run still uses direct AI when the inference service is unavailable',async()=>{
+  let calls=0;
+  const env={
+    DB:mockDb(),
+    CHAT_INFERENCE_SERVICE:{async fetch(){return Response.json({success:false},{status:503});}},
+    AI:{async run(){return {response:++calls===1
+      ?{type:'tool',tool:'calculate',arguments:{expression:'6*7'}}
+      :{type:'final',answer:'Direct AI replied.'}};}}
+  };
+  const response=await core.fetch(request({action:'core.run',data:{prompt:'Answer.'},idempotency_key:crypto.randomUUID()}),env);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).result.answer,'Direct AI replied.');
+  assert.equal(calls,2);
 });
