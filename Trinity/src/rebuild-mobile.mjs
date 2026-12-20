@@ -57,11 +57,7 @@ async function boundedJSON(response) {
   } finally { reader.releaseLock(); }
 }
 
-export async function githubLookup(url, fetcher = globalThis.fetch, timeoutMs = 3500) {
-  const values = url.searchParams.getAll('repo');
-  const match = values.length === 1 && repoName.exec(values[0].trim());
-  if (!match || match[2] === '.' || match[2] === '..') return json({ error: 'invalid-repo' }, 400);
-  const target = 'https://api.github.com/repos/' + match[1] + '/' + match[2];
+async function readGitHub(target, decode, fetcher, timeoutMs) {
   const controller = new AbortController();
   const remote = async () => {
     // This Worker's compatibility date predates fetch_redirect_error.
@@ -78,15 +74,7 @@ export async function githubLookup(url, fetcher = globalThis.fetch, timeoutMs = 
       }
       return json({ error: 'github-unavailable' }, 502);
     }
-    const repo = await boundedJSON(response);
-    if (repo?.private !== false || repo.full_name?.toLowerCase?.() !== (match[1] + '/' + match[2]).toLowerCase()
-        || !Number.isSafeInteger(repo.stargazers_count) || repo.stargazers_count < 0) {
-      return json({ error: 'github-unavailable' }, 502);
-    }
-    return json({
-      name: repo.full_name, stars: repo.stargazers_count, archived: repo.archived === true,
-      defaultBranch: typeof repo.default_branch === 'string' ? repo.default_branch.slice(0, 100) : '',
-    });
+    return decode(await boundedJSON(response));
   };
   let timer;
   try {
@@ -98,6 +86,48 @@ export async function githubLookup(url, fetcher = globalThis.fetch, timeoutMs = 
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function githubLookup(url, fetcher = globalThis.fetch, timeoutMs = 3500) {
+  const values = url.searchParams.getAll('repo');
+  const match = values.length === 1 && repoName.exec(values[0].trim());
+  if (!match || match[2] === '.' || match[2] === '..') return json({ error: 'invalid-repo' }, 400);
+  const target = 'https://api.github.com/repos/' + match[1] + '/' + match[2];
+  return readGitHub(target, repo => {
+    if (repo?.private !== false || repo.full_name?.toLowerCase?.() !== (match[1] + '/' + match[2]).toLowerCase()
+        || !Number.isSafeInteger(repo.stargazers_count) || repo.stargazers_count < 0) {
+      return json({ error: 'github-unavailable' }, 502);
+    }
+    return json({
+      name: repo.full_name, stars: repo.stargazers_count, archived: repo.archived === true,
+      defaultBranch: typeof repo.default_branch === 'string' ? repo.default_branch.slice(0, 100) : '',
+    });
+  }, fetcher, timeoutMs);
+}
+
+// Standalone read-only capability. Only the canonical public repo and main
+// branch are accepted; callers cannot supply a host, repository or credential.
+export async function githubLatestTrinityCommit(fetcher = globalThis.fetch, timeoutMs = 3500) {
+  const repository = 'uscolective-byte/Trinity-antigravity';
+  const branch = 'main';
+  const target = 'https://api.github.com/repos/' + repository + '/commits?sha=main&per_page=1';
+  return readGitHub(target, payload => {
+    const item = Array.isArray(payload) && payload.length === 1 ? payload[0] : null;
+    const sha = item?.sha;
+    const timestamp = item?.commit?.committer?.date;
+    const message = item?.commit?.message;
+    if (typeof sha !== 'string' || !/^[a-f0-9]{40}$/.test(sha) ||
+        typeof timestamp !== 'string' || !Number.isFinite(Date.parse(timestamp)) ||
+        typeof message !== 'string' || !message.trim()) {
+      return json({ error: 'github-unavailable' }, 502);
+    }
+    const title = message.trim().split(/\r?\n/, 1)[0].slice(0, 240);
+    return json({
+      repository, branch, sha, title, committedAt: new Date(timestamp).toISOString(),
+      url: 'https://github.com/' + repository + '/commit/' + sha,
+      source: 'github-public-api', actionReceipts: [],
+    });
+  }, fetcher, timeoutMs);
 }
 
 export function handleMobile(request, url, prefix, { fetcher = globalThis.fetch, timeoutMs = 3500 } = {}) {

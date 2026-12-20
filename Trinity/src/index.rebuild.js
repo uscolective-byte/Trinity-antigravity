@@ -9,7 +9,7 @@ import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
-import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
+import { githubLatestTrinityCommit, githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
 import { resolveWebIntent } from './rebuild-web-intent.mjs';
 import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
@@ -739,6 +739,26 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     if (env.REBUILD_MODE !== 'access-training' && !chatMemory(env)) return json({status:'memory-text',text:'Pamäť nie je v tomto prostredí zapnutá.',actionReceipts:[]},403);
     return memoryRequest(command, chatMemory(env), scope,
       message => coreRequest({ kind: 'chat', message }, env));
+  }
+  if (env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      resolveWebIntent(command)?.kind === 'trinity-latest') {
+    const response = await githubLatestTrinityCommit();
+    const commit = await response.json();
+    if (!response.ok) return json({
+      status: 'tool-text',
+      text: commit.error === 'github-rate-limited'
+        ? 'GitHub teraz obmedzuje čítanie. Poslednú zmenu neviem potvrdiť.'
+        : 'Poslednú zmenu na GitHub main teraz neviem overiť.',
+      source: { kind: 'github-public-api', state: 'unavailable', status: response.status },
+      actionReceipts: [],
+    });
+    return json({
+      status: 'tool-text',
+      text: 'GitHub main: ' + commit.title + '\nCommit: ' + commit.sha.slice(0, 7) +
+        ' · ' + commit.committedAt + '\n' + commit.url,
+      source: { kind: 'github-public-api', state: 'verified', ...commit },
+      actionReceipts: [],
+    });
   }
   const clock = clockReply(command);
   if (clock) return json(clock);
