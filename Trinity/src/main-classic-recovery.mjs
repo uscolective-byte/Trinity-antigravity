@@ -3,6 +3,7 @@ import { forwardProductionCore } from './main-core-routing.mjs';
 
 const assets = new Set([
   '/auth-bootstrap.js', '/chat.js', '/ghost-crypto.js', '/mobile-device.js', '/spotify.js',
+  '/app.js', '/style.css',
   '/chat.css', '/builder.css', '/garage.css', '/mobile.css', '/theme.css',
   '/manifest.json', '/mobile-icon-192.png', '/tetrakis-logo.png',
 ]);

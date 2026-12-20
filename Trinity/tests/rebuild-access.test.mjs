@@ -85,3 +85,23 @@ test('successful verification identifies only its real source without reporting 
   assert.equal(await verifyRebuildAccess(req(),env,{access:{aud:env.ACCESS_AUDIENCE}},keyset,report),true);
   assert.deepEqual(sources, ['live','fallback','edge']);
 });
+
+test('default JWKS cache reuses validated data briefly without keeping a removed key', async (t) => {
+  const started = Date.now();
+  const clock = t.mock.method(Date, 'now', () => started);
+  let liveKeys = [jwk], calls = 0;
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    calls++;
+    assert.equal(url, env.ACCESS_ISSUER + '/cdn-cgi/access/certs');
+    assert.equal(opts.redirect, 'manual');
+    return Response.json({ keys: liveKeys });
+  });
+  const challenge = req(jwt({ ...claims, exp: Math.floor(started / 1000) + 600 }));
+  assert.equal(await verifyRebuildAccess(challenge, env), true);
+  assert.equal(await verifyRebuildAccess(challenge, env), true);
+  assert.equal(calls, 1);
+  liveKeys = [];
+  clock.mock.mockImplementation(() => started + 30_001);
+  assert.equal(await verifyRebuildAccess(challenge, env), false);
+  assert.equal(calls, 2);
+});

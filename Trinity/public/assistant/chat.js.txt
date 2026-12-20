@@ -791,7 +791,7 @@ async function configureGoogleLogin(){
   if(result){const next=new URL(location.href);next.searchParams.delete('auth');history.replaceState(null,'',next.pathname+next.search+next.hash);}
 }
 $('language').onchange=()=>{language=$('language').value;localStorage.setItem('trinity-language',language);localize();};
-$('logout').onclick=safe(async()=>{await fetch('/api/ops/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});location.reload();});
+$('logout').onclick=safe(async()=>{await fetch('/api/ops/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});saveChatDraft('');location.reload();});
 $('engine').onchange=()=>localStorage.setItem('trinity-engine',$('engine').value);
 $('new-chat').onclick=safe(async()=>{chatGeneration++;controller?.abort();session=crypto.randomUUID();localStorage.setItem('trinity-chat-session',session);syncCrossDomain({session_id:session});$('messages').replaceChildren();$('welcome').hidden=false;await setView('chat');});
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=safe(()=>{
@@ -802,13 +802,18 @@ document.querySelectorAll('[data-view]').forEach(button=>button.onclick=safe(()=
 document.querySelectorAll('[data-open-chat]').forEach(button=>button.onclick=safe(async()=>{await setView('chat');const prompt=button.dataset.prompt;if(prompt==='plan')$('message').value=t('plan');else if(prompt==='create')$('message').value=t('create');else if(prompt==='research')$('message').value=t('researchPrompt');else if(prompt==='organize')$('message').value=t('organizePrompt');else if(prompt)$('message').value=prompt;$('message').focus();}));
 document.querySelectorAll('[data-owner-prompt]').forEach(button=>button.onclick=safe(async()=>{const prompts={prospects:'Nájdi verejné obchodné príležitosti pre tvorbu moderných webstránok. Vyber vhodný segment a lokalitu, uveď zdroje a nikoho nekontaktuj.',score:'Pomôž mi vyhodnotiť zoznam potenciálnych zákazníkov podľa doložených signálov potreby. Najprv si vypýtaj môj zoznam alebo navrhni spôsob zberu dôkazov.',offer:'Priprav personalizovaný návrh ponuky na tvorbu webstránky. Najprv si vypýtaj názov firmy a verejne overené pozorovania. Správu neodosielaj.',revenue:'Vypočítaj realistický model zárobku pre službu tvorby webstránok: cena, náklady, počet leadov, miera uzavretia, tržby, zisk a bod zvratu. Najprv si vypýtaj chýbajúce čísla.',blueprint:'Spusti nástroj monetization_blueprint a commerce_status a priprav mi kompletný plán monetizácie (weby z AI Studia, predaj a prenájom domén, AI automatizácie) vrátane odporúčaných Revolut Pro a PayPal platobných odkazov.'};await setView('chat');$('message').value=prompts[button.dataset.ownerPrompt];$('message').focus();}));
 document.querySelectorAll('[data-suggestion]').forEach(b=>b.onclick=()=>{const s=b.dataset.suggestion;$('message').value=t(s+'Prompt')||t(s)||b.textContent.trim();$('message').focus();});
-$('message').addEventListener('input',resizeChatInput);
+const chatDraftKey='trinity-chat-message-draft';
+function readChatDraft(){try{return sessionStorage.getItem(chatDraftKey)||'';}catch{return '';}}
+function saveChatDraft(text){try{if(text)sessionStorage.setItem(chatDraftKey,text);else sessionStorage.removeItem(chatDraftKey);}catch{/* Browser storage is optional. */}}
+if(!$('message').value)$('message').value=readChatDraft();
+$('message').addEventListener('input',()=>{saveChatDraft($('message').value);resizeChatInput();});
 $('message').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('chat-form').requestSubmit();}};
 $('stop').onclick=()=>controller?.abort();
 $('chat-form').onsubmit=safe(async()=>{
  if(controller)return;
  const input=$('message'),text=input.value.trim();
  if(!text)return;
+ saveChatDraft(text);
  const generation=++chatGeneration,requestController=new AbortController();
  const current=()=>generation===chatGeneration;
  controller=requestController;
@@ -911,7 +916,7 @@ $('chat-form').onsubmit=safe(async()=>{
   if(!current())return;
   const copy=node('button',t('copy'),'copy');copy.type='button';
   copy.onclick=safe(async()=>{await navigator.clipboard.writeText(typeof answer==='string'?answer:JSON.stringify(answer,null,2));copy.textContent=t('copied');});
-  reply.wrap.append(copy);localStorage.setItem('trinity-chat-session',session);
+  reply.wrap.append(copy);saveChatDraft(input.value);localStorage.setItem('trinity-chat-session',session);
   // A failed sidebar refresh must not turn an already delivered answer into an error.
   void Promise.allSettled([syncCrossDomain({session_id:session}),sessions(),refreshUiEvolutionLive()]);
  }catch(error){
@@ -924,8 +929,8 @@ $('chat-form').onsubmit=safe(async()=>{
   if(receivedAnswer){renderAnswer();reply.wrap.append(node('p',message,'message-status'));}
   else reply.content.textContent=message+(jobId?' Úloha: '+jobId:'');
   if(!receivedAnswer&&!jobId){
-    if(!input.value.trim())input.value=text;
-    else{const restore=node('button',language==='en'?'Restore original message':'Obnoviť pôvodnú správu','copy');restore.type='button';restore.onclick=()=>{input.value=input.value+'\n\n'+text;resizeChatInput();input.focus();restore.disabled=true;};reply.wrap.append(restore);}
+    if(!input.value.trim()){input.value=text;saveChatDraft(text);}
+    else{const restore=node('button',language==='en'?'Restore original message':'Obnoviť pôvodnú správu','copy');restore.type='button';restore.onclick=()=>{input.value=input.value+'\n\n'+text;saveChatDraft(input.value);resizeChatInput();input.focus();restore.disabled=true;};reply.wrap.append(restore);}
     resizeChatInput();
   }
   if(!stopped)notice(message);

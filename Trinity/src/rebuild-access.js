@@ -58,7 +58,40 @@ function readAccessAssertion(request) {
   return matches.length === 1 ? matches[0].slice('CF_Authorization='.length) : null;
 }
 
-export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, init) => fetch(url, init), onVerified = () => {}) {
+const defaultFetchKeys = (url, init) => fetch(url, init);
+// Reuse only parsed public keys, never a request-scoped fetch or stream.
+const keyCacheMs = 30_000;
+let cachedKeySet;
+let keyRequestSequence = 0;
+async function loadLiveKeys(issuer, fetchKeys) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetchKeys(issuer + '/cdn-cgi/access/certs', {
+      redirect: 'manual', signal: controller.signal,
+      headers: { accept: 'application/json', 'user-agent': 'Trinity-Access-JWKS/1' },
+    });
+    if (response.url && new URL(response.url).origin !== issuer) return undefined;
+    if (!response.ok) return null;
+    return await publicKeys(response);
+  } catch { return null; }
+  finally { clearTimeout(timeout); }
+}
+async function liveKeys(issuer, fetchKeys) {
+  if (fetchKeys !== defaultFetchKeys) return loadLiveKeys(issuer, fetchKeys);
+  const nowMs = Date.now();
+  if (cachedKeySet?.issuer === issuer && cachedKeySet.expires > nowMs) return cachedKeySet.keys;
+  const sequence = ++keyRequestSequence;
+  const keys = await loadLiveKeys(issuer, fetchKeys);
+  if (sequence === keyRequestSequence) {
+    cachedKeySet = keys?.length && Date.now() < nowMs + keyCacheMs
+      ? { issuer, keys, expires: nowMs + keyCacheMs }
+      : undefined;
+  }
+  return keys;
+}
+
+export async function verifyRebuildAccess(request, env, ctx, fetchKeys = defaultFetchKeys, onVerified = () => {}) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
   const owner = typeof env?.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
@@ -88,26 +121,12 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
         !Number.isSafeInteger(p.exp) || p.exp <= now ||
         (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
     const bytes = decode(signature);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    let keys;
-    let source = "fallback";
-    try {
-      const response = await fetchKeys(issuer + '/cdn-cgi/access/certs', {
-        redirect: 'manual', signal: controller.signal,
-        headers: { accept: 'application/json', 'user-agent': 'Trinity-Access-JWKS/1' },
-      });
-      // Do not trust a successful response from an unexpected host, nor
-      // substitute a stale key for a missing key in a valid live response.
-      if (response.url && new URL(response.url).origin !== issuer) return false;
-      if (response.ok) {
-        keys = await publicKeys(response);
-        source = 'live';
-      } else {
-        keys = fallbackKeys(env, now);
-      }
-    } catch { keys = fallbackKeys(env, now); }
-    finally { clearTimeout(timeout); }
+    // Do not trust a successful response from an unexpected host, nor
+    // substitute a stale key for a missing key in a valid live response.
+    const live = await liveKeys(issuer, fetchKeys);
+    if (live === undefined) return false;
+    const keys = live ?? fallbackKeys(env, now);
+    const source = live ? 'live' : 'fallback';
     const jwk = keys.find((k) => k?.kid === h.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') &&
       (!k.use || k.use === 'sig') && typeof k.n === 'string' && typeof k.e === 'string');
     if (!jwk) return false;
