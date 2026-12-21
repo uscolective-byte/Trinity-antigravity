@@ -5,6 +5,7 @@
  const status=document.getElementById('meta-status'),details=document.getElementById('meta-details');
  const start=document.getElementById('meta-start'),verify=document.getElementById('meta-verify');
  const endpoint='/api/assistant/connectors/meta';
+ status.textContent='Overujem stav pripojenia…';
  async function api(suffix='',data){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),12000);

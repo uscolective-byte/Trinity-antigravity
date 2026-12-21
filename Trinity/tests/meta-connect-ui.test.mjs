@@ -14,3 +14,12 @@ for(const [status,expected] of [[401,/Prihlás/],[403,/zamietnutý/],[200,/Nepla
   assert.match(elements['meta-status'].textContent,expected);
  });
 }
+test('configured Meta enables sign-in after successful status',async()=>{
+ const nodes={};
+ vm.runInNewContext(script,{URLSearchParams,AbortController,location:{pathname:'/connect/meta',search:''},
+   document:{getElementById:id=>nodes[id]={disabled:true}},setTimeout,clearTimeout,
+   fetch:async()=>Response.json({status:'not_connected'})});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(nodes['meta-start'].disabled,false);
+ assert.equal(nodes['meta-verify'].disabled,true);
+});

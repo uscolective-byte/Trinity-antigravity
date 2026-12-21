@@ -1,3 +1,4 @@
+import {loginPrompt,ownerGateway} from './owner-gateway.mjs';
 import existingWorker from './index.js';
 import portal from './index.rebuild.js';
 import { serveProductionWorkspace } from './main-core-routing.mjs';
@@ -16,12 +17,12 @@ export default {
       return handleTelegramWebhook(request, env, ctx, { ownerChatOnly: true });
     }
     const dispatchWorkspace = input => serveProductionWorkspace(input, env, ctx, portal);
-    const forwarded = await serveClassicRecovery(
+    const forwarded = await ownerGateway(request,env,ctx,existingWorker,authenticate,isOwnerEmail) ?? await serveClassicRecovery(
       request, env, ctx, existingWorker, authenticate, isOwnerEmail, undefined, dispatchWorkspace,
     ) ?? await dispatchWorkspace(request);
     if (!forwarded) return existingWorker.fetch(request, env, ctx);
     const response = new Response(forwarded.body, forwarded);
     response.headers.set('x-trinity-gateway', 'trinity');
-    return response;
+    return loginPrompt(request,response);
   },
 };
