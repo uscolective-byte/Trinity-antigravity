@@ -1,3 +1,4 @@
+import {agentRequest} from './agent-os.js';
 import {getPCBridgeV3Status} from './pc-bridge-v3-status.js';
 import {getTetrakisStatus} from './crypto-value-engine.js';
 import {beginWalletbotOAuth,finishWalletbotOAuth,clearMcpOAuthCookie} from './mcp-oauth.js';
@@ -1338,6 +1339,7 @@ async function route(request,env,ctx,authContext=null){
     }
   }
   const ownerId=(user.email||user.id).trim().toLowerCase();
+  if(path==='/api/agent-os'||path==='/api/agent-os/think'){requireOwner(user);return agentRequest(request,env,user,AGENTS);}
   if(path==='/api/assistant/pc-bridge/v3/status'&&request.method==='GET'){
     if(user.role!=='owner')throw new HttpError(403,'Owner access is required.');
     await rateLimit(env,`pc-v3-status:${user.id}`,10,300);

@@ -3,7 +3,7 @@ import {verifyRebuildAccess} from './rebuild-access.js';
 const meta = '/api/assistant/connectors/meta';
 const pages = new Set(['/connect/meta','/meta-connect.js',meta+'/callback']);
 const login = new Set(['/auth/google/start','/auth/google/callback','/api/auth/google/start','/api/auth/google/callback']);
-const routes = new Map([[meta,'GET'], ...['start','verify','complete'].map(op=>[meta+'/'+op,'POST'])]);
+const routes = new Map([['/api/agent-os','GET'],['/api/agent-os/think','POST'],[meta,'GET'], ...['start','verify','complete'].map(op=>[meta+'/'+op,'POST'])]);
 const fail = (status,error) => Response.json({error},{status,headers:{'cache-control':'no-store'}});
 
 export function loginPrompt(request,response) {

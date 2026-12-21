@@ -28,3 +28,12 @@ test('root offers sign-in without granting access',async()=>{
  assert.match(await r.text(),/Prihlásiť sa/);
  assert.equal(loginPrompt(new Request(origin+api),failure),failure);
 });
+test('Agent OS requires Access plus the same signed-in owner',async()=>{
+ const path='/api/agent-os';
+ assert.equal((await check(path)).status,401);
+ assert.equal((await check(path,{cookie:'fixture',edge:async()=>false})).status,403);
+ assert.equal((await check(path,{cookie:'fixture',user:'other@example.test'})).status,403);
+ assert.equal((await check(path,{cookie:'fixture'})).status,200);
+ assert.equal((await check(path+'/think',{method:'POST',cookie:'fixture'})).status,200);
+ assert.equal(await check(path+'/unknown'),null);
+});
