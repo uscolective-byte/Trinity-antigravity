@@ -24,12 +24,21 @@
   }finally{clearTimeout(timer);}
  }
  function render(result){
-  status.textContent=result.status==='needs_setup'?'Meta app is not configured yet.':result.status==='connected_read_only'?'Account verified. Publishing remains disabled.':result.status==='expired'?'Connection has expired. Please sign in again.':'Account is not connected yet.';
+  const messages={
+    needs_setup:'Pripojenie Meta ešte nie je nakonfigurované.',
+    connected_read_only:'Účet je overený iba na čítanie. Publikovanie je vypnuté.',
+    expired:'Relácia vypršala. Prihlás sa znova.',
+    reauthorization_required:'Pripojenie treba znova autorizovať.',
+    verification_failed:'Účet sa nepodarilo overiť. Skús to znova.',
+    not_connected:'Účet zatiaľ nie je pripojený.'
+  };
+  if(typeof result.status!=='string'||!Object.hasOwn(messages,result.status))throw Error('Neznámy stav. Obnov stránku.');
+  status.textContent=messages[result.status];
   details.textContent=JSON.stringify(result,null,2);
   start.disabled=result.status==='needs_setup';verify.disabled=result.status!=='connected_read_only';
  }
- function error(e){status.textContent=e.message;}
- start.onclick=async()=>{start.disabled=true;try{const result=await api('/start',{});const target=new URL(result.authorization_url);if(target.protocol!=='https:'||target.hostname!=='www.facebook.com')throw Error('Invalid authorization URL.');location.assign(target.href);}catch(e){error(e);start.disabled=false;}};
+ function error(e){start.disabled=true;verify.disabled=true;details.textContent="";status.textContent=e.message;}
+ start.onclick=async()=>{start.disabled=true;try{const result=await api('/start',{});const target=new URL(result.authorization_url);if(target.protocol!=='https:'||target.hostname!=='www.facebook.com')throw Error('Invalid authorization URL.');location.assign(target.href);}catch(e){error(e);}};
  verify.onclick=async()=>{verify.disabled=true;try{render(await api('/verify',{}));}catch(e){error(e);}};
  (async()=>{try{
   if(denied){render(await api());status.textContent='Meta sign-in was declined. Account was not connected.';return;}

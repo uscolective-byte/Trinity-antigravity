@@ -23,3 +23,12 @@ test('configured Meta enables sign-in after successful status',async()=>{
  assert.equal(nodes['meta-start'].disabled,false);
  assert.equal(nodes['meta-verify'].disabled,true);
 });
+test('empty JSON cannot enable Meta authorization',async()=>{
+ const nodes={};
+ vm.runInNewContext(script,{URLSearchParams,AbortController,location:{pathname:'/connect/meta',search:''},
+   document:{getElementById:id=>nodes[id]={disabled:true}},setTimeout,clearTimeout,
+   fetch:async()=>Response.json({})});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(nodes['meta-start'].disabled,true);
+ assert.match(nodes['meta-status'].textContent,/Neznámy stav/);
+});
