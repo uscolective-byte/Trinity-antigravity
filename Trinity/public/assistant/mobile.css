@@ -1744,3 +1744,277 @@ html body.studio-ui:has(#login:not([hidden])) :is(.metro-routes,.metro-new){disp
  html body.studio-ui .metro-new{margin-left:auto}
 }
 @media(max-width:460px){html body.studio-ui .metro-routes button{font-size:15px!important;padding:0 6px!important}}
+
+/* Hustle workspace: scoped presentation only. */
+html body.studio-ui #hustle-view {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2.8vw, 36px);
+}
+html body.studio-ui #hustle-view .tg-wallet-hero {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 14px;
+  padding: clamp(16px, 2.5vw, 32px);
+  background: linear-gradient(125deg, #191a1d 40%, #362b19) !important;
+  border-color: #51432b !important;
+  border-radius: 20px !important;
+  color: #faf6ea !important;
+}
+html body.studio-ui #hustle-view .tg-wallet-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html body.studio-ui #hustle-view .tg-wallet-badge {
+  color: #ffd166;
+  font-size: clamp(19px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+html body.studio-ui #hustle-view :is(.tg-wallet-label, .tg-wallet-sub, #hustle-runtime-note) {
+  color: #e0d6c3 !important;
+  font-size: .79rem;
+  line-height: 1.4;
+}
+html body.studio-ui #hustle-view .tg-wallet-balance {
+  color: #fff4d5 !important;
+  font-size: clamp(25px, 4vw, 40px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+html body.studio-ui #hustle-view .workspace-runtime-strip {
+  margin: 0;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+html body.studio-ui #hustle-view .workspace-runtime-strip > div {
+  padding: 8px 10px;
+  border: 1px solid #6c5a40;
+  background: #292621;
+  color: #ede4d3;
+  overflow-wrap: anywhere;
+}
+html body.studio-ui #hustle-view .workspace-runtime-strip > div strong {
+  color: #faf6ea !important;
+}
+html body.studio-ui #hustle-view .workspace-runtime-strip > div strong[data-state="verified"] {
+  color: #9de0c2 !important;
+}
+html body.studio-ui #hustle-view #hustle-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+html body.studio-ui #hustle-view #hustle-subnav button {
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.2;
+  padding: 8px 12px;
+  color: #fff7e6 !important;
+  border: 1px solid #897653 !important;
+  border-radius: 10px !important;
+  background: #302a21 !important;
+}
+html body.studio-ui #hustle-view #hustle-subnav button[aria-pressed="true"] {
+  color: #20170d !important;
+  background: #ffd166 !important;
+  border-color: #ffd166 !important;
+  font-weight: 800;
+}
+html body.studio-ui #hustle-view :is(button,input,select,textarea,summary):focus-visible {
+  outline: 2px solid #b4620a;
+  outline-offset: 3px;
+}
+html body.studio-ui #hustle-view .tg-wallet-hero button:focus-visible {
+  outline-color: #fff2ca;
+}
+html body.studio-ui #hustle-view .tabular-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+html body.studio-ui #hustle-view .tabular-metrics .metric {
+  padding: clamp(12px, 2vw, 20px);
+  min-width: 0;
+}
+html body.studio-ui #hustle-view .tabular-metrics .metric strong {
+  font-size: clamp(17px, 2.4vw, 30px);
+  overflow-wrap: anywhere;
+}
+html body.studio-ui #hustle-view .hustle-tab-pane .panel {
+  border-radius: 14px !important;
+}
+html body.studio-ui #hustle-view .hustle-tab-pane .panel-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  html body.studio-ui #hustle-view .tabular-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html body.studio-ui #hustle-view #hustle-subnav button {
+    flex: 1 1 86px;
+    min-width: 0;
+    padding-inline: 5px;
+  }
+  html body.studio-ui #hustle-view .workspace-runtime-strip > div {
+    padding: 7px 6px;
+  }
+  html body.studio-ui #hustle-view .commerce-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body.studio-ui #hustle-view .commerce-form-grid :is(label,input,select,textarea) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}
+@media (max-width: 700px) {
+  html body.studio-ui #hustle-view .terminal-body-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body.studio-ui #hustle-view .terminal-body-grid > .panel {
+    min-inline-size: 0;
+  }
+  html body.studio-ui #hustle-view #hustle-li-redirect-uri {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+html body.studio-ui #hustle-view #hustle-refresh-btn {
+  min-height: 44px;
+  padding-inline: 12px;
+  color: #fff7e6 !important;
+  background: #302a21 !important;
+  border: 1px solid #897653 !important;
+}
+html body.studio-ui #hustle-view .workspace-runtime-strip > div span {
+  color: #e0d6c3 !important;
+}
+html body.studio-ui #hustle-view .tabular-metrics .metric #hustle-m-linkedin {
+  font-size: clamp(16px, 2vw, 22px);
+}
+
+/* Classic Antigravity workspace: keep all navigation and actions intact. */
+html[data-theme="light"] body.studio-ui:has(.metro-routes) {
+  --ws-bg: #f5f2ea;
+  --ws-rail: #fffcf4;
+  --ws-surface: #fffdf8;
+  --ws-text: #211d18;
+  --ws-muted: #61584d;
+  --ws-border: #ded5c7;
+  --ws-accent: #ffd166;
+  --ws-on-accent: #20170d;
+  --ws-selected: #fff0c7;
+  --ag-focus: #92510a;
+}
+html:not([data-theme="light"]) body.studio-ui:has(.metro-routes) {
+  --ws-bg: #151518;
+  --ws-rail: #19191d;
+  --ws-surface: #212126;
+  --ws-text: #faf4e9;
+  --ws-muted: #c5bdb1;
+  --ws-border: #49434a;
+  --ws-selected: #413521;
+  --ag-focus: #ffd166;
+}
+html body.studio-ui:has(.metro-routes) main header.atelier-topbar {
+  background: var(--ws-rail) !important;
+  border-top-color: var(--ws-accent) !important;
+}
+html body.studio-ui .metro-routes {
+  gap: clamp(4px, .7vw, 10px);
+}
+html body.studio-ui .metro-routes button {
+  padding-inline: clamp(9px, 1.4vw, 18px) !important;
+  box-shadow: none !important;
+}
+html body.studio-ui .metro-routes button:is(.active,[aria-current="page"],:hover) {
+  border-radius: 8px 8px 0 0 !important;
+  background: var(--ws-selected) !important;
+  box-shadow: inset 0 -3px var(--ws-accent) !important;
+}
+html body.studio-ui:has(.metro-routes) :is(.workspace-menu,.workspace-account,.metro-new) {
+  min-height: 44px;
+}
+html body.studio-ui:has(.metro-routes) :is(button,a,input,select,textarea,summary):focus-visible {
+  outline-color: var(--ag-focus) !important;
+}
+html body.studio-ui #hustle-view .tg-wallet-hero button:focus-visible {
+  outline-color: #fff2ca !important;
+}
+html body.studio-ui:has(.metro-routes) :is(#app-views .panel,#app-views .hero-card,#chat-form,.message,#welcome.atelier-welcome-hero) {
+  border-radius: 14px !important;
+}
+html body.studio-ui #app-views > .view:not(#chat-view) {
+  color: var(--ws-text);
+}
+html body.studio-ui #app-views .panel-head {
+  min-inline-size: 0;
+  gap: 10px;
+}
+html body.studio-ui #app-views :is(.panel-head,.terminal-head,.settings-heading) h2 {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+html body.studio-ui #chat-view #chat-area {
+  overflow-y: auto;
+  min-block-size: 0;
+}
+html body.studio-ui #chat-view > .composer-wrap {
+  position: static !important;
+  flex: 0 0 auto;
+}
+html body.studio-ui #chat-view #welcome {
+  margin-block-start: clamp(10px, 3vh, 30px) !important;
+}
+html body.studio-ui #chat-view #welcome .suggestions button {
+  min-height: 68px !important;
+}
+html body.studio-ui #chat-view #chat-form :is(#send,#attach-image,#record-voice,#chat-plus-btn) {
+  min-block-size: 44px;
+}
+@media (max-width: 700px) {
+  html body.studio-ui #app-views .panel-head {
+    flex-wrap: wrap;
+  }
+  html body.studio-ui .metro-routes {
+    gap: 4px;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+  }
+  html body.studio-ui .metro-routes button {
+    min-height: 44px;
+    padding-inline: 8px !important;
+  }
+  html body.studio-ui #chat-view #welcome .suggestions button {
+    min-height: 58px !important;
+  }
+  html body.studio-ui #workspace-launcher:popover-open {
+    max-block-size: calc(100dvh - 74px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
+html body.studio-ui #chat-view {
+  background-image: radial-gradient(ellipse at 50% -18%, var(--ws-selected), transparent 58%) !important;
+}
+html body.studio-ui #app-views .panel :is(.settings-help,.eyebrow) {
+  color: var(--ws-muted) !important;
+}
+@media (max-width: 700px) {
+  html body.studio-ui #agentlab-view .agentlab-grid,
+  html body.studio-ui #settings-view .settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html body.studio-ui :is(#agentlab-view .agentlab-grid,#settings-view .settings-grid) > .panel {
+    min-inline-size: 0;
+  }
+  html body.studio-ui #settings-view .settings-grid :is(code,pre) {
+    overflow-wrap: anywhere;
+  }
+}
