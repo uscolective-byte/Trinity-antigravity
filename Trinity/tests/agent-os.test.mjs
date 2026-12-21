@@ -58,3 +58,16 @@ test('decision priority, durable sanitized audit, no dispatch',async()=>{
  }
  assert.equal(thinkAgent(null,{}).ok,false);
 });
+test('losing a single service disables exactly its 125 addresses, never remapping another group',()=>{
+ const full=workerProfiles(env);
+ for(const {binding,allocation} of full.filter(p=>p.allocation)){
+   const remaining=workerProfiles({...env,[binding]:undefined});
+   let missing=0;
+   for(let id=1;id<=1000;id++){
+     const result=antAddress(remaining,id);
+     if(id>=allocation.first&&id<=allocation.last){assert.equal(result,null);missing++}
+     else assert.deepEqual(result,antAddress(full,id));
+   }
+   assert.equal(missing,125);
+ }
+});

@@ -55,3 +55,45 @@ Doručenie správy do tímového kanála nie je potvrdenie prevzatia úlohy.
 ## Stav a dôkaz · 21. 12. 2026
 
 Register v bcdc620 obsahuje 46 rolí. Cloudflare inventár obsahuje 87 Workerov. Ide o rozdielne množiny. Neoverené sú autonómne procesy a nepretržitá prevádzka.
+
+## Lokálna obsluha a overenie
+
+V adresári `Trinity` spusti tieto príkazy. Nevyžadujú Cloudflare token.
+
+```sh
+node scripts/sync-agent-services.mjs
+node --test tests/agent-os.test.mjs tests/owner-gateway.test.mjs
+```
+
+Prvý príkaz porovná verziovaný zoznam služieb s produkčnou sekciou
+`wrangler.jsonc`. Pri plánovanej zmene konfigurácie vygeneruj zoznam cez
+`node scripts/sync-agent-services.mjs --write`, skontroluj diff a zopakuj testy.
+Skript nevyhľadáva živé služby. Pri vydaní over názvy a ciele aj v správnom účte.
+
+| Pozície | Služba | Rola v registri |
+|---|---|---|
+| 1–125 | aura_analyzer | requirements |
+| 126–250 | aura_architect | architect |
+| 251–375 | aura_planner | planner |
+| 376–500 | aura_codegen | backend |
+| 501–625 | aura_tester | qa |
+| 626–750 | aura_memory | memory-curator |
+| 751–875 | aura_optimizer | performance |
+| 876–1000 | aura_sentinel | security |
+
+Voliteľné číslo `ant` je na rovnakej úrovni ako `agent` a `task`.
+Napríklad `{"agent":"backend","ant":376,"task":{"text":"Navrhni kontrolu JSON"}}`.
+Nezhoda roly alebo nedostupná pozícia vráti 409. Chýbajúca služba nemení
+adresy ostatných. `bound-unverified` znamená iba dostupnosť väzby v runtime.
+Profil Neo je doplnková koordinačná rola. Štyri podroly sú popis práv.
+Žiadna z týchto položiek nevytvára vzdialený proces.
+
+Na produkčnej doméne sa vyžaduje overený Access a zhodná vlastnícka relácia.
+Rozhodnutie sa vráti až po úspešnom zápise do `audit_logs`. Pri chybe úložiska
+sa vráti 503. Text zadania sa do tohto záznamu nezapisuje. Opakované posúdenie
+vytvorí nový audit, nevykoná žiadnu externú akciu. Hodnota `externalEffect`
+je deklarácia zadávateľa a nemôže nahradiť autorizáciu budúceho vykonávateľa.
+
+**Stav a dôkaz · 21. 12. 2026** — lokálna implementácia v `Trinity/src/agent-os.js`.
+Testy pokrývajú adresy, izoláciu výpadkov, oddelenie rolí a audit. Vzdialené
+vykonávanie je vypnuté. Na samostatných Workeroch sa kód nemenil.
