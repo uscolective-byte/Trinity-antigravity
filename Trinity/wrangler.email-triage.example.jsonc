@@ -1,0 +1,11 @@
+{
+  "name": "trinity-email-triage",
+  "main": "src/email-triage-worker.mjs",
+  "compatibility_date": "2026-01-05",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "EMAIL_TRIAGE_ENABLED": "false"
+  }
+  // Intentionally no cron, routes, database ID, credentials, or binding to the main Worker.
+}

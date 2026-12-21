@@ -136,3 +136,27 @@ test('classic draft survives a same-tab reload and storage restrictions do not b
   first.message.type('');
   assert.equal(open(storage).message.value,'');
 });
+
+test('email report page uses the matching owner gate and permits no writes', async () => {
+  let reads = 0;
+  const config = { ...env, EMAIL_TRIAGE_REPORTS: {
+    async fetch(input) {
+      reads++;
+      assert.equal(new URL(input.url).pathname, '/internal/email-triage/reports');
+      assert.equal(input.method, 'GET');
+      return Response.json({ items: [{ priority: 'today', category: 'refund',
+        report: 'Nič nebolo zaplatené.' }] });
+    }
+  } };
+  const path = '/classic/email-triage';
+  assert.equal((await call(path, { config, verifier: noEdge })).status, 403);
+  assert.equal((await call(path, { config, auth: async () => ({ role: 'owner', email: 'alias@example.test' }) })).status, 403);
+  assert.equal((await call(path, { config, auth: async () => ({ role: 'admin', email: env.ACCESS_OWNER_EMAIL }) })).status, 403);
+  assert.equal((await call(path, { config, method: 'POST' })).status, 405);
+  assert.equal((await call(path)).status, 503);
+  assert.equal(reads, 0);
+  const allowed = await call(path, { config });
+  assert.equal(allowed.status, 200);
+  assert.match(await allowed.text(), /Nič nebolo zaplatené/);
+  assert.equal(reads, 1);
+});
