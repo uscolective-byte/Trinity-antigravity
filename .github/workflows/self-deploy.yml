@@ -104,6 +104,9 @@ jobs:
           retention-days: 7
 
   deploy-production:
+    env:
+      EXPECTED_COMMIT_SHA: ${{ inputs.expected_commit_sha }}
+      TRINITY_RELEASE_APPROVED: ${{ inputs.deploy_production }}
     needs: [verify]
     # Never deploy production on a push. A manual owner dispatch and exact SHA are required.
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_production == true }}
@@ -151,6 +154,21 @@ jobs:
         working-directory: packages/contracts
         run: npm ci --ignore-scripts
       - run: npm ci
+      - name: Install runtime dependencies for the main Worker
+        working-directory: packages/crypto-core
+        run: npm ci --omit=dev --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: trinity-main-build-${{ github.sha }}
+          path: ${{ runner.temp }}/trinity-verified
+      - name: Verify the reviewed bundle before the first Worker upload
+        run: |
+          set -euo pipefail
+          node scripts/sync-agent-services.mjs
+          npm run build
+          record="$RUNNER_TEMP/trinity-verified/trinity-main-build.txt"
+          test "$(head -n 1 "$record")" = "commit=$GITHUB_SHA"
+          test "$(tail -n 1 "$record")" = "$(sha256sum dist/main-core-entry.js)"
       - name: Check deployment credentials
         id: credentials
         env:
@@ -195,10 +213,18 @@ jobs:
             }
             console.log("D1 migration state verified; no pending changes.");
           '
+      - name: Verify clean approved main before deploying private Hustle Scout Worker
+        run: node scripts/deploy-with-tag.mjs --check
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
       - name: Deploy private Hustle Scout Worker
         run: npm exec -- wrangler deploy --config wrangler.hustle-scout.jsonc --tag "$GITHUB_SHA"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
+      - name: Verify clean approved main before deploying private Hustle Worker
+        run: node scripts/deploy-with-tag.mjs --check
+        env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.account_id }}
       - name: Deploy private Hustle Worker
         run: npm exec -- wrangler deploy --config wrangler.hustle.jsonc --tag "$GITHUB_SHA"

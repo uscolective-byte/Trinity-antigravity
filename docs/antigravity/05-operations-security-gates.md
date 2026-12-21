@@ -82,3 +82,15 @@ aktívnu verziu a pôvodný prípad použitia. Tréningové prostredie nemeníš
 ## Stav a dôkaz · 21. 12. 2026
 
 Schvaľovanie je prevádzková požiadavka. Manuálnu bránu produkcie obsahuje `.github/workflows/self-deploy.yml`. V tejto kontrole neprebehol deploy ani rollback.
+
+## Kontrola vydania v Trinity
+
+1. Overovateľ skontroluje celý SHA na `main` a výsledky testov. Pri zlyhaní CI nevyvodzuj úspech z lokálnej zostavy.
+2. Vlastník po schválení spustí ručný workflow pre presný SHA. Push sám neaktivuje produkčný krok.
+3. Runner opäť zostaví Worker a porovná kontrolný súčet s artefaktom overovacej úlohy. Pri rozdiele sa upload zastaví.
+4. `Trinity/scripts/deploy-with-tag.mjs` kontroluje účet, schválený commit, aktuálnu vzdialenú vetvu a čistotu vrátane nesledovaných súborov. Overenie sa opakuje pred jednotlivými nahrávaniami. Zmena vetvy počas vydania zastaví ďalšiu časť. Vydanie troch služieb nie je atómové.
+5. Po nahratí porovnaj aktívny tag na každom cieli s celým SHA. Pri nezhode označ výsledok ako nepotvrdený a over, ktoré služby sa zmenili. Opakovanie ani návrat nie sú automatické.
+
+**Stav a dôkaz · 21. 12. 2026** — lokálne testy pravidiel sú v
+`Trinity/tests/deploy-with-tag.test.mjs` a `tests/production-deploy-workflow.test.mjs`.
+Priame príkazy mimo repozitára tieto pravidlá nevynucujú. Úspech na GitHub runneri vyžaduje samostatné overenie.
