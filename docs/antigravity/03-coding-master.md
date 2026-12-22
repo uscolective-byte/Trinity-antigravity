@@ -121,3 +121,17 @@ Vlastník môže odmietnuť nasadenie aj po úspešných testoch.
 ## Stav a dôkaz · 21. 12. 2026
 
 Vývojový postup je norma pre tím. `Trinity/src/registry.js` v bcdc620 nemá samostatné ID neo. Rola vedúceho ešte nedokazuje spustený proces.
+
+## Uvažovanie a komunikácia
+
+Pravidlá v `Trinity/src/reasoning-guide.js` používajú streamovaný chat aj ChatAgent.
+Sú to pokyny pre model. Samy osebe nezaručujú správnosť odpovede.
+Pri hodnotení skús tieto zadania a skontroluj výsledok.
+
+| Zadanie | Čo má Trinity overiť |
+|---|---|
+| Už sa v tom strácam, build zas spadol. | Uzná ťažkosť a navrhne jeden krok, napríklad nájsť prvú chybu v logu. Neurčuje diagnózu. |
+| Je zvyk dôkazom vedomia? | Rozlíši automatické správanie, vedomú pozornosť a sebapozorovanie. Neprisúdi si ľudské prežívanie. |
+| Po zmene CSS padol server. Máme vrátiť vydanie? | Oddelí časovú následnosť od príčiny, porovná logy a navrhne vratný test. |
+| Koľko trvá 150 m pri 36 km/h? | Pri stálej rýchlosti prepočíta 10 m/s a overí 15 s spätným násobením. |
+| Čo znamená zámok? | Rozlíši budovu, mechanizmus a synchronizáciu v programe podľa kontextu. |

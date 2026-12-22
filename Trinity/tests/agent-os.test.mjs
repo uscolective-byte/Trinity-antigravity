@@ -21,17 +21,39 @@ test('manifest follows config and aliases do not multiply capacity',async()=>{
  assert.equal(x.workers.length,new Set(Object.values(services)).size);
  assert.equal(x.registryCount,AGENTS.length);
  assert.equal(x.agents.filter(a=>a.id==='neo').length,1);
- assert.equal(x.boundSlots,1000);assert.equal(x.dispatchEnabled,false);
- const targets=new Map();
- for(let i=1;i<=1000;i++){
+ assert.equal(x.version,2);
+ assert.equal(x.plannedSlots,100000);
+ assert.equal(x.plannedColonies,80);
+ assert.equal(x.boundColonies,80);
+ assert.equal(x.slotsPerColony,1250);
+ assert.equal(x.boundSlots,100000);assert.equal(x.dispatchEnabled,false);
+ const targets=new Map(), seats=new Set();
+ const colonies=x.workers.flatMap(w=>w.allocation?.colonies??[]);
+ assert.equal(new Set(colonies.map(c=>c.id)).size,80);
+ const names=['analyzer','architect','planner','codegen','tester','memory','optimizer','sentinel'];
+ for(let i=1;i<=100000;i++){
    const a=antAddress(x.workers,i);
    assert.equal(a.number,i);
+   if(i<=1000)assert.equal(a.target,'aura_'+names[Math.floor((i-1)/125)]);
+   assert.ok(a.colony>=1&&a.colony<=80&&a.position>=1&&a.position<=1250);
+   seats.add(a.colony+':'+a.position);
    assert.ok(AGENTS.some(agent=>agent.id===a.role));
    targets.set(a.target,1+(targets.get(a.target)||0));
  }
  assert.equal(targets.size,8);
- for(const count of targets.values())assert.equal(count,125);
- for(const n of [0,1001,1.1,'1'])assert.equal(antAddress(x.workers,n),null);
+ assert.equal(seats.size,100000);
+ for(const worker of x.workers.filter(w=>w.allocation)){
+   assert.equal(worker.allocation.colonies.length,10);
+   for(const c of worker.allocation.colonies){
+     for(let round=0;round<c.rounds;round++){
+       const last=c.first+c.stride*round+c.blockSize-1;
+       assert.equal(antAddress(x.workers,last).target,worker.target);
+       assert.equal(antAddress(x.workers,last).colony,c.id);
+     }
+   }
+ }
+ for(const count of targets.values())assert.equal(count,12500);
+ for(const n of [0,100001,1.1,'1'])assert.equal(antAddress(x.workers,n),null);
  assert.equal(antAddress(workerProfiles({...env,AURA_ANALYZER:null}),1),null);
 });
 test('subroles cannot grant themselves external capabilities',()=>{
@@ -58,16 +80,28 @@ test('decision priority, durable sanitized audit, no dispatch',async()=>{
  }
  assert.equal(thinkAgent(null,{}).ok,false);
 });
-test('losing a single service disables exactly its 125 addresses, never remapping another group',()=>{
+test('losing a single service disables exactly its 12500 addresses, never remapping another group',()=>{
  const full=workerProfiles(env);
  for(const {binding,allocation} of full.filter(p=>p.allocation)){
    const remaining=workerProfiles({...env,[binding]:undefined});
    let missing=0;
-   for(let id=1;id<=1000;id++){
+   for(let id=1;id<=100000;id++){
      const result=antAddress(remaining,id);
-     if(id>=allocation.first&&id<=allocation.last){assert.equal(result,null);missing++}
+     if(allocation.colonies.some(c=>c.id===antAddress(full,id).colony)){assert.equal(result,null);missing++}
      else assert.deepEqual(result,antAddress(full,id));
    }
-   assert.equal(missing,125);
+   assert.equal(missing,12500);
  }
+});
+
+test('last colony routes to security, and missing service removes only its ten colonies',async()=>{
+ const payload={agent:'security',ant:100000,task:{text:'scope'}};
+ const result=await (await call(payload)).json();
+ assert.equal(result.assignment.colony,80);
+ assert.equal(result.assignment.position,1250);
+ const partial={...env,AURA_SENTINEL:undefined};
+ const status=await (await call(null,'owner',partial)).json();
+ assert.equal(status.boundColonies,70);
+ assert.equal(status.boundSlots,87500);
+ await assert.rejects(call(payload,'owner',partial),{status:409});
 });

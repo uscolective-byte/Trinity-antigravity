@@ -35,10 +35,12 @@ Výsledok nesmie niesť potvrdenie o vykonaní. Externý projekt môže dostať 
 osobitne schválené zadanie s ID, cieľom, termínom a podmienkou úspechu.
 Žiadny prenos pamäte či poverení medzi projektmi.
 
-## Návrh kolónie
+## 80 kolónií pod jednou Trinity
 
-Jedna Trinity koordinuje 1 000 logických pozícií na existujúcich službách.
-Prvý lokálny plán priradí 125 pozícií každej z ôsmich služieb AURA.
+Trinity plánuje 80 kolónií po 1 250 pozícií, spolu 100 000.
+Každá z ôsmich služieb AURA spravuje desať kolónií po 125 pozícií v každom
+z desiatich kôl. Ak chýba jedna väzba, zostáva 70 kolónií a 87 500 pozícií.
+Ostatné adresy sa nemenia.
 Výber pokrýva analýzu, architektúru, plánovanie, kód, testy, pamäť,
 optimalizáciu a kontrolu pravidiel. Nasadzovanie a samostatná evolúcia sú vylúčené.
 Každá skupina má vlastný profil. Scout číta podklady, planner navrhuje postup,
@@ -70,7 +72,17 @@ Prvý príkaz porovná verziovaný zoznam služieb s produkčnou sekciou
 `node scripts/sync-agent-services.mjs --write`, skontroluj diff a zopakuj testy.
 Skript nevyhľadáva živé služby. Pri vydaní over názvy a ciele aj v správnom účte.
 
-| Pozície | Služba | Rola v registri |
+Čísla 1 až 1 000 zachovávajú pôvodné priradenie podľa tabuľky.
+Každých 125 čísel pokračuje ďalšia kolónia. Po 80. kolónii začína ďalšie kolo.
+Kolónia 1 má bloky 1–125, 10 001–10 125 až 90 001–90 125.
+Adresa 100 000 patrí pozícii 1 250 v kolónii 80 na službe aura_sentinel.
+
+V odpovedi GET /api/agent-os verzie 2 čítaj pole `allocation.colonies` namiesto
+pôvodného jediného rozsahu. Začiatok bloku je `first + k * stride`
+pre celé k od nuly po `rounds - 1`. Každý blok má `blockSize` pozícií.
+Počty `boundColonies` a `boundSlots` nepotvrdzujú zdravie služieb.
+
+| Prvý blok | Služba | Rola v registri |
 |---|---|---|
 | 1–125 | aura_analyzer | requirements |
 | 126–250 | aura_architect | architect |

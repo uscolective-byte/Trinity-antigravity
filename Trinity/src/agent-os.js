@@ -1,7 +1,7 @@
 import {services} from './agent-services.js';
 import {HttpError,readJSON} from './security.js';
 
-export const AGENT_OS_VERSION=1;
+export const AGENT_OS_VERSION=2;
 export const MAIN_WORKER='trinity';
 // The group ordinal is part of the stable address, independent of binding aliases.
 const groups=[
@@ -10,7 +10,23 @@ const groups=[
   ['optimizer','performance'],['sentinel','security']
 ];
 const roles=['scout','planner','maker','checker'];
-const slots=125;
+// Preserve the original eight blocks of 125 IDs. Each successive block
+// goes to the next colony. After colony 80, start the next round at 1.
+const blockSize=125;
+const coloniesPerService=10;
+const rounds=10;
+const colonyCount=groups.length*coloniesPerService;
+const slotsPerColony=blockSize*rounds;
+const totalSlots=colonyCount*slotsPerColony;
+
+function allocation(index){
+  const colonies=Array.from({length:coloniesPerService},(_,ordinal)=>{
+    const id=ordinal*groups.length+index+1;
+    return {id,count:slotsPerColony,first:(id-1)*blockSize+1,
+      blockSize,stride:colonyCount*blockSize,rounds};
+  });
+  return {count:coloniesPerService*slotsPerColony,colonies};
+}
 const blocked={approve:false,send_external:false,pay:false,deploy:false,execute:false};
 const neo={id:'neo',name:'Neo',cluster:'development',role:'Coding master. Vedie zasadnutia, navrhuje a aplikuje zlepšenia v schválenom rozsahu.'};
 
@@ -36,15 +52,19 @@ export function workerProfiles(env) {
     return {target,aliases,os:'worker-os-v1',reportsTo:MAIN_WORKER,mode:'plan-only',
       permissions:{...blocked},binding,assignedRole:i<0?null:groups[i][1],
       state:i<0?'unassigned':available?'bound-unverified':'missing',
-      allocation:i<0?null:{first:i*slots+1,last:(i+1)*slots,count:slots}};
+      allocation:i<0?null:allocation(i)};
   });
 }
 
 export function antAddress(profiles,number){
-  if(!Number.isInteger(number)||number<1||number>groups.length*slots)return null;
-  const group=profiles.find(p=>p.allocation && number>=p.allocation.first && number<=p.allocation.last);
-  if(!group||group.state!=='bound-unverified')return null;
-  return {number,target:group.target,role:group.assignedRole,mode:'plan-only'};
+  if(!Number.isInteger(number)||number<1||number>totalSlots)return null;
+  const block=Math.floor((number-1)/blockSize);
+  const colony=block%colonyCount+1;
+  const position=Math.floor(block/colonyCount)*blockSize+(number-1)%blockSize+1;
+  const target='aura_'+groups[(colony-1)%groups.length][0];
+  const group=profiles.find(p=>p.target===target);
+  if(group?.state!=='bound-unverified'||!group.allocation?.colonies.some(c=>c.id===colony))return null;
+  return {number,colony,position,target,role:group.assignedRole,mode:'plan-only'};
 }
 
 export function thinkAgent(agent,task){
@@ -70,7 +90,8 @@ export async function agentRequest(request,env,user,registry){
   const reply=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
   if(path==='/api/agent-os' && request.method==='GET'){
     return reply({version:AGENT_OS_VERSION,mainWorker:MAIN_WORKER,agents:agents.map(agentOSFor),
-      workers:profiles,registryCount:registry.length,plannedSlots:slots*groups.length,
+      workers:profiles,registryCount:registry.length,plannedSlots:totalSlots,plannedColonies:colonyCount,slotsPerColony,
+      boundColonies:profiles.reduce((n,p)=>n+(p.state==='bound-unverified'?p.allocation.colonies.length:0),0),
       boundSlots:profiles.reduce((n,p)=>n+(p.state==='bound-unverified'?p.allocation.count:0),0),
       dispatchEnabled:false});
   }
@@ -92,7 +113,7 @@ export async function agentRequest(request,env,user,registry){
     result.assignment=address;
   }
   const auditId=crypto.randomUUID();
-  const summary=JSON.stringify({agent:agent.id,decision:result.decision,reason:result.reason,ant:input.ant});
+  const summary=JSON.stringify({agent:agent.id,decision:result.decision,reason:result.reason,ant:input.ant,colony:result.assignment?.colony});
   try{
     const row=await env.DB.prepare('INSERT INTO audit_logs (id,actor,environment,action,payload,timestamp) VALUES (?,?,?,?,?,?)')
       .bind(auditId,'owner',new URL(request.url).hostname,'agent-os.think',summary,Date.now()).run();
