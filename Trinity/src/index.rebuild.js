@@ -42,7 +42,7 @@ const html = (content, options = {}) => new Response(
   { status: options.status ?? 200, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
     'content-security-policy': headers['content-security-policy']
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
-      (options.stylesheet ? "; style-src 'self'" : ''), } },
+      (options.stylesheet ? "; style-src 'self'" : '') + (options.portrait ? "; img-src data:" : ''), } },
 );
 const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
@@ -373,6 +373,9 @@ async function sendMessage(message, useDraft) {
     }
   } finally {
     clearTimeout(timeout);
+    if (result.parentElement?.classList?.contains('conversation')) {
+      result.parentElement.scrollTop = result.offsetTop;
+    }
     previous = result.firstChild?.textContent ?? result.textContent;
     if (restore && useDraft) {
       if (!field.value) field.value = message;
@@ -394,7 +397,7 @@ async function sendMessage(message, useDraft) {
 }
 `;
 const home = (prefix, mode) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
-  ({id,title:getLesson(id).title})), htmlEscape), {stylesheet:prefix+'/ops.css'});
+  ({id,title:getLesson(id).title})), htmlEscape), {portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
 
 const bridgeLabels = {
   'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',

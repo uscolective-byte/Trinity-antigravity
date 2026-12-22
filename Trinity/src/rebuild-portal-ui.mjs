@@ -1,3 +1,4 @@
+import { face } from './matrix-face.mjs';
 import { themeAccent } from './rebuild-theme.mjs';
 
 export const portalCss = `
@@ -191,7 +192,111 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:600px){.switch-intro p{max-width:none}.switch-tabs .btn{font-size:.72rem;padding-inline:3px}}
 @media(prefers-reduced-motion:reduce){.switchboard *{transition:none!important}}
 
+.matrix{--action:#65ff9a;--line:#223e32;--muted:#aac1b6;--text:#f2fff8;--inset:#08150f;--accent:var(--action);background:radial-gradient(ellipse at 75% 0,#0a2319,transparent 58%),#030706;padding:0 16px 110px;font:15px/1.45 system-ui,sans-serif}
+.matrix .switch-header,.matrix .switch-main{max-width:900px;display:block}
+.matrix .switch-header{display:flex;min-height:74px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.matrix .switch-id{font:600 16px system-ui;letter-spacing:4px;gap:12px}
+.matrix .switch-id svg{width:37px;height:37px;color:var(--action);filter:drop-shadow(0 0 7px #49ff9577)}
+.matrix .switch-mode{color:var(--action);border-color:#29533c;font:11px system-ui;text-transform:none;padding:4px 11px}
+.matrix .switch-nav{border:0;gap:12px}
+.matrix .switch-intro,.matrix .switch-pair .switch-num{display:none}
+.matrix .switch-pair .switch-card-head{background:none;border:0}
+.matrix .switch-pair h2{font:600 16px system-ui;letter-spacing:0;text-transform:none}
+.matrix .switch-pair .switch-card:first-child .switch-card-head,.matrix .composer label[for=message]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.matrix .switch-output .switch-empty{border:1px solid #215338;padding:12px 16px;color:#dcffeb;border-radius:4px 16px 16px 16px;background:#0b2116;width:fit-content;font-size:15px}
+.matrix .switch-output .turn{border-radius:4px 16px 16px;background:#0b2116}
+.matrix .switch-output .turn.is-user{border-radius:16px 4px 16px 16px;background:#1f2825;margin-left:auto}
+.matrix .switch-output .turn b{color:#7dfda8}
+.matrix .composer{padding:14px}
+.matrix .composer textarea{min-height:54px;height:64px;background:#030a07}
+.mx-shortcuts{display:flex;flex-wrap:wrap;gap:6px;padding:12px}
+.matrix .mx-shortcuts .btn{font:500 13px system-ui;color:var(--action);border-radius:20px;min-height:38px;padding:6px 12px}
+.matrix .switch-output .switch-card-head{padding:18px 14px}
+.matrix .switch-output .switch-card-head h2{display:flex;align-items:center;gap:10px}
+.matrix .switch-output .switch-card-head svg{color:var(--action)}
+.matrix .switch-pair .composer .actions{gap:4px}
+.matrix .switch-start #profile-greeting:empty{display:none}
+.matrix .switch-start{background:none;border:none;padding:0}
+.matrix .switch-start #profile-greeting{font:500 16px system-ui;margin-bottom:12px;color:var(--muted)}
+.matrix .btn,.matrix .switch-card,.matrix .switch-profile,.matrix .switch-card-head,.matrix .composer textarea,.matrix .turn,.matrix .switch-profile :is(select,input){background:#0b1712;border:1px solid var(--line);border-radius:14px;color:var(--text)}
+.matrix .btn:hover,.matrix .tile:hover,.matrix .mx-chat:hover{background:#123022;border-color:var(--action);color:var(--text)}
+.matrix .switch-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,932px);grid-template-columns:repeat(5,1fr);background:#040b08fa;border:1px solid var(--line);margin:0;padding:6px 6px calc(7px + env(safe-area-inset-bottom));z-index:5;border-radius:20px 20px 0 0}
+.matrix .switch-tabs .btn{display:grid;place-items:center;gap:4px;font:500 12px system-ui;border:none;text-transform:none;background:none;color:var(--muted);padding:6px 0}
+.matrix .switch-tabs .btn[aria-selected=true]{background:linear-gradient(transparent,#0b2f1b);color:var(--action);text-shadow:0 0 12px #61ff97}
+.matrix .switch-tabs [aria-selected=true] svg{filter:drop-shadow(0 0 5px #5eff98aa)}
+.mx-hero,.mx-chat,.tile,.mx-bio{position:relative;overflow:hidden;border:1px solid #284736;border-radius:19px;background:linear-gradient(120deg,#0f2119,#080f0c)}
+.mx-hero{display:flex;align-items:center;min-height:clamp(204px,32vw,304px);background:radial-gradient(ellipse at 28% 120%,#10432c,transparent 48%),#050f0a;padding:clamp(16px,4vw,36px);isolation:isolate}
+.mx-hero:before,.matrix .switch-output:before{content:"01  10 1010  011  00  1001  100 01  101  010  01 110  1101  101 10  010  10  10  001  10 0110  10  01 101 010 110  1100";position:absolute;inset:0;writing-mode:vertical-rl;font:13px/25px monospace;letter-spacing:6px;word-spacing:12px;color:#44ff852e;pointer-events:none;mask-image:linear-gradient(#000,transparent)}
+.mx-hero img{position:absolute;right:0;top:0;width:58%;height:100%;object-fit:cover;object-position:55% 40%;mask-image:linear-gradient(90deg,transparent,#000 43%);z-index:-1}
+.mx-hero small{font:600 10px monospace;letter-spacing:2px;color:var(--action)}
+.matrix .mx-hero h2{font:400 clamp(23px,5.8vw,48px)/1.16 Georgia,serif;letter-spacing:-.04em;margin:10px 0 4px}
+.matrix .mx-hero p{font-size:13px;margin:0 0 22px}
+.matrix .mx-hero .btn.primary{padding:9px 16px;border-radius:10px;margin:0;color:#04210f;background:var(--action)}
+.mx-chat{display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;margin:14px 0;text-align:left}
+.mx-chat span{margin-left:auto;color:var(--action);font-size:22px}
+.mx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{display:grid;gap:4px;padding:18px;text-align:left}
+.tile svg,.mx-chat svg,.matrix .switch-num{color:var(--action);filter:drop-shadow(0 0 7px #65ff9955)}
+.tile svg{margin-bottom:8px}
+.tile small{color:var(--muted)}
+.mx-bio{padding:24px;line-height:1.6}
+.mx-bio img{width:min(100%,320px);border-radius:16px}
+.mx-bio p{margin:12px 0 20px}
+.matrix .switch-num{background:none}
+.matrix .switch-card-head h2{color:var(--text)}
+.matrix .switch-fold,.matrix .switch-sample{border-color:var(--line)}
+.matrix .switch-pair{display:flex;flex-direction:column-reverse;gap:12px}
+.matrix .switch-output{position:relative;min-height:28vh;background:#06100b}
+.matrix .turn.is-user{background:#1b2923;border-color:#304838;margin-left:auto}
+.matrix .turn{max-width:90%;width:fit-content;background:#092316}
+.matrix .switch-empty{color:var(--muted)}
+.matrix .conversation{position:relative;max-height:42vh;overflow:auto}
+.matrix .composer .actions{flex-wrap:wrap}
+.matrix .composer .btn{font-size:12px}
+@media(max-width:680px){
+.matrix{padding-inline:12px}
+.matrix .switch-header{flex-wrap:wrap;gap:0;min-height:56px;padding-top:10px;margin-bottom:12px}
+.matrix .switch-nav{width:100%;justify-content:space-between;gap:0}
+.matrix .switch-nav a{font-size:12px}
+.mx-grid{grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:14px}
+.matrix .switch-tabs .btn{font-size:10px}
+.matrix .mx-hero h2{max-width:8ch;font-size:29px}
+.matrix .mx-hero p{font-size:12px}
+.matrix .mx-hero img{width:64%;object-position:52% center}
+.matrix .mx-hero .btn.primary{padding:8px 12px}
+.matrix .composer .actions .btn{padding-inline:5px;font-size:11px}
+}
+
 `;
+
+const paths = {
+  start:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  chat:'M21 11a9 9 0 0 1-13 8l-5 2 1.5-5A9 9 0 1 1 21 11Z M8 11h.2m3.8 0h.2m3.8 0h.2',
+  tools:'M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4m-7 3v4',
+  anderson:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z',
+  profile:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',
+  team:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6',
+  code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+  plan:'M5 4h14v17H5z M9 2h6v4H9z M8 13l3 3 5-6',
+  logo:'M12 2C-2 17 10 23 22 17C17 1 3 7 2 17C15 24 26 15 12 2Z M12 7l6 10H6Z',
+};
+const icon = key => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+function dashboard(){
+  const tile = (key,title,detail,attrs)=>'<button type="button" class="tile" '+attrs+'>'+icon(key)+'<strong>'+title+'</strong><small>'+detail+'</small></button>';
+  return `<div class="mx-hero">
+    <img alt="" src="${face}">
+    <div><small>FACE OF TRINITY</small><h2>Trinity Anderson</h2><p>Fiktívna AI modelka</p>
+    <button class="btn primary" data-workspace-open="anderson">Otvoriť profil　›</button></div>
+  </div>
+  <button class="mx-chat" data-workspace-open="chat">${icon('chat')} <strong>Napísať Trinity</strong><span>→</span></button>
+  <div class="mx-grid">
+    ${tile('team','Agenti','Zobraziť tím','data-compose="/tim"')}
+    ${tile('code','AI Studio','Vývoj s Neom','data-compose="/agent neo "')}
+    ${tile('plan','Plánovanie','Rozdeliť úlohu','data-compose="/agent planner "')}
+    ${tile('tools','Nástroje','Web, výpočty a ďalšie','data-workspace-open="tools"')}
+  </div>`;
+}
 
 export function renderPortal(prefix, mode, lessons, escape) {
   const local = mode === 'local-training';
@@ -201,11 +306,11 @@ export function renderPortal(prefix, mode, lessons, escape) {
   const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
   const moduleLink = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>', ' class="switch-module btn"');
-  const tabs = ['start','chat','tools','profile'];
-  const labels = ['Štart','Chat','Nástroje','Profil'];
-  return `<div class="switchboard">
+  const tabs = production ? ['chat','start','anderson','tools','profile'] : ['start','chat','tools','profile'];
+  const labels = production ? ['Chat','Dashboard','Anderson','Nástroje','Profil'] : ['Štart','Chat','Nástroje','Profil'];
+  return `<div class="switchboard${production ? ' matrix' : ''}">
     <header class="switch-header">
-      ${link('/', '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
+      ${link(production ? '/workspace' : '/', production ? icon('logo')+' Trinity' : '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
       <span class="switch-mode">${label}</span>
       <nav class="switch-nav" aria-label="Hlavná navigácia">
         ${ownerLinks}${link('/handbook', 'Príručka Trinity')}
@@ -244,24 +349,30 @@ export function renderPortal(prefix, mode, lessons, escape) {
       </header>
       ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
       <div class="switch-tabs" role="tablist" aria-label="Pracovisko Trinity" hidden>
-        ${tabs.map((tab, i) => '<button class="btn" type="button" id="workspace-tab-' + tab + '" role="tab" data-workspace-tab="' + tab + '" aria-controls="workspace-' + tab + '" aria-selected="false" tabindex="-1">' + labels[i] + '</button>').join('')}
+        ${tabs.map((tab, i) => '<button class="btn" type="button" id="workspace-tab-' + tab + '" role="tab" data-workspace-tab="' + tab + '" aria-controls="workspace-' + tab + '" aria-selected="false" tabindex="-1">' + (production ? icon(tab) : '') + labels[i] + '</button>').join('')}
       </div>
       <section class="switch-start" id="workspace-start" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-start" hidden>
         <h2 id="profile-greeting">Vyber, na čom chceš pracovať.</h2>
         <p id="profile-focus-label"></p>
-        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
+${production ? dashboard() : `        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
         <div class="switch-start-actions">
           <button type="button" class="btn" data-workspace-open="chat" disabled>Otvoriť chat <b aria-hidden="true">→</b></button>
           <button type="button" class="btn" data-workspace-open="tools" disabled>Otvoriť nástroje <b aria-hidden="true">→</b></button>
           <button type="button" class="btn" data-workspace-open="profile" disabled>Nastaviť profil <b aria-hidden="true">→</b></button>
         </div>
+`}
       </section>
+      ${production ? `<section class="mx-bio" id="workspace-anderson" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-anderson" hidden>
+        <img src="${face}" alt="Portrét AI modelky Trinity Anderson">
+        <h2>Trinity Anderson</h2><p>Fiktívna AI modelka a tvár Trinity. Spája technológie, módu a digitálnu tvorbu.</p>
+        ${prompt('Navrhni príspevok pre Trinity Anderson s označením AI modelka.','Pripraviť návrh príspevku')}
+      </section>` : ''}
       <div class="switch-pair" id="workspace-chat" role="tabpanel" aria-labelledby="workspace-tab-chat" data-workspace-panel>
         <section class="switch-card" aria-labelledby="input-title">
           <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Napíš Trinity</h2></div>
           <form class="composer" id="chat">
             <label for="message">Zadanie</label>
-            <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
+            <textarea id="message" rows="3" required maxlength="4000" placeholder="${production ? 'Napíš Trinity…' : 'Napríklad: Vytvor web pre moju dielňu…'}" aria-describedby="chat-privacy"></textarea>
             <div class="actions">
               <button class="btn" type="button" id="check-pc">Overiť PC</button>
               <button class="btn" type="button" id="clear-chat">Vymazať kontext</button>
@@ -280,9 +391,10 @@ export function renderPortal(prefix, mode, lessons, escape) {
           </form>
         </section>
         <section class="switch-card switch-output" aria-labelledby="output-title">
-          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">Rozhovor a výsledky</h2></div>
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">${production ? icon('logo')+' Trinity' : 'Rozhovor a výsledky'}</h2></div>
+          ${production ? `<div class="mx-shortcuts"><button class="btn" data-workspace-open="start">Dashboard</button>${prompt('/agent backend ', 'Kódovanie')}${prompt('/agent qa ', 'Kontrola')}${prompt('/agent architect ', 'Architekt')}</div>` : ''}
           <div class="conversation">
-            <p class="switch-empty">Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.</p>
+            <p class="switch-empty">${production ? 'Ahoj, som Trinity. Čo dnes vytvoríme?' : 'Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.'}</p>
             <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
             <p class="turn" id="result" aria-live="polite" aria-atomic="true"></p>
           </div>

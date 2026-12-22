@@ -216,3 +216,19 @@ test('workspace chat timeout uses AbortController rather than the newer AbortSig
   assert.match(js,/clearTimeout\(timeout\)/);
   assert.doesNotMatch(js,/AbortSignal\.timeout/);
 });
+
+test('Matrix dashboard is scoped to the verified portal, with drafts and an AI-labelled portrait',async()=>{
+  const page=await portal.fetch(new Request('https://auru.space/'),{
+    REBUILD_MODE:'access-portal',ACCESS_AUDIENCE:'test',ACCESS_OWNER_EMAIL:'owner@example.test'
+  },{access:{aud:'test',getIdentity:async()=>({email:'owner@example.test'})}});
+  assert.equal(page.status,200);
+  assert.match(page.headers.get('content-security-policy'),/img-src data:/);
+  const markup=await page.text();
+  assert.match(markup,/Fiktívna AI modelka/);
+  assert.match(markup,/data:image\/webp;base64,/);
+  for (const role of ['neo','qa','architect','planner','backend']) assert.ok(markup.includes('data-compose="/agent '+role+' "'));
+  for (const tab of ['chat','start','anderson','tools','profile']) {
+    assert.equal(markup.split('id="workspace-'+tab+'"').length,2);
+  }
+  assert.ok(!renderPortal('', 'local-training', [], esc).includes('data:image/'));
+});
