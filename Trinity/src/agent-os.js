@@ -30,6 +30,10 @@ function allocation(index){
 const blocked={approve:false,send_external:false,pay:false,deploy:false,execute:false};
 const neo={id:'neo',name:'Neo',cluster:'development',role:'Coding master. Vedie zasadnutia, navrhuje a aplikuje zlepšenia v schválenom rozsahu.'};
 
+export function withCoordinator(registry){
+  return registry.some(a=>a.id==='neo') ? registry : [...registry,neo];
+}
+
 export function agentOSFor(agent){
   return {os:'agent-os-v1',id:agent.id,agent:agent.name,group:agent.cluster,
     identity:{role:agent.role,mission:agent.mission||agent.role},
@@ -84,7 +88,7 @@ export function thinkAgent(agent,task){
 
 export async function agentRequest(request,env,user,registry){
   if(user?.role!=='owner')throw new HttpError(403,'Owner required');
-  const agents=registry.some(a=>a.id==='neo')?registry:[...registry,neo];
+  const agents=withCoordinator(registry);
   const profiles=workerProfiles(env);
   const path=new URL(request.url).pathname;
   const reply=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});

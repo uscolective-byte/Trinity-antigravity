@@ -627,6 +627,11 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return coreRequest({kind:'chat',message:command},env);
   }
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      !diagnosticsOnly && env.advisoryTeam && /^\/(?:t[ií]m|agent)(?:\s|$)/iu.test(command)) {
+    if (Object.hasOwn(input,'webDraft')) return json({error:'invalid-web-draft'},400);
+    return env.advisoryTeam(command, message => coreRequest({kind:'chat',message},env));
+  }
   const webIntent = lookupOnly ? resolveWebIntent(command) : null;
   if (lookupOnly === 'page') {
     const result = webIntent?.kind === 'page' && !Object.hasOwn(input,'webDraft')

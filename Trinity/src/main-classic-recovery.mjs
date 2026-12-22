@@ -92,6 +92,22 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
       !edgeEmail || !ownerMatches(env, edgeEmail)) return failure(403, 'owner-required');
   } catch { return failure(403, 'owner-required'); }
 
+  // The workspace verifies Access independently. Never issue a legacy session here.
+  if (primary && path === '/' && env.TRINITY_UNIFIED_CORE === 'true' &&
+      !['pending','denied'].includes(url.searchParams.get('auth'))) {
+    let user;
+    try {
+      const cookie = request.headers.get('cookie') || '';
+      user = await authenticate(new Request(url, {headers:{cookie}}), env);
+    } catch { /* Expired or missing classic session. */ }
+    if (user?.role !== 'owner' || normalize(user.email) !== edgeEmail) {
+      return new Response(null, {status:303, headers:{
+        location:'https://auru.space/workspace', 'cache-control':'private, no-store',
+        'referrer-policy':'no-referrer',
+      }});
+    }
+  }
+
   if (isDisabledLogin) return failure(403, 'legacy-login-disabled');
   if (isLogout && request.headers.get('origin') !== 'https://auru.space') return failure(403,'origin-required');
   if (ownerReads.has(path) || isChat || isLogout) {

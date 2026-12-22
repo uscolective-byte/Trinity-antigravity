@@ -160,3 +160,17 @@ test('email report page uses the matching owner gate and permits no writes', asy
   assert.match(await allowed.text(), /Nič nebolo zaplatené/);
   assert.equal(reads, 1);
 });
+
+test('Access owner without matching classic cookie enters verified workspace once',async()=>{
+  const config={...env,TRINITY_CLASSIC_HOME:'true',TRINITY_UNIFIED_CORE:'true'};
+  for(const auth of [async()=>null,async()=>{throw Error()},async()=>({role:'owner',email:'other@example.test'})]){
+    const r=await call('/?next=https://example.test',{config,auth});
+    assert.equal(r.status,303);
+    assert.equal(r.headers.get('location'),'https://auru.space/workspace');
+    assert.equal(r.headers.get('set-cookie'),null);
+    assert.equal(await call('/workspace',{config,auth}),null);
+    assert.equal((await call('/',{config,auth,verifier:noEdge})).status,403);
+    assert.equal((await call('/api/auth/me',{config,auth})).status,403);
+  }
+  assert.equal((await call('/',{config})).status,200);
+});

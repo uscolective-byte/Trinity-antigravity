@@ -19,7 +19,7 @@ const unavailable = () => Response.json({ error: 'trinity-core-unavailable' }, {
 
 // The original shell and the workspace use this same gateway. The GitHub adapter
 // keeps its separately scoped credential and is not an alternate chat engine.
-export async function serveProductionWorkspace(request, env, ctx, workspace) {
+export async function serveProductionWorkspace(request, env, ctx, workspace, advisoryTeam) {
   const url = new URL(request.url);
   if (url.hostname !== productionHost || existingCorePaths.has(url.pathname)) return null;
   if (!isProduction(url)) return Response.json({ error: 'https-required' }, {
@@ -38,6 +38,7 @@ export async function serveProductionWorkspace(request, env, ctx, workspace) {
     const scoped = { REBUILD_MODE: 'access-portal' };
     // Do not hand legacy DB, execution bindings or credentials to workspace routes.
     for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    if (url.pathname === '/api/workspace/chat' && advisoryTeam) scoped.advisoryTeam = advisoryTeam;
     const result = await workspace.fetch(request, scoped, ctx);
     const response = new Response(result.body, result);
     response.headers.set('x-trinity-workspace-runtime', 'main-worker');

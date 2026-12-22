@@ -1,5 +1,6 @@
 import {loginPrompt,ownerGateway} from './owner-gateway.mjs';
 import existingWorker from './index.js';
+import { advisoryTeam } from './advisory-team.mjs';
 import portal from './index.rebuild.js';
 import { serveProductionWorkspace } from './main-core-routing.mjs';
 import { serveClassicRecovery } from './main-classic-recovery.mjs';
@@ -16,7 +17,7 @@ export default {
         && url.origin === 'https://auru.space' && url.pathname === '/api/telegram/webhook') {
       return handleTelegramWebhook(request, env, ctx, { ownerChatOnly: true });
     }
-    const dispatchWorkspace = input => serveProductionWorkspace(input, env, ctx, portal);
+    const dispatchWorkspace = input => serveProductionWorkspace(input, env, ctx, portal, advisoryTeam);
     const forwarded = await ownerGateway(request,env,ctx,existingWorker,authenticate,isOwnerEmail) ?? await serveClassicRecovery(
       request, env, ctx, existingWorker, authenticate, isOwnerEmail, undefined, dispatchWorkspace,
     ) ?? await dispatchWorkspace(request);

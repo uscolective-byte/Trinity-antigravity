@@ -109,3 +109,18 @@ je deklarácia zadávateľa a nemôže nahradiť autorizáciu budúceho vykonáv
 **Stav a dôkaz · 21. 12. 2026** — lokálna implementácia v `Trinity/src/agent-os.js`.
 Testy pokrývajú adresy, izoláciu výpadkov, oddelenie rolí a audit. Vzdialené
 vykonávanie je vypnuté. Na samostatných Workeroch sa kód nemenil.
+
+## Použitie rolí v pracovnom priestore
+
+Na https://auru.space/workspace po overení vlastníka napíš do chatu
+`/tim` alebo `/tím`. Zoznam pochádza z registra AGENTS doplneného o koordinátora Neo.
+Napríklad `/agent backend Navrhni validáciu údajov pre API` požiada
+o návrh podľa popisu roly. Na nezávislú kontrolu vlož návrh do novej
+správy s rolou `/agent qa`. Každé zadanie je samostatné.
+
+Výber roly spustí lokálne pravidlá Agent OS a pri povolenom návrhu
+jednu požiadavku na existujúci model. Model nedostane nástroje roly,
+históriu ani oprávnenia na zápis. Výstup potrebuje overenie.
+Klasická stránka zostáva na /classic. Bez jej vlastnej relácie otvorí
+hlavná adresa overenému vlastníkovi /workspace. Klasické rozhrania
+súkromných údajov stále vyžadujú zhodnú reláciu.
