@@ -401,9 +401,15 @@ async function sendMessage(message, useDraft) {
     }
     const hasText = typeof reply.text === 'string' && reply.text.trim().length > 0;
     const answered = hasText && res.ok && ['memory-text', 'tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status);
+    const inferenceMessage = ({
+      'inference-timeout': uiCopy("Model neodpovedal načas. Skús správu znova; nič sa nevykonalo.","The model timed out. Retry your message; no action was executed."),
+      'inference-unavailable': uiCopy("Model je momentálne nedostupný. Skús správu neskôr alebo /over-nastroje.","The model is unavailable. Try again later or use /verify-tools."),
+      'invalid-inference-output': uiCopy("Model vrátil neplatnú odpoveď. Skús otázku znova.","The model returned an invalid response. Try your question again."),
+    })[reply.reason];
     result.textContent = answered || (hasText && reply.status === 'memory-text')
       ? reply.text : reply.status === 'blocked-action-claim'
-        ? uiCopy("Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.","Nothing was sent or changed. This chat cannot execute actions.")
+        ? uiCopy("Model navrhol nepotvrdenú vykonanú akciu. Nič som neodoslala ani nezmenila. Skús otázku formulovať ako návrh.","The model made an unverified action claim. Nothing was sent or changed. Ask for a proposal instead.")
+        : reply.status === 'chat-unavailable' && inferenceMessage ? inferenceMessage
         : uiCopy("Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.","The response is unavailable or could not be displayed safely.");
     if (res.ok && reply.status === 'module-text' && reply.next === 'workspace-link' && reply.source?.kind === 'navigation-handoff') {
       const target = (${navigationTarget.toString()})(reply.source.url);
@@ -573,22 +579,40 @@ function chatMemory(env) {
   if (env.REBUILD_MODE === 'access-portal') return env.CHAT_MEMORY;
 }
 
-function chatCapabilities(env, scope) {
+function chatCapabilities(env, scope, command = '') {
   const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
   const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
-  const parts = [
-    chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura. Použi /cas, /katalog, /skripty alebo /vypocitaj 12,5 * 4. Príkaz /over-nastroje spustí skutočnú kontrolu bez zmien.',
+  const english = /^(?:what|how|which|can|suggest|propose|improve|\/capabilities)/i.test(command);
+  const parts = english ? [
+    chatConfigured ? 'My conversation model is configured; a live response is not yet verified by configuration alone.' : 'The conversation model is not configured here.',
+    'Use /architektura for the handbook, /cas for the server clock, /vypocitaj 12.5 * 4 for arithmetic, and /verify-tools for read-only checks.',
+    'I can prepare an HTML page, read allowed public documentation or public GitHub repository metadata, and prepare explicit HTTPS links with /open. These are separate portal tools, not unrestricted model access.',
+    'Settings shows configuration evidence, not proof of account authorization. Connect each service through its official authorization flow. Never paste passwords, API keys, cookies or recovery codes into chat.',
+    'This chat does not send emails, transfer money, deploy code or remotely control devices.'
+  ] : [
+    chatConfigured ? 'Mám nakonfigurovaný model pre rozhovor a písanie. Konfigurácia sama nepotvrdzuje živú odpoveď.' : 'Model na rozhovor tu nie je pripojený.',
+    'Použi /architektura pre príručku, /cas pre čas servera, /vypocitaj 12,5 * 4 pre výpočet a /over-nastroje pre kontrolu nástrojov bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
-    ...(scope && chatMemory(env)?.prepare && chatMemory(env)?.batch ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
-    ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
-    'Viem vytvoriť HTML súbor pre jednoduchú stránku bez zverejnenia.',
-    'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
+    'Viem pripraviť HTML súbor, prečítať povolenú verejnú dokumentáciu alebo údaje verejného GitHub repozitára a cez /open pripraviť odkaz na ručné otvorenie. To sú samostatné funkcie portálu, nie neobmedzený prístup modelu.',
+    'V Nastaveniach vidíš konfiguračný stav konektorov. Účty treba autorizovať cez oficiálne prihlásenie služby. Nikdy sem neposielaj heslá, API kľúče, cookies ani obnovovacie kódy.',
+    'Z tohto chatu neposielam e-maily, neplatím, nenasadzujem kód ani neovládam PC.',
   ];
-  return json({ status: 'capabilities-text', text: parts.join(' '),
+  if (!english && scope && chatMemory(env)?.prepare && chatMemory(env)?.batch) parts.push('Príkaz /memory vysvetlí ukladanie súkromnej poznámky.');
+  if (!english && hasDraft) parts.push('Vo formulári viem pripraviť návrh ponuky bez odoslania.');
+  return json({ status: 'capabilities-text', text: parts.join('\n\n'),
     source: { kind: 'runtime-configuration', chatConfigured, bridgeConfigured, hasDraft },
     actionReceipts: [] });
+}
+
+function workspaceAdvice(command) {
+  const normalized = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  const improvement = /^(?:(?:tak|cak|trinity)[, ]+)?(?:(?:mozes|mohla by si) (?:mi )?navrhnut|navrhni(?: mi)?)(?: nejake)?(?: komplexne)? (?:v[yi]lep[sz]enia|v[yi]lep[sz]ebia|zlepsenia)(?: pre (?:teba|seba|trinity|antigravity))?[.!?]*$/u.test(normalized);
+  const english = /^(?:can you |could you |please )?(?:suggest|propose) (?:some |comprehensive )?(?:improvements|upgrades)(?: for (?:yourself|trinity|antigravity))?[.!?]*$/i.test(command.trim());
+  if (!improvement && !english) return null;
+  return english
+    ? 'My proposed priorities (not yet implemented):\n1. Stabilize chat and show specific model errors.\n2. Verify each connector with official account authorization.\n3. Build a persistent browser and GitHub workroom with reviewable tasks.\n4. Add an auditable trainer and bounded agent queue.\n5. Validate Hustle with one paid customer. No changes were executed.'
+    : 'Moje priority na vylepšenie Trinity (návrh, nie hotová práca):\n1. Stabilný chat s konkrétnou diagnostikou chýb modelu.\n2. Konektory s reálnym overením účtov a bezpečným prihlásením.\n3. Pracovňa s prehliadačom, GitHubom a rozpracovanými úlohami.\n4. Tréner, ktorý meria učenie, a bezpečne ohraničená fronta agentov.\n5. Hustle: jedna reálne zaplatená zákazka.\nNič som nezmenila ani nenasadila. Ide o plán.';
 }
 
 const opsScope = (env, verifiedEmail) => {
@@ -872,7 +896,15 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
   }
   if (capabilitiesQuestion.test(command)) {
-    return chatCapabilities(env, scope);
+    return chatCapabilities(env, scope, command);
+  }
+  if (scope && env.REBUILD_MODE === 'access-portal') {
+    const normalized = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+    if (/^(?:ako (?:to umoznit|ta pripojit|ti povolit)|ako (?:mozem|viem) (?:ta pripojit|ti povolit)|aky je tvoj rozsah prace|what can you do|how (?:can i|do i) (?:enable|connect|authorize) you|\/capabilities)(?:[.!? ]|$)/u.test(normalized)) {
+      return chatCapabilities(env, scope, command);
+    }
+    const advice = workspaceAdvice(command);
+    if (advice) return json({ status:'module-text', text: advice, source:{kind:'documented-roadmap-advice'}, actionReceipts:[] });
   }
   if (pcQuestion.test(command)) {
     const state = await getBridgeState(env);

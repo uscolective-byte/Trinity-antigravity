@@ -16,6 +16,7 @@ async function browser(fetch) {
       set textContent(value) { this.text = value; this.children = []; },
       get textContent() { return this.text ?? ''; },
       append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
       addEventListener(name, fn) { this.events[name] = fn; },
       setAttribute() {},
       focus() {},
@@ -24,6 +25,7 @@ async function browser(fetch) {
   }
   const elements = new Map();
   const document = {
+    documentElement: { lang: 'en' },
     querySelector(selector) {
       if (selector === '#local-profile' || selector.startsWith('#voice')) return null;
       if (!elements.has(selector)) elements.set(selector, element(selector));
@@ -98,7 +100,16 @@ test('a successful HTTP status without a chat answer restores the draft without 
     ui.submit('Moja rozpracovaná správa');
     await new Promise(setImmediate);
     assert.equal(ui.field.value, 'Moja rozpracovaná správa');
-    assert.match(ui.result.textContent, /Odpoveď nie je dostupná/);
+    assert.match(ui.result.textContent, /The response is unavailable/);
     assert.equal(calls, 1);
   }
+});
+
+
+test('specific model failure is displayed and the draft can be retried', async () => {
+  const ui=await browser(async()=>Response.json({status:'chat-unavailable',reason:'inference-unavailable',actionReceipts:[]},{status:503}));
+  ui.submit('Vysvetli kinematiku');
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.match(ui.result.textContent,/The model is unavailable/);
+  assert.equal(ui.field.value,'Vysvetli kinematiku');
 });

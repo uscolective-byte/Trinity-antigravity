@@ -55,11 +55,13 @@ export default {
           body: JSON.stringify(history.length ? { message, history } : { message }),
         });
         const outcome = await inference.fetch(internal, env);
-        if (outcome.status === 502) {
-          const denied = await outcome.json();
-          return denied?.error === 'unverified-action-claim' ? { kind: 'blocked-action-claim' } : null;
+        if (!outcome.ok) {
+          const denied = await outcome.json().catch(() => null);
+          if (denied?.error === 'unverified-action-claim') return { kind: 'blocked-action-claim' };
+          const reason = ['inference-timeout','inference-unavailable','invalid-inference-output'].includes(denied?.error)
+            ? denied.error : 'inference-unavailable';
+          return { kind: 'chat-unavailable', reason };
         }
-        if (!outcome.ok) { await outcome.body?.cancel(); return null; }
         return outcome.json();
       },
     });

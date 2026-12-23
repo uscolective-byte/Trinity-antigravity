@@ -7,7 +7,7 @@ import { Miniflare } from 'miniflare';
 
 const root = new URL('../../../', import.meta.url);
 const mainModule = 'Trinity/src/index.rebuild.js';
-const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-tool-check.mjs', 'Trinity/src/trinity-voice.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/matrix-face.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-public-reader.mjs', 'Trinity/src/rebuild-web-intent.mjs', 'Trinity/src/rebuild-phone-ui.mjs', 'Trinity/src/rebuild-voice-session.mjs', 'Trinity/src/rebuild-archive.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
+const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/rebuild-github-approval.mjs', 'Trinity/src/rebuild-github-draft-pr.mjs', 'Trinity/src/rebuild-github-writer.mjs', 'Trinity/src/rebuild-theme.mjs', 'Trinity/src/rebuild-memory.mjs', 'Trinity/src/rebuild-tools.mjs', 'Trinity/src/rebuild-tool-check.mjs', 'Trinity/src/rebuild-connection-status.mjs', 'Trinity/src/trinity-voice.mjs', 'Trinity/src/rebuild-web-builder.mjs', 'Trinity/src/rebuild-private-note.mjs', 'Trinity/src/rebuild-portal-ui.mjs', 'Trinity/src/matrix-face.mjs', 'Trinity/src/rebuild-ops-tickets.mjs', 'Trinity/src/rebuild-ops-ui.mjs', 'Trinity/src/rebuild-wallet.mjs', 'Trinity/src/rebuild-mobile.mjs', 'Trinity/src/rebuild-public-reader.mjs', 'Trinity/src/rebuild-web-intent.mjs', 'Trinity/src/rebuild-phone-ui.mjs', 'Trinity/src/rebuild-voice-session.mjs', 'Trinity/src/rebuild-archive.mjs', 'Trinity/src/rebuild-access.js', 'Trinity/src/rebuild-bridge-status.js', 'Trinity/src/rebuild-hustle-brief.mjs', ...[
   'src/workers/core-v2-candidate.mjs',
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',
@@ -45,7 +45,7 @@ test('workerd: independent home, learning, catalog and unavailable inference', a
     body: JSON.stringify({ message: 'Ahoj' }),
   });
   assert.equal(chat.status, 503);
-  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', actionReceipts: [] });
+  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', reason: 'inference-unavailable', actionReceipts: [] });
   assert.equal((await worker.fetch('https://auru.space/')).status, 404);
 });
 
@@ -130,3 +130,4 @@ test('workerd: reviewed record read through an isolated R2 runtime binding',asyn
   assert.equal(archiveCheck(await health()).status,'unverified');
   await bucket.delete(objectKey);
 });
+

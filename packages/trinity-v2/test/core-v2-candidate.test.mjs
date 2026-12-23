@@ -35,7 +35,7 @@ test('workerd: planning can return a draft but never executes or creates a recei
 test('workerd: no provider is reported as unavailable; unsupported operations are rejected', async () => {
   const chat = await post({ kind: 'chat', message: 'Ahoj' });
   assert.equal(chat.status, 503);
-  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', actionReceipts: [] });
+  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', reason: 'inference-unavailable', actionReceipts: [] });
   assert.equal((await post({ kind: 'execute' })).status, 400);
 });
 test('workerd: body bounds and method checks', async () => {
@@ -70,3 +70,4 @@ test('workerd: clients cannot inject old memory, tool state or receipts into onb
     { kind: 'lesson', id: '__proto__' },
   ]) assert.equal((await post(body)).status, 400);
 });
+
