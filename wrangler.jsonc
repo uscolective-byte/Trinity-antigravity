@@ -168,6 +168,10 @@
   ],
   "r2_buckets": [
     {
+      "binding": "DEV_SITE_PREVIEWS",
+      "bucket_name": "trinity-development-artifacts"
+    },
+    {
       "binding": "ARTIFACTS",
       "bucket_name": "trinity-artifacts"
     },
