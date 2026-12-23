@@ -41,7 +41,11 @@ export async function serveProductionWorkspace(request, env, ctx, workspace, adv
     for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
     // Only an enumerated boolean manifest, never credentials or service bindings.
     if (url.pathname === '/settings') scoped.CONNECTOR_READINESS = connectionEvidence(env);
-    if (url.pathname === '/api/workspace/chat' && advisoryTeam) scoped.advisoryTeam = advisoryTeam;
+    if (url.pathname === '/api/workspace/chat') {
+      if (advisoryTeam) scoped.advisoryTeam = advisoryTeam;
+      // Only the explicit owner-verified workspace chat can reach the isolated preview bucket.
+      if (env.DEV_SITE_PREVIEWS !== undefined) scoped.DEV_SITE_PREVIEWS = env.DEV_SITE_PREVIEWS;
+    }
     const result = await workspace.fetch(request, scoped, ctx);
     const response = new Response(result.body, result);
     response.headers.set('x-trinity-workspace-runtime', 'main-worker');

@@ -4,6 +4,7 @@ import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
+import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
@@ -411,7 +412,7 @@ async function sendMessage(message, useDraft) {
         ? uiCopy("Model navrhol nepotvrdenú vykonanú akciu. Nič som neodoslala ani nezmenila. Skús otázku formulovať ako návrh.","The model made an unverified action claim. Nothing was sent or changed. Ask for a proposal instead.")
         : reply.status === 'chat-unavailable' && inferenceMessage ? inferenceMessage
         : uiCopy("Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.","The response is unavailable or could not be displayed safely.");
-    if (res.ok && reply.status === 'module-text' && reply.next === 'workspace-link' && reply.source?.kind === 'navigation-handoff') {
+    if (res.ok && reply.status === 'module-text' && reply.next === 'workspace-link' && ['navigation-handoff','generated-dev-preview'].includes(reply.source?.kind)) {
       const target = (${navigationTarget.toString()})(reply.source.url);
       if (target) {
         const shortcut = document.createElement('a');
@@ -747,6 +748,13 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  const uscIntent = /^(?:\/web-preview\s+usc|(?:trinity[, ]+)?(?:vytvor|postav|create|build)(?:\s+mi)?\s+(?:web(?:ovú stránku)?|website|site)\s+(?:pre\s+|for\s+)?(?:usc|underground street collective)(?:\s+na\s+auru\.dev)?[.!]?)$/iu;
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscIntent.test(command)) {
+    const outcome=await publishUSC(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin')});
+    if(outcome.state==='stored-private-preview')return json({status:'module-text',text:'Vytvorila som a uložila súkromný demo web USC na auru.dev. Otvor náhľad; živé zobrazenie ešte nebolo overené. Bez predaja alebo rezervácií.',next:'workspace-link',source:{kind:'generated-dev-preview',url:outcome.url},actionReceipts:[outcome.receipt]});
+    return json({status:'module-text',text:'Náhľad USC sa nevytvoril. '+({'owner-required':'Potrebná overená relácia vlastníka.','dev-storage-unconfigured':'Vývojové úložisko nie je pripojené.','dev-storage-unverified':'Uloženie sa nepodarilo overiť.','dev-storage-unavailable':'Vývojové úložisko neodpovedalo.'})[outcome.state],actionReceipts:[]});
+  }
+
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
@@ -1094,6 +1102,11 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    if (env.REBUILD_MODE === 'access-training' && path === '/sites/preview/usc') {
+      const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
+      return serveUSC(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
+    }
+
     const github = await handleGitHubWorkspace(request,url,prefix,env,opsScope(env,verifiedEmail));
     if(github)return github;
     const note = handlePrivateNote(request, url, prefix);
