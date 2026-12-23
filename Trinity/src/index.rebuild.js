@@ -5,6 +5,7 @@ import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
 import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
+import { uscRetestCommand, publishUSCRetest, serveUSCRetest } from './rebuild-usc-retest.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
@@ -748,6 +749,15 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscRetestCommand.test(command)) {
+    const outcome=await publishUSCRetest(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin'),generateCopy:async message=>{
+      const response=await coreRequest({kind:'chat',message},env);
+      if(!response.ok){await response.body?.cancel();return null;}
+      const data=await response.json();return data.status==='generated-text'?data.text:null;
+    }});
+    if(outcome.state==='stored-private-preview')return json({status:'module-text',text:'Uložila som nový súkromný USC opravný náhľad: 6 samostatných stránok, 6 AI ilustračných vizuálov a demo košík. '+(outcome.receipt.generator==='model'?'Model vytvoril texty, stránky vykreslil nástroj.':'Model nevytvoril platný textový návrh; použila som pripravené texty. Samostatná tvorba modelom neprešla.')+' Živé zobrazenie treba overiť.',next:'workspace-link',source:{kind:'generated-dev-preview',url:outcome.url},actionReceipts:[outcome.receipt]});
+    return json({status:'module-text',text:'Opravný náhľad sa nepodarilo uložiť a overiť: '+outcome.state+'.',actionReceipts:[]});
+  }
   const uscIntent = /^(?:\/web-preview\s+usc|(?:trinity[, ]+)?(?:vytvor|postav|create|build)(?:\s+mi)?\s+(?:web(?:ovú stránku)?|website|site)\s+(?:pre\s+|for\s+)?(?:usc|underground street collective)(?:\s+na\s+auru\.dev)?[.!]?)$/iu;
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscIntent.test(command)) {
     const outcome=await publishUSC(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin')});
@@ -1107,6 +1117,10 @@ export default {
       return serveUSC(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
     }
 
+    if (env.REBUILD_MODE === 'access-training' && path.startsWith('/sites/preview/usc-retest/')) {
+      const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
+      return serveUSCRetest(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
+    }
     const github = await handleGitHubWorkspace(request,url,prefix,env,opsScope(env,verifiedEmail));
     if(github)return github;
     const note = handlePrivateNote(request, url, prefix);
