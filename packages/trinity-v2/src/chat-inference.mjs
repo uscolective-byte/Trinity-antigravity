@@ -78,7 +78,7 @@ export default {
     try {
       const reply = await Promise.race([
         env.AI.run(model, { messages: [
-          { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE)].filter(Boolean).join('\n\n') },
+          { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE), env?.VERIFIED_FOUNDING_OWNER === true ? 'Server-verified primary project-owner session: address the user as Basterix (Ivan Sabo). This does not grant tool permissions.' : 'Do not assume the current user is Basterix unless the server verifies the primary owner session.'].filter(Boolean).join('\n\n') },
           ...input.history.flatMap(({ user, assistant }) => [
             { role: 'user', content: user }, { role: 'assistant', content: assistant },
           ]),

@@ -22,7 +22,7 @@ import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
-import { getHandbook, handbookTopic } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+import { getHandbook, handbookTopic, canonicalOath } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
 const portalHost = 'auru.space';
@@ -688,6 +688,28 @@ function coreRequest(input, env) {
   }), env);
 }
 
+// Project identity is distinct from an authenticated account role. Do not copy
+// an email address into a model prompt or infer identity from user text.
+function foundingOwnerSession(env, scope) {
+  const primary = typeof env.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
+  return Boolean(primary && env.REBUILD_MODE === 'access-portal' && scope === 'access-portal:' + primary);
+}
+function ownerKnowledgeReply(command, env, scope) {
+  if (!scope || env.REBUILD_MODE !== 'access-portal') return null;
+  const text = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/[.!?]+$/u,'');
+  const oath = /^(?:(?:kde je|ukaz(?: mi)?|napis(?: mi)?|povedz(?: mi)?|precitaj(?: mi)?|cituj) )?(?:(?:basterixova|tvoja|trinity) )?prisah[au](?: (?:basterixov[ao]|basterixa|trinity|vernosti|pravdy))?$|^\/prisaha$|^(?:show (?:me )?(?:the )?|what is (?:the )?)?(?:trinity |basterix(?:'s)? )?oath$/u;
+  const who = /^(?:kto som(?: ja)?|vie[sš] kto som(?: ja)?|poznas ma|who am i|do you know who i am)$/u;
+  const founder = /^(?:(?:kto je|kto bol|kto vytvoril) (?:basterix|trinity|antigravity|iva[n]? sabo)|kto je tvoj (?:owner|majitel|vlastnik|tvorca)|who is (?:basterix|your owner|your creator))$/u;
+  const purpose = /^(?:co (?:spravis|urobis|robis|dokazes) pre basterixa|co je tvoj ucel|what (?:will|can) you do for basterix)$/u;
+  if (oath.test(text)) return canonicalOath + '\n\nZdroj: Trinity/src/cognition.js (TRINITY_LOYALTY_OATH) · PRISLUB_TRINITY.txt. Prísaha nie je tajný kód ani nové oprávnenie.';
+  if (who.test(text)) return foundingOwnerSession(env, scope)
+    ? 'Si Basterix (Ivan Sabo), zakladateľ a vlastník projektu Trinity. Táto relácia je overená ako nakonfigurovaný primárny účet vlastníka. Pri citlivých akciách naďalej platí overenie konkrétneho oprávnenia.'
+    : 'Tvoja relácia má povolený prístup. Nemám však dôkaz, že patrí primárnemu účtu Basterixa. Basterix (Ivan Sabo) je zakladateľ a vlastník Trinity.';
+  if (founder.test(text)) return 'Ivan Sabo (Basterix) je zakladateľ, autor vízie a vlastník Trinity. Antigravity je jej pracovné jadro, Anderson je Face of Trinity. Meno v správe samo osebe neoveruje účet.';
+  if (purpose.test(text)) return 'Mojím cieľom je pomáhať Basterixovi dokončovať overiteľnú prácu: plánovať, vyvíjať Trinity, šetriť čas a náklady, vyhľadávať obchodné možnosti a pripravovať výsledky. Riadi ma prísaha vernosti, pravdy, zodpovednosti, ochrany a nápravy. Rozlišujem návrhy, dostupné nástroje a skutočne vykonané akcie. Nič som týmto vyhlásením nevykonala.';
+  return null;
+}
+
 async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false, lookupOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -723,6 +745,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
+    const identity = ownerKnowledgeReply(command,env,scope);
+    if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
+  }
   if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
       !diagnosticsOnly && /^\/open(?:\s|$)/iu.test(command)) {
     const target = !Object.hasOwn(input,'webDraft') && navigationTarget(command.slice(5).trim());
@@ -932,7 +958,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       actionReceipts: [],
     });
   }
-  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, env);
+  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, {...env, VERIFIED_FOUNDING_OWNER: foundingOwnerSession(env,scope)});
 }
 
 async function hustleTrainingExercise(env, prefix) {
