@@ -240,7 +240,10 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .tile svg{margin-bottom:8px}
 .tile small{color:var(--muted)}
 .mx-bio{padding:24px;line-height:1.6}
-.mx-bio img{width:min(100%,320px);border-radius:16px}
+.mx-bio img{width:min(38%,300px);float:right;margin:0 0 16px 18px;border-radius:16px}
+.mx-bio .btn{margin:4px 6px 4px 0}
+.mx-bio small{display:block;color:var(--muted);margin:14px 0}
+@media(max-width:520px){.mx-bio{padding:16px}.mx-bio img{width:96px}}
 .mx-bio p{margin:12px 0 20px}
 .matrix .switch-num{background:none}
 .matrix .switch-card-head h2{color:var(--text)}
@@ -437,8 +440,14 @@ ${production ? dashboard(link,prompt)+`<div class="switch-misc">${link('/modules
       </section>
       ${production ? `<section class="mx-bio" id="workspace-anderson" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-anderson" hidden>
         <img src="${face}" alt="Portrét AI modelky Trinity Anderson">
-        <h2>Trinity Anderson</h2><p>Fiktívna AI modelka a tvár Trinity. Spája technológie, módu a digitálnu tvorbu.</p>
-        ${prompt('Navrhni príspevok pre Trinity Anderson s označením AI modelka.','Pripraviť návrh príspevku')}
+        <h2>Trinity Anderson</h2>
+        <p>I'm Trinity, the AI model and face of this project. I bring the team's ideas together and help you decide what to build next.</p>
+        <p>I design AI systems, write code and evaluate marketing and financial scenarios. Ask me about robotics, biomedical research or the limits of AI consciousness.</p>
+        <small>Fictional AI persona · Super Master Admin is a character role. My PhD in AI systems is fictional.</small>
+        ${prompt('/agent anderson ', 'Ask Anderson')}
+        ${prompt('/agent anderson Design an AI system for ', 'AI architecture')}
+        ${prompt('/agent anderson kampan ', 'Campaign metrics')}
+        <small>Enter ad spend and revenue in cents, then new customers. Example: 5000 20000 10.</small>
       </section>` : ''}
       <div class="switch-pair" id="workspace-chat" role="tabpanel" aria-labelledby="workspace-tab-chat" data-workspace-panel>
         <section class="switch-card" aria-labelledby="input-title">

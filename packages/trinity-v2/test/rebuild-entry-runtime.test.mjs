@@ -12,7 +12,7 @@ const paths = [mainModule, 'Trinity/src/rebuild-github-ui.mjs', 'Trinity/src/reb
   'src/workers/truth-verifier.mjs',
   'src/chat-inference.mjs',
   'src/lib/trinity-core-v2.mjs',
-  'src/lib/foundation.mjs',
+  'src/lib/foundation.mjs', 'src/lib/expertise.mjs',
   'src/lib/rebuild-knowledge.mjs',
   'src/lib/advisory-planner.mjs',
   'src/lib/tool-catalog.mjs',

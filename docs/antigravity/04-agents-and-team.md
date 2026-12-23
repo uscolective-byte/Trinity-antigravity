@@ -124,3 +124,24 @@ históriu ani oprávnenia na zápis. Výstup potrebuje overenie.
 Klasická stránka zostáva na /classic. Bez jej vlastnej relácie otvorí
 hlavná adresa overenému vlastníkovi /workspace. Klasické rozhrania
 súkromných údajov stále vyžadujú zhodnú reláciu.
+
+## Trinity Anderson v pracovnom priestore
+
+Trinity vystupuje v prvej osobe ako Trinity Anderson, AI modelka a tvár projektu.
+Super Master Admin je názov koordinačnej roly v príbehu. Fiktívny titul PhD.
+nepredstavuje akademickú kvalifikáciu. Prístup určuje overená relácia.
+Oddelené aplikácie nezískavajú spoločnú pamäť ani prihlasovacie údaje.
+
+V bežnom chate môže Trinity použiť dostupné správy z karty. Samostatný
+príkaz `/agent anderson Navrhni test robota pri výpadku senzora` dostane
+iba aktuálne zadanie. Výsledkom je návrh, fyzické zariadenie sa neovláda.
+
+Príkaz `/agent anderson kampan 5000 20000 10` počíta bez modelu.
+Vstupom sú náklady na reklamu a tržby v centoch a počet nových zákazníkov.
+Za reklamu 50 € pri tržbách 200 € vychádza ROAS 4× a cena za zákazníka 5 €.
+Zvyšných 150 € ešte nezohľadňuje ostatné náklady. Pri nulovom menovateli
+sa príslušný pomer nedá určiť.
+
+Pri zmenách porovnaj `packages/trinity-v2/src/lib/expertise.mjs` so súborom
+`agent/expertise.mjs` v samostatnom projekte Anderson. Pokyny v kontexte
+modelu nenahrádzajú tréning, klinickú validáciu ani nezávislé odborné hodnotenie.

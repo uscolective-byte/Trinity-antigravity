@@ -28,3 +28,14 @@ test('workspace uses one registered role only after Access and origin checks',as
  assert.equal(calls,2);
  assert.match(prompt,/Coding master/);
 });
+
+test('Anderson uses local campaign arithmetic and never dispatches a payment',async()=>{
+ const run=async task=>(await (await advisoryTeam('/agent anderson kampan '+task,()=>assert.fail())).json());
+ assert.ok((await run('201 200 2')).text.includes('1.01 €'));
+ const result=await run('5000 20000 10');
+ assert.match(result.text,/4.00×.*5.00 €.*150.00 €/s);
+ assert.deepEqual(result.actionReceipts,[]);
+ assert.match((await run('0 0 0')).text,/neurčené/);
+ assert.match((await run('1 -1 3')).text,/Použi/);
+ assert.match(await advisoryTeam('/agent anderson Navrhni robot',m=>m),/Trinity Anderson/);
+});

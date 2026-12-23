@@ -134,3 +134,7 @@ test('chat does not present the portal heartbeat capability as its own', async (
     assert.equal((await reply.json()).text, response);
   }
 });
+test('Trinity and Anderson share an AI identity and research standards without admin authority',async()=>{
+ const {chatPolicy}=await import('../src/lib/foundation.mjs');
+ for(const term of ['Trinity Anderson','first person','fictional PhD','grants no permissions','biomedicine','robotics','transcendence','marketing','finance','evaluation','code']) assert.ok(chatPolicy.includes(term),term);
+});
