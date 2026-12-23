@@ -54,11 +54,11 @@ test('Legacy knowledge endpoint returns source-backed capabilities without calli
 });
 test('First-screen launchers link to real tools and never describe local encryption as chat',async()=>{
   const page=renderPortal('', 'access-portal', [], esc);
-  assert.match(page, /aria-label="Rýchly prístup k nástrojom"/);
+  assert.match(page, /aria-label="Tool shortcuts"/);
   assert.match(page, /href="\/learn\/hustle\?proposal=custom"[^>]*>Hustle/);
-  assert.match(page, /href="\/private-note\/"[^>]*>Súkromná poznámka/);
+  assert.match(page, /href="\/private-note\/"[^>]*>Private note/);
   assert.match(page, /href="\/web-builder"[^>]*>Web Builder/);
-  assert.match(page, /nejde o chat/);
+  assert.match(page, /not chat/);
   for (const path of ['/private-note/','/web-builder','/learn/hustle?proposal=custom']) {
     assert.equal((await portal.fetch(new Request('https://auru.space'+path),{REBUILD_MODE:'access-portal'})).status,403);
   }
@@ -224,10 +224,12 @@ test('Matrix dashboard is scoped to the verified portal, with drafts and an AI-l
   assert.equal(page.status,200);
   assert.match(page.headers.get('content-security-policy'),/img-src data:/);
   const markup=await page.text();
-  assert.match(markup,/Fiktívna AI modelka/);
+  assert.match(markup,/Virtual AI personality/);
+  assert.match(markup,/<html lang="en">/);
+  for (const label of ["Ask Trinity AI","Find a client","Build a website","Hustle","AI Studio","Domains","Wallet","Tetrakis","Connectors","Voice &amp; Calls","Self Evolve","Trinity Worker"]) assert.ok(markup.includes(label), label);
   assert.match(markup,/data:image\/webp;base64,/);
   for (const role of ['neo','qa','architect','planner','backend']) assert.ok(markup.includes('data-compose="/agent '+role+' "'));
-  for (const tab of ['chat','start','anderson','tools','profile']) {
+  for (const tab of ['chat','start','anderson','profile','settings']) {
     assert.equal(markup.split('id="workspace-'+tab+'"').length,2);
   }
   assert.ok(!renderPortal('', 'local-training', [], esc).includes('data:image/'));

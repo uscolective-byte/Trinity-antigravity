@@ -38,7 +38,7 @@ const htmlEscape = (s) => s.replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
 const html = (content, options = {}) => new Response(
-  '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity</title>' + (options.stylesheet ? '<link rel="stylesheet" href="' + options.stylesheet + '">' : '') + '<main>' + content + '</main></html>',
+  '<!doctype html><html lang="' + (options.lang === 'en' ? 'en' : 'sk') + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity</title>' + (options.stylesheet ? '<link rel="stylesheet" href="' + options.stylesheet + '">' : '') + '<main>' + content + '</main></html>',
   { status: options.status ?? 200, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
     'content-security-policy': headers['content-security-policy']
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
@@ -48,6 +48,7 @@ const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+
 const staticChat = `
 const resolveWebIntent = (${resolveWebIntent.toString()});
 const form = document.querySelector('#chat');
+const uiCopy = (sk,en) => document.documentElement?.lang === 'en' ? en : sk;
 const field = document.querySelector('#message');
 const result = document.querySelector('#result');
 const clear = document.querySelector('#clear-chat');
@@ -132,22 +133,22 @@ if (profileForm) {
       entries = next;
       active = selected;
       return true;
-    } catch { status.textContent = 'Prehliadač neumožnil uložiť profily.'; return false; }
+    } catch { status.textContent = uiCopy("Prehliadač neumožnil uložiť profily.","The browser could not save profiles."); return false; }
   };
   const renderProfile = () => {
     const current = entries.find((entry) => entry.id === active);
     name.value = current?.name ?? '';
     focus.value = current?.focus ?? 'all';
-    greeting.textContent = current ? 'Vitaj, ' + current.name + '.' : 'Vyber, na čom chceš pracovať.';
+    greeting.textContent = current ? uiCopy("Vitaj, ","Welcome, ") + current.name + '.' : uiCopy("Vyber, na čom chceš pracovať.","Welcome, Basterix.");
     document.querySelector('#profile-focus-label').textContent =
-      current?.focus && current.focus !== 'all' ? 'Zameranie: ' + focus.selectedOptions[0].textContent : '';
-    document.querySelector('#profile-save').textContent = current ? 'Uložiť zmeny' : 'Vytvoriť profil';
+      current?.focus && current.focus !== 'all' ? uiCopy("Zameranie: ","Focus: ") + focus.selectedOptions[0].textContent : '';
+    document.querySelector('#profile-save').textContent = current ? uiCopy("Uložiť zmeny","Save changes") : uiCopy("Vytvoriť profil","Create profile");
     remove.hidden = !current;
     add.hidden = !current || entries.length >= 6;
     picker.replaceChildren();
     const empty = document.createElement('option');
     empty.value = '';
-    empty.textContent = 'Nový pracovný profil';
+    empty.textContent = uiCopy("Nový pracovný profil","New workspace profile");
     empty.disabled = entries.length >= 6;
     picker.append(empty);
     for (const entry of entries) {
@@ -163,7 +164,7 @@ if (profileForm) {
     if (id && !entries.some((entry) => entry.id === id)) return;
     if (persist(entries, id)) {
       renderProfile();
-      status.textContent = id ? 'Profil je aktívny v tomto prehliadači.' : 'Vytvor nový pracovný profil.';
+      status.textContent = id ? uiCopy("Profil je aktívny v tomto prehliadači.","Profile is active in this browser.") : uiCopy("Vytvor nový pracovný profil.","Create a workspace profile.");
     } else picker.value = active;
   };
   picker.addEventListener('change', () => select(picker.value));
@@ -172,25 +173,25 @@ if (profileForm) {
     event.preventDefault();
     const clean = name.value.trim();
     if (!clean || clean.length > 48 || !validFocus(focus.value)) {
-      status.textContent = 'Zadaj prezývku (1 až 48 znakov) a vyber zameranie.';
+      status.textContent = uiCopy("Zadaj prezývku (1 až 48 znakov) a vyber zameranie.","Enter a nickname (1–48 characters) and choose a focus.");
       return;
     }
     if (!active && entries.length >= 6) {
-      status.textContent = 'V tomto prehliadači môžeš mať najviac šesť profilov.';
+      status.textContent = uiCopy("V tomto prehliadači môžeš mať najviac šesť profilov.","This browser supports up to six profiles.");
       return;
     }
     const id = active || crypto.randomUUID();
     const next = {id, name:clean, focus:focus.value};
     if (persist(active ? entries.map((entry) => entry.id === id ? next : entry) : [...entries, next], id)) {
       renderProfile();
-      status.textContent = 'Profil je uložený v tomto prehliadači.';
+      status.textContent = uiCopy("Profil je uložený v tomto prehliadači.","Profile saved in this browser.");
     }
   });
   remove.addEventListener('click', () => {
     const next = entries.filter((entry) => entry.id !== active);
     if (persist(next, next[0]?.id ?? '')) {
       renderProfile();
-      status.textContent = 'Lokálny profil bol odstránený.';
+      status.textContent = uiCopy("Lokálny profil bol odstránený.","Local profile removed.");
       (next.length ? picker : name).focus();
     }
   });
@@ -205,13 +206,13 @@ function showPageDownload(html) {
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = 'trinity-web.html';
-  link.textContent = 'Stiahnuť vytvorenú stránku HTML';
+  link.textContent = uiCopy("Stiahnuť vytvorenú stránku HTML","Download HTML page");
   result.append(document.createElement('br'), link);
 }
 
 function showLocalFilePicker() {
   const label = document.createElement('label');
-  label.append('Vyber textový súbor: ');
+  label.append(uiCopy("Vyber textový súbor: ","Choose a text file: "));
   const picker = document.createElement('input');
   picker.type = 'file';
   picker.accept = '.txt,.md,.csv,.log,.json';
@@ -223,12 +224,12 @@ function showLocalFilePicker() {
     preview.textContent = '';
     if (!file) return;
     if (!/[.](?:txt|md|csv|log|json)$/i.test(file.name) || file.size > 256 * 1024) {
-      preview.textContent = 'Vyber textový súbor do 256 KiB.';
+      preview.textContent = uiCopy("Vyber textový súbor do 256 KiB.","Choose a text file up to 256 KiB.");
       return;
     }
     picker.disabled = true;
     try { preview.textContent = await file.text(); }
-    catch { preview.textContent = 'Súbor sa nepodarilo prečítať.'; }
+    catch { preview.textContent = uiCopy("Súbor sa nepodarilo prečítať.","Could not read the file."); }
     finally { picker.disabled = false; }
   });
   label.append(picker);
@@ -266,12 +267,12 @@ form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
     if (busy) return;
     workspaceTabs('chat');
     if (field.value.trim()) {
-      composeStatus.textContent = 'Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.';
+      composeStatus.textContent = uiCopy("Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.","Your draft remains unchanged. Send or clear it first.");
       field.focus();
       return;
     }
     field.value = button.dataset.compose;
-    composeStatus.textContent = 'Príkaz je v zadaní. Zatiaľ sa neodoslal.';
+    composeStatus.textContent = uiCopy("Príkaz je v zadaní. Zatiaľ sa neodoslal.","Command added to the draft. It has not been sent.");
     field.focus();
   });
 });
@@ -288,7 +289,7 @@ async function sendMessage(message, useDraft) {
   send.disabled = true; clear.disabled = true; pc.disabled = true;
   composeStatus.textContent = '';
   if (previous) addTurn('Trinity', previous);
-  addTurn('Ty', useDraft ? message : 'Overiť stav PC');
+  addTurn(uiCopy("Ty","You"), useDraft ? message : uiCopy("Overiť stav PC","Check PC status"));
   const recent = [...history];
   const payload = () => JSON.stringify({
     message,
@@ -297,7 +298,7 @@ async function sendMessage(message, useDraft) {
   });
   while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();
   if (useDraft) field.value = '';
-  result.textContent = 'Čakám na odpoveď…';
+  result.textContent = uiCopy("Čakám na odpoveď…","Waiting for reply…");
   let restore = false;
   let timeout;
   let requestTimedOut = false;
@@ -322,26 +323,26 @@ async function sendMessage(message, useDraft) {
     if (!contentType.toLowerCase().includes('application/json') || res.redirected) {
       restore = true;
       result.textContent = res.redirected || res.status === 401 || res.status === 403
-        ? 'Prístup k chatu sa nepodarilo overiť.'
-        : 'Server nevrátil odpoveď chatu.';
+        ? uiCopy("Prístup k chatu sa nepodarilo overiť.","Could not verify access to chat.")
+        : uiCopy("Server nevrátil odpoveď chatu.","The server did not return a chat response.");
       return;
     }
     const reply = await res.json();
     if ((res.status === 401 || res.status === 403) && reply.status !== 'memory-text') {
       restore = true;
-      result.textContent = 'Prístup k chatu sa nepodarilo overiť.';
+      result.textContent = uiCopy("Prístup k chatu sa nepodarilo overiť.","Could not verify access to chat.");
       return;
     }
     const hasText = typeof reply.text === 'string' && reply.text.trim().length > 0;
     const answered = hasText && res.ok && ['memory-text', 'tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status);
     result.textContent = answered || (hasText && reply.status === 'memory-text')
       ? reply.text : reply.status === 'blocked-action-claim'
-        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
-        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
+        ? uiCopy("Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.","Nothing was sent or changed. This chat cannot execute actions.")
+        : uiCopy("Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.","The response is unavailable or could not be displayed safely.");
     if (res.ok && reply.status === 'module-text' && reply.next === 'github-workspace') {
       const shortcut = document.createElement('a');
       shortcut.href = new URL('github', location.href);
-      shortcut.textContent = 'Otvoriť návrh zmeny na GitHube';
+      shortcut.textContent = uiCopy("Otvoriť návrh zmeny na GitHube","Open GitHub change draft");
       result.append(document.createElement('br'), shortcut);
     }
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
@@ -362,14 +363,14 @@ async function sendMessage(message, useDraft) {
       summary.textContent = reply.text;
     } else if (!res.ok && message === '/pc') {
       summary.dataset.state = 'unverified';
-      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+      summary.textContent = uiCopy("Aktuálny stav sa nepodarilo overiť.","Could not verify current status.");
     }
   } catch {
     restore = true;
-    result.textContent = requestTimedOut ? 'Chat neodpovedal do 20 sekúnd. Skús správu odoslať neskôr.' : 'Spojenie s chatom zlyhalo.';
+    result.textContent = requestTimedOut ? uiCopy("Chat neodpovedal do 20 sekúnd. Skús správu odoslať neskôr.","Chat did not respond within 20 seconds. Try sending again later.") : uiCopy("Spojenie s chatom zlyhalo.","Chat connection failed.");
     if (message === '/pc') {
       summary.dataset.state = 'unverified';
-      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+      summary.textContent = uiCopy("Aktuálny stav sa nepodarilo overiť.","Could not verify current status.");
     }
   } finally {
     clearTimeout(timeout);
@@ -382,9 +383,9 @@ async function sendMessage(message, useDraft) {
       else {
         const details = document.createElement('details');
         const title = document.createElement('summary');
-        title.textContent = 'Zobraziť pôvodnú správu';
+        title.textContent = uiCopy("Zobraziť pôvodnú správu","Show original message");
         const recovered = document.createElement('textarea');
-        recovered.setAttribute('aria-label', 'Pôvodná správa');
+        recovered.setAttribute('aria-label', uiCopy("Pôvodná správa","Original message"));
         recovered.readOnly = true;
         recovered.rows = 3;
         recovered.value = message;
@@ -397,7 +398,7 @@ async function sendMessage(message, useDraft) {
 }
 `;
 const home = (prefix, mode) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
-  ({id,title:getLesson(id).title})), htmlEscape), {portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
+  ({id,title:getLesson(id).title})), htmlEscape), {lang:mode === 'access-portal' ? 'en' : 'sk',portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
 
 const bridgeLabels = {
   'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',

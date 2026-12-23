@@ -268,6 +268,35 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 .matrix .composer .actions .btn{padding-inline:5px;font-size:11px}
 }
 
+/* Approved English Control Center V4 — production scope only. */
+.matrix{--action:#bdff79;--line:#303747;--muted:#a0a9ba;--text:#f4f4f8;--inset:#10151e;background:radial-gradient(ellipse at 82% 0%,#233629,transparent 35%),#0b0d13}
+.matrix .switch-header{background:transparent;min-height:62px;margin-bottom:12px}
+.matrix .switch-id{font-size:clamp(13px,3vw,16px);letter-spacing:.13em}
+.matrix .switch-nav{display:none}
+.matrix .switch-start #profile-greeting,.matrix .switch-start #profile-focus-label{display:none}
+.matrix .mx-hero:before,.matrix .switch-output:before{display:none}
+.matrix .mx-hero{min-height:158px;margin:15px 0;background:#1a2030;border-color:#34404f;border-radius:20px;padding:18px}
+.matrix .mx-hero h2{font:650 clamp(20px,5vw,30px)/1.2 system-ui;max-width:none;letter-spacing:-.03em}
+.matrix .mx-hero p{margin-bottom:13px}.matrix .mx-hero img{width:43%}
+.matrix .mx-chat{margin:0 0 9px;border:0;border-radius:20px;background:linear-gradient(112deg,#bbff7d,#7edeb1);color:#10251c;padding:17px;min-height:84px;gap:14px}
+.matrix .mx-chat:hover{background:#c9ff99;color:#10251c}
+.matrix .mx-chat>svg{flex:none;color:#153626}.matrix .mx-chat>.v4-label{margin:0;color:#10251c}.matrix .mx-chat>.v4-label strong{font-size:19px;color:#10251c}.matrix .mx-chat>.v4-label small{color:#27483b}.matrix .mx-chat>span:last-child{color:#153626}
+.v4-greeting{margin:12px 0 15px}.v4-greeting small{font-weight:750;color:#a6db8c;letter-spacing:.13em;font-size:10px}.matrix .v4-greeting h2{font-size:clamp(27px,6vw,43px);line-height:1.13;color:var(--text);margin:7px 0 5px;letter-spacing:-.04em}.v4-greeting p{color:var(--muted)}
+.matrix .v4-quick .btn small{color:#a7bba9;font-size:10px;font-weight:450}.v4-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.matrix .v4-quick .btn{display:flex;flex-direction:column;align-items:flex-start;font-size:12px;text-align:left;background:#17241e;border-color:#3c4d48}
+.matrix .v4-heading,.matrix .v4-group h2{font:700 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#aeb8c9;margin:21px 0 8px}
+.v4-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.matrix .v4-overview .btn,.v4-overview summary{min-height:53px;padding:8px 3px;text-align:center;display:grid;place-items:center;background:#18202a;border:0;border-radius:12px;font-size:12px;color:#e5eaf2}
+.v4-overview .v4-cap p{position:absolute;z-index:3;max-width:250px;padding:10px;background:#1c2330;border:1px solid var(--line);border-radius:8px}
+.v4-groups{display:grid;gap:0}.v4-list{border:1px solid #2a3240;border-radius:16px;background:#131821;overflow:hidden}
+.v4-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;min-height:66px;background:transparent;color:var(--text);border:0;border-bottom:1px solid #2a3240;text-align:left;text-decoration:none;list-style:none}
+.v4-item:hover,.v4-item:focus-visible{background:#202a35}.v4-item:last-child,.v4-cap:last-child .v4-item{border-bottom:0}
+.v4-cap summary{cursor:pointer;list-style:none}.v4-cap summary::-webkit-details-marker{display:none}.v4-cap p{padding:10px 12px;color:#a0a9ba;font-size:13px}
+.v4-icon{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:10px;background:#293b33;color:#bdff79;font-size:18px}
+.v4-label{display:flex;flex-direction:column;gap:2px;min-width:0}.v4-label strong{font-size:14px}.v4-label small{color:#a6b2c5;font-size:11px;overflow-wrap:anywhere}.v4-chevron{margin-left:auto;color:#98b3aa;font-size:22px}
+.matrix .switch-tabs{background:#11151ffb;border-color:#303747}.matrix .switch-tabs .btn[aria-selected=true]{background:#29392e;color:#bdff79;text-shadow:none}.matrix .switch-tabs .btn{color:#adb8ca}
+.matrix .switch-profile .v4-list{display:grid;gap:7px;padding:10px}
+@media(min-width:850px){.v4-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}}
+@media(max-width:350px){.matrix .v4-quick .btn,.matrix .v4-overview .btn,.v4-overview summary{font-size:11px}.matrix .switch-tabs .btn{font-size:10px}}
+
 `;
 
 const paths = {
@@ -279,38 +308,82 @@ const paths = {
   team:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6',
   code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
   plan:'M5 4h14v17H5z M9 2h6v4H9z M8 13l3 3 5-6',
+  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2m10-10 2-2',
   logo:'M12 2C-2 17 10 23 22 17C17 1 3 7 2 17C15 24 26 15 12 2Z M12 7l6 10H6Z',
 };
 const icon = key => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
-function dashboard(){
-  const tile = (key,title,detail,attrs)=>'<button type="button" class="tile" '+attrs+'>'+icon(key)+'<strong>'+title+'</strong><small>'+detail+'</small></button>';
-  return `<div class="mx-hero">
-    <img alt="" src="${face}">
-    <div><small>FACE OF TRINITY</small><h2>Trinity Anderson</h2><p>Fiktívna AI modelka</p>
-    <button class="btn primary" data-workspace-open="anderson">Otvoriť profil　›</button></div>
-  </div>
-  <button class="mx-chat" data-workspace-open="chat">${icon('chat')} <strong>Napísať Trinity</strong><span>→</span></button>
-  <div class="mx-grid">
-    ${tile('team','Agenti','Zobraziť tím','data-compose="/tim"')}
-    ${tile('code','AI Studio','Vývoj s Neom','data-compose="/agent neo "')}
-    ${tile('plan','Plánovanie','Rozdeliť úlohu','data-compose="/agent planner "')}
-    ${tile('tools','Nástroje','Web, výpočty a ďalšie','data-workspace-open="tools"')}
-  </div>`;
+function dashboard(link, prompt){
+  const item = (glyph, title, detail, action) => {
+    const body = '<span class="v4-icon" aria-hidden="true">'+glyph+'</span><span class="v4-label"><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true" class="v4-chevron">›</span>';
+    return action.href ? link(action.href, body, ' class="v4-item"') :
+      '<details class="v4-cap"><summary class="v4-item">'+body+'</summary><p>'+action.note+'</p></details>';
+  };
+  const group = (title, items) => '<section class="v4-group"><h2>'+title+'</h2><div class="v4-list">'+items.join('')+'</div></section>';
+  return `<div class="v4-greeting"><small>ANTIGRAVITY / CONTROL CENTER</small><h2 id="v4-welcome">Welcome, Basterix.</h2><p>What are we building today?</p></div>
+    <button class="mx-chat" data-workspace-open="chat">${icon('chat')} <span class="v4-label"><strong>Ask Trinity AI</strong><small>One assistant for your entire workspace.</small><small>Open chat →</small></span><span aria-hidden="true">→</span></button>
+    <div class="v4-quick">${link('/learn/hustle?proposal=custom','Find a client ↗<small>Proposal draft</small>',' class="btn"')}${link('/web-builder','Build a website ✧<small>HTML builder</small>',' class="btn"')}</div>
+    <div class="mx-hero"><img alt="" src="${face}"><div><small>FACE OF TRINITY</small><h2>Trinity Anderson</h2><p>Virtual AI personality</p><button class="btn primary" data-workspace-open="anderson">Open profile ›</button></div></div>
+    <h2 class="v4-heading">AT A GLANCE</h2><div class="v4-overview">
+      ${prompt('/tim','Agents')}
+      <details class="v4-cap"><summary>Inbox</summary><p>Classic owner session required. ${link('/classic/email-triage','Open Email Triage')}</p></details>
+      <details class="v4-cap"><summary>Revenue</summary><p>No verified revenue feed connected here. No balance is inferred.</p></details>
+      ${link('/ops','Tasks',' class="btn"')}
+    </div>
+    <div class="v4-groups">
+      ${group('BUILD &amp; EARN',[
+        item('↗','Hustle','Proposal draft · no automatic outreach',{href:'/learn/hustle?proposal=custom'}),
+        item('✧','AI Studio','Website builder · HTML export',{href:'/web-builder'}),
+        item('◎','Domains','Classic owner session required',{note:'Domain catalogue and DNS management are not connected in this workspace. No domain is registered here.'})
+      ])}
+      ${group('FINANCE',[
+        item('▣','Wallet','Read-only training · no live balance',{href:'/modules#wallet'}),
+        item('◇','Tetrakis','Planned · no live token connection',{note:'Internal credits, subscriptions and cryptocurrency are not connected in this workspace.'})
+      ])}
+      ${group('SYSTEM &amp; CONNECTIONS',[
+        item('⬡','Trinity Worker','Operations and evidence',{href:'/ops'}),
+        item('⟳','Self Evolve','Development review · no self-deploy',{href:'/ops'}),
+        item('↔','Connectors','Connection catalogue · authorization required',{href:'/settings'}),
+        item('♫','Voice &amp; Calls','Voice chat · device dialling only',{href:'/voice'})
+      ])}
+    </div>
+    <details class="switch-fold"><summary>Agent shortcuts</summary><div class="switch-misc">${prompt('/agent neo ','Neo · development')}${prompt('/agent planner ','Planner · tasks')}</div></details>`;
 }
 
 export function renderPortal(prefix, mode, lessons, escape) {
   const local = mode === 'local-training';
   const production = mode === 'access-portal';
-  const label = production ? 'Produkcia' : local ? 'Lokálne' : 'Tréning';
+  const label = production ? 'Production' : local ? 'Lokálne' : 'Tréning';
   const link = (href, title, extra = '') => '<a href="' + prefix + href + '"' + extra + '>' + title + '</a>';
-  const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
+  const ownerLinks = local ? '' : production ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
   const moduleLink = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>', ' class="switch-module btn"');
-  const tabs = production ? ['chat','start','anderson','tools','profile'] : ['start','chat','tools','profile'];
-  const labels = production ? ['Chat','Dashboard','Anderson','Nástroje','Profil'] : ['Štart','Chat','Nástroje','Profil'];
-  return `<div class="switchboard${production ? ' matrix' : ''}">
+  const tabs = production ? ['chat','start','anderson','profile','settings'] : ['start','chat','tools','profile'];
+  const labels = production ? ['Chat','Dashboard','Anderson','Profile','Settings'] : ['Štart','Chat','Nástroje','Profil'];
+  const toolRack = `      <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
+        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
+        <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
+          <section class="switch-lane"><h3>Overiť</h3>
+            ${prompt('/over-nastroje','Overiť nástroje')}
+            ${prompt('/cas','Čas servera')}
+            ${prompt('/vypocitaj ','Kalkulačka')}
+          </section>
+          <section class="switch-lane"><h3>Čítať</h3>
+            ${prompt('/architektura legacy','Pôvodná Trinity')}
+            ${prompt('/archiv trinity','Historický archív')}
+            ${prompt('/repo cloudflare/workers-sdk','Verejný GitHub')}
+            ${prompt('/precitaj https://developers.cloudflare.com/workers/','Verejná stránka')}
+          </section>
+          <section class="switch-lane"><h3>Vytvoriť</h3>
+            ${moduleLink('/web-builder','Web Builder','Vytvorí HTML')}
+            ${local ? '' : moduleLink('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
+            ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
+          </section>
+        </div>
+      </section>
+`;
+  const markup = `<div class="switchboard${production ? ' matrix' : ''}">
     <header class="switch-header">
-      ${link(production ? '/workspace' : '/', production ? icon('logo')+' Trinity' : '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
+      ${link(production ? '/workspace' : '/', production ? icon('logo')+' Antigravity' : '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
       <span class="switch-mode">${label}</span>
       <nav class="switch-nav" aria-label="Hlavná navigácia">
         ${ownerLinks}${link('/handbook', 'Príručka Trinity')}
@@ -354,7 +427,7 @@ export function renderPortal(prefix, mode, lessons, escape) {
       <section class="switch-start" id="workspace-start" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-start" hidden>
         <h2 id="profile-greeting">Vyber, na čom chceš pracovať.</h2>
         <p id="profile-focus-label"></p>
-${production ? dashboard() : `        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
+${production ? dashboard(link,prompt)+`<div class="switch-misc">${link('/modules','More tools and modules',' class="btn"')}</div>` : `        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
         <div class="switch-start-actions">
           <button type="button" class="btn" data-workspace-open="chat" disabled>Otvoriť chat <b aria-hidden="true">→</b></button>
           <button type="button" class="btn" data-workspace-open="tools" disabled>Otvoriť nástroje <b aria-hidden="true">→</b></button>
@@ -400,29 +473,16 @@ ${production ? dashboard() : `        <p>Začni rozhovor, otvor si nástroje ale
           </div>
         </section>
       </div>
-      <section id="workspace-tools" role="tabpanel" aria-labelledby="workspace-tab-tools" data-workspace-panel>
-      <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
-        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
-        <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
-          <section class="switch-lane"><h3>Overiť</h3>
-            ${prompt('/over-nastroje','Overiť nástroje')}
-            ${prompt('/cas','Čas servera')}
-            ${prompt('/vypocitaj ','Kalkulačka')}
-          </section>
-          <section class="switch-lane"><h3>Čítať</h3>
-            ${prompt('/architektura legacy','Pôvodná Trinity')}
-            ${prompt('/archiv trinity','Historický archív')}
-            ${prompt('/repo cloudflare/workers-sdk','Verejný GitHub')}
-            ${prompt('/precitaj https://developers.cloudflare.com/workers/','Verejná stránka')}
-          </section>
-          <section class="switch-lane"><h3>Vytvoriť</h3>
-            ${moduleLink('/web-builder','Web Builder','Vytvorí HTML')}
-            ${local ? '' : moduleLink('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
-            ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
-          </section>
-        </div>
-      </section>
-      </section>
+      ${production ? '' : `<section id="workspace-tools" role="tabpanel" aria-labelledby="workspace-tab-tools" data-workspace-panel>${toolRack}</section>`}
+      ${production ? `<section class="switch-profile" id="workspace-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-workspace-panel hidden>
+        <h2>Settings</h2><p>Manage your workspace preferences and review connection status. Account permissions remain protected by Cloudflare Access.</p>
+        <div class="v4-list">
+          ${link('/settings','Account &amp; connection settings',' class="btn"')}
+          ${link('/modules','Available modules and access limits',' class="btn"')}
+          ${link('/ops','Operations and approvals',' class="btn"')}
+          ${link('/handbook','Trinity handbook',' class="btn"')}
+          <button type="button" class="btn" data-workspace-open="profile">Local profile preferences</button>
+        </div><details class="switch-fold"><summary>Advanced tools</summary>${toolRack}</details></section>` : ''}
       <section class="switch-profile" id="workspace-profile" role="tabpanel" aria-labelledby="workspace-tab-profile" data-workspace-panel hidden>
         <h2>Pracovný profil</h2>
         <p id="profile-local-note">Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.</p>
@@ -467,4 +527,13 @@ ${production ? dashboard() : `        <p>Začni rozhovor, otvor si nástroje ale
       </details>
     </div>
 </div><script src="${prefix}/assets/chat.js" defer></script>`;
+  return production ? englishWorkspace(markup) : markup;
+
+}
+
+const englishLabels = {"Zadaj úlohu, použi nástroj alebo začni rozhovor.": "Set a goal, use a tool or start a conversation.", "Hlavná navigácia": "Main navigation", "Príručka Trinity": "Trinity handbook", "Pracovisko Trinity": "Trinity workspace", "Vyber, na čom chceš pracovať.": "Welcome, Basterix.", "Portrét AI modelky Trinity Anderson": "Portrait of AI personality Trinity Anderson", "Fiktívna AI modelka a tvár Trinity. Spája technológie, módu a digitálnu tvorbu.": "Virtual AI personality and face of Trinity. Technology, fashion and digital creation.", "Pripraviť návrh príspevku": "Prepare content draft", "Napíš Trinity…": "Message Trinity…", "Napíš Trinity": "Message Trinity", "Zadanie": "Message", "Overiť PC": "Check PC", "Vymazať kontext": "Clear context", "Odoslať →": "Send →", "Chat používa posledné tri výmeny z tejto karty. Skratky sa samy neodosielajú.": "Chat uses the last three exchanges from this tab. Shortcuts do not submit automatically.", "Vyskúšaj príklad": "Try a sample", "Ťuknutím vložíš zadanie. Odoslanie je na tebe.": "Choose an example to add it to the message. You decide when to send.", "Výpočet bez lomky": "Quick calculation", "Návrh webu": "Website draft", "Rozhovor a výsledky": "Conversation and results", "Kódovanie": "Coding", "Kontrola": "Review", "Architekt": "Architect", "Ahoj, som Trinity. Čo dnes vytvoríme?": "Hello, I am Trinity. What are we building today?", "Predchádzajúce správy": "Previous messages", "Panel nástrojov": "Tools", "Rýchly prístup k nástrojom": "Tool shortcuts", "Overiť nástroje": "Check tools", "Čas servera": "Server time", "Kalkulačka": "Calculator", "Pôvodná Trinity": "Original Trinity", "Historický archív": "History archive", "Verejný GitHub": "Public GitHub", "Verejná stránka": "Public website", "Vytvorí HTML": "Creates HTML", "Návrh ponuky": "Proposal draft", "Súkromná poznámka": "Private note", "Šifruje v zariadení": "Encrypted on device", "Pracovný profil": "Workspace profile", "Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.": "Profiles and focus are stored in this browser. They are not accounts, permissions or separate chat histories. Use a nickname on a shared device.", "Vyber pracovný profil": "Choose workspace profile", "Prezývka": "Nickname", "Zameranie": "Focus", "Bez zamerania": "No focus", "Tvorba": "Building", "Výskum": "Research", "Biznis": "Business", "Vytvoriť profil": "Create profile", "Nový profil": "New profile", "Odstrániť profil": "Remove profile", "Prevádzka a doplnkové ovládanie": "Operations and controls", "Stav zatiaľ neoverený.": "Status not verified.", "Signál z PC nepotvrdzuje možnosť spúšťať príkazy. Súkromná poznámka šifruje text v zariadení; nejde o chat.": "A PC signal does not confirm command execution. Private notes encrypt text on the device; they are not chat.", "Podrobný stav PC": "Detailed PC status", "Telefón a SIM": "Phone and SIM", "Hlasový rozhovor": "Voice chat", "Hlas Trinity": "Trinity voice", "Jazyk diktovania a prehrávania": "Dictation and playback language", "Slovenčina": "Slovak", "Diktovať": "Dictate", "Prečítať odpoveď": "Read reply", "Diktovanie spracúva prehliadač a môže použiť svoju hlasovú službu. Do chatu odošleš len text, až keď to potvrdíš.": "Dictation is processed by your browser and may use its speech service. Only text is sent after you confirm.", "Overiť": "Verify", "Čítať": "Read", "Vytvoriť": "Create"};
+const orderedEnglishLabels = Object.entries(englishLabels).sort((a,b)=>b[0].length-a[0].length);
+function englishWorkspace(markup){
+  function translate(text){return orderedEnglishLabels.reduce((out,[sk,en])=>out.replaceAll(sk,en),text);}
+  return markup.replace(/>([^<>]+)</g, (_,text)=>'>'+translate(text)+'<').replace(/\b(aria-label|alt|placeholder)="([^"]*)"/g,(_,attr,text)=>attr+'="'+translate(text)+'"');
 }
