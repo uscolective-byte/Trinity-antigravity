@@ -2,6 +2,7 @@ import {services} from './agent-services.js';
 import {HttpError,readJSON} from './security.js';
 
 export const AGENT_OS_VERSION=2;
+export const AGENT_OS_EXPANDED_VERSION=3;
 export const MAIN_WORKER='trinity';
 // The group ordinal is part of the stable address, independent of binding aliases.
 const groups=[
@@ -15,11 +16,14 @@ const roles=['scout','planner','maker','checker'];
 const blockSize=125;
 const coloniesPerService=10;
 const rounds=10;
+const expandedRounds=100000;
 const colonyCount=groups.length*coloniesPerService;
 const slotsPerColony=blockSize*rounds;
 const totalSlots=colonyCount*slotsPerColony;
 
-function allocation(index){
+function allocation(index,version=AGENT_OS_VERSION){
+  const rounds=version===AGENT_OS_EXPANDED_VERSION?expandedRounds:10;
+  const slotsPerColony=blockSize*rounds;
   const colonies=Array.from({length:coloniesPerService},(_,ordinal)=>{
     const id=ordinal*groups.length+index+1;
     return {id,count:slotsPerColony,first:(id-1)*blockSize+1,
@@ -43,7 +47,7 @@ export function agentOSFor(agent){
     permissions:{...blocked,read:true,create:true},sync:{reportsTo:MAIN_WORKER,mode:'draft-only'}};
 }
 
-export function workerProfiles(env) {
+export function workerProfiles(env,version=AGENT_OS_VERSION) {
   const targets=new Map();
   for(const [binding,target] of Object.entries(services)){
     if(!targets.has(target))targets.set(target,[]);
@@ -56,12 +60,13 @@ export function workerProfiles(env) {
     return {target,aliases,os:'worker-os-v1',reportsTo:MAIN_WORKER,mode:'plan-only',
       permissions:{...blocked},binding,assignedRole:i<0?null:groups[i][1],
       state:i<0?'unassigned':available?'bound-unverified':'missing',
-      allocation:i<0?null:allocation(i)};
+      allocation:i<0?null:allocation(i,version)};
   });
 }
 
-export function antAddress(profiles,number){
-  if(!Number.isInteger(number)||number<1||number>totalSlots)return null;
+export function antAddress(profiles,number,version=AGENT_OS_VERSION){
+  const limit=version===AGENT_OS_EXPANDED_VERSION?colonyCount*blockSize*expandedRounds:totalSlots;
+  if(!Number.isSafeInteger(number)||number<1||number>limit)return null;
   const block=Math.floor((number-1)/blockSize);
   const colony=block%colonyCount+1;
   const position=Math.floor(block/colonyCount)*blockSize+(number-1)%blockSize+1;
@@ -89,11 +94,16 @@ export function thinkAgent(agent,task){
 export async function agentRequest(request,env,user,registry){
   if(user?.role!=='owner')throw new HttpError(403,'Owner required');
   const agents=withCoordinator(registry);
-  const profiles=workerProfiles(env);
-  const path=new URL(request.url).pathname;
+  // Version 2 remains the default; v3 is an explicit opt-in plan-only view.
+  const url=new URL(request.url);
+  const version=url.searchParams.get('version')==='3'?AGENT_OS_EXPANDED_VERSION:AGENT_OS_VERSION;
+  const profiles=workerProfiles(env,version);
+  const slotsPerColony=blockSize*(version===AGENT_OS_EXPANDED_VERSION?expandedRounds:rounds);
+  const totalSlots=colonyCount*slotsPerColony;
+  const path=url.pathname;
   const reply=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
   if(path==='/api/agent-os' && request.method==='GET'){
-    return reply({version:AGENT_OS_VERSION,mainWorker:MAIN_WORKER,agents:agents.map(agentOSFor),
+    return reply({version,mainWorker:MAIN_WORKER,agents:agents.map(agentOSFor),
       workers:profiles,registryCount:registry.length,plannedSlots:totalSlots,plannedColonies:colonyCount,slotsPerColony,
       boundColonies:profiles.reduce((n,p)=>n+(p.state==='bound-unverified'?p.allocation.colonies.length:0),0),
       boundSlots:profiles.reduce((n,p)=>n+(p.state==='bound-unverified'?p.allocation.count:0),0),
@@ -112,7 +122,7 @@ export async function agentRequest(request,env,user,registry){
   const result=thinkAgent(agent,task);
   if(!result.ok)return reply(result,404);
   if('ant' in input){
-    const address=antAddress(profiles,input.ant);
+    const address=antAddress(profiles,input.ant,version);
     if(!address||address.role!==agent.id)throw new HttpError(409,'Unavailable or mismatched assignment');
     result.assignment=address;
   }

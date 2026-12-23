@@ -478,6 +478,14 @@ ${production ? dashboard(link,prompt)+`<div class="switch-misc">${link('/modules
         <h2>Settings</h2><p>Manage your workspace preferences and review connection status. Account permissions remain protected by Cloudflare Access.</p>
         <div class="v4-list">
           ${link('/settings','Account &amp; connection settings',' class="btn"')}
+          <button type="button" class="btn" data-compose="/open ">Workroom · prepare a browser link</button>
+          <p>Opens only on your click. Existing site sessions stay in your browser.</p>
+          <div id="workroom-sites"><p>Recent site origins in this tab (not account sessions).</p><ul id="workroom-list"></ul><button type="button" class="btn" id="workroom-clear">Clear site list</button></div>
+          <button type="button" class="btn" data-compose="/verify-tools">Trainer · check tools</button>
+          <p>Runs the existing read-only checks when you send the command. No model call by default.</p>
+          <label for="workspace-language">Navigation language / Jazyk navigácie</label>
+          <select id="workspace-language"><option value="en">English</option><option value="sk">Slovenčina</option></select>
+          <p>Changes main navigation and chat controls; linked tools may retain their original language.</p>
           ${link('/modules','Available modules and access limits',' class="btn"')}
           ${link('/ops','Operations and approvals',' class="btn"')}
           ${link('/handbook','Trinity handbook',' class="btn"')}

@@ -1,3 +1,4 @@
+import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
 import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
@@ -103,6 +104,71 @@ const workspaceTabs = (() => {
   return show;
 })();
 
+const localePicker = document.querySelector('#workspace-language');
+if (localePicker) {
+  const languageKey = 'trinity.workspace-language.v1';
+  const labels = {chat:['Chat','Chat'],start:['Dashboard','Prehľad'],anderson:['Anderson','Anderson'],profile:['Profile','Profil'],settings:['Settings','Nastavenia']};
+  const apply = lang => {
+    const sk = lang === 'sk';
+    document.documentElement.lang = sk ? 'sk' : 'en';
+    for (const tab of document.querySelectorAll('[data-workspace-tab]')) {
+      const pair = labels[tab.dataset.workspaceTab];
+      if (pair && tab.lastChild?.nodeType === 3) tab.lastChild.textContent = pair[sk ? 1 : 0];
+    }
+    field.placeholder = sk ? 'Napíš Trinity…' : 'Message Trinity…';
+    localePicker.value = sk ? 'sk' : 'en';
+  };
+  let saved = 'en';
+  try { saved = localStorage.getItem(languageKey) || 'en'; } catch {}
+  apply(saved);
+  localePicker.addEventListener('change',()=>{
+    apply(localePicker.value);
+    try { localStorage.setItem(languageKey,localePicker.value); } catch {}
+  });
+}
+const workroomList = document.querySelector('#workroom-list');
+const workroomClear = document.querySelector('#workroom-clear');
+const workroomKey = 'trinity.workroom-origins.v1';
+const safeNavigation = (${navigationTarget.toString()});
+const siteOrigins = [];
+function renderWorkroomSites() {
+  if (!workroomList) return;
+  workroomList.replaceChildren();
+  for (const origin of siteOrigins) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = origin;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = origin;
+    item.append(link);
+    workroomList.append(item);
+  }
+}
+function rememberWorkroomOrigin(target) {
+  if (!workroomList || !safeNavigation(target)) return;
+  const origin = new URL(target).origin;
+  const old = siteOrigins.indexOf(origin);
+  if (old >= 0) siteOrigins.splice(old,1);
+  siteOrigins.unshift(origin);
+  siteOrigins.splice(10);
+  try { sessionStorage.setItem(workroomKey,JSON.stringify(siteOrigins)); } catch {}
+  renderWorkroomSites();
+}
+if (workroomList) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(workroomKey) || '[]');
+    if (Array.isArray(saved)) for (const origin of saved.slice(0,10)) {
+      if (safeNavigation(origin) && new URL(origin).origin === origin && !siteOrigins.includes(origin)) siteOrigins.push(origin);
+    }
+  } catch {}
+  renderWorkroomSites();
+  workroomClear?.addEventListener('click',()=>{
+    siteOrigins.length = 0;
+    try { sessionStorage.removeItem(workroomKey); } catch {}
+    renderWorkroomSites();
+  });
+}
 const profileForm = document.querySelector('#local-profile');
 if (profileForm) {
   const name = document.querySelector('#profile-name');
@@ -339,6 +405,18 @@ async function sendMessage(message, useDraft) {
       ? reply.text : reply.status === 'blocked-action-claim'
         ? uiCopy("Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.","Nothing was sent or changed. This chat cannot execute actions.")
         : uiCopy("Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.","The response is unavailable or could not be displayed safely.");
+    if (res.ok && reply.status === 'module-text' && reply.next === 'workspace-link' && reply.source?.kind === 'navigation-handoff') {
+      const target = (${navigationTarget.toString()})(reply.source.url);
+      if (target) {
+        const shortcut = document.createElement('a');
+        shortcut.href = target;
+        shortcut.target = '_blank';
+        shortcut.rel = 'noopener noreferrer';
+        shortcut.textContent = uiCopy('Otvoriť stránku','Open page');
+        shortcut.addEventListener('click',()=>rememberWorkroomOrigin(target));
+        result.append(document.createElement('br'), shortcut);
+      }
+    }
     if (res.ok && reply.status === 'module-text' && reply.next === 'github-workspace') {
       const shortcut = document.createElement('a');
       shortcut.href = new URL('github', location.href);
@@ -472,7 +550,16 @@ function modulesPage(prefix, env, settings = false) {
     '<section><h2>Pripojenia a súkromie</h2><ul><li>'+anchor(prefix+'/bridge-status','Overiť PC Bridge')+'</li><li>'+
     anchor(prefix+'/modules','Moduly a hranice prístupu')+'</li><li>'+anchor(prefix+'/handbook','Príručka Trinity')+
     '</li><li>'+anchor(prefix+'/github','GitHub · schvaľovaný zápis')+'</li></ul></section>'+
-    '<section><h2>Konektory</h2><ul class="service-list">'+connectorCatalog.map(([name,detail])=>'<li><strong>'+htmlEscape(name)+'</strong><p>'+htmlEscape(detail)+'</p></li>').join('')+
+    '<section><h2>Konektory / Connectors</h2><p>Konfigurácia nie je overené prihlásenie. Stav nezahŕňa zabezpečený trezor účtov.</p><ul class="service-list">'+
+    [...new Set([...connectorCatalog.map(([name])=>name),'Workers AI','Browser workspace','Gemini','OpenAI','Anthropic','Firecrawl','Copilot Studio','PC Bridge'])].map(name=>{
+      const state=connectionState(env.CONNECTOR_READINESS,name);
+      const note=state==='configured-unverified'?'Konfigurácia nájdená · účet a živé použitie neoverené':
+        state==='not-configured-in-checked-bindings'?'Konfigurácia nenájdená v kontrolovaných väzbách · iné zdroje neoverené':'Stav neoverený · vyžaduje samostatnú autorizáciu';
+      const action=name==='GitHub'?anchor(prefix+'/github','GitHub workspace'):name==='PC Bridge'?anchor(prefix+'/bridge-status','Overiť signál'):'';
+      const known=connectorCatalog.find(([label])=>label===name)?.[1];
+      return '<li><strong>'+htmlEscape(name)+'</strong><p data-connection-state="'+state+'">'+htmlEscape(note)+'</p>'+action+
+       (known && /MetaMask|Tetrakis/.test(name)?'<p>'+htmlEscape(known)+'</p>':'')+'</li>';
+    }).join('')+
     '</ul></section></div>',{stylesheet:prefix+'/ops.css'});
   return html('<div class="ops">'+back+'<h1>Moduly Trinity</h1><p>Prostredie: '+environmentInfo(env)+
     '. Názov modulu nie je dôkaz, že je pripojený.</p><ul class="service-list">'+modules.map(([id,label,detail,path,action,external])=>
@@ -612,6 +699,13 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      !diagnosticsOnly && /^\/open(?:\s|$)/iu.test(command)) {
+    const target = !Object.hasOwn(input,'webDraft') && navigationTarget(command.slice(5).trim());
+    if (!target) return json({status:'module-text',text:'Use /open with an HTTPS address (no credentials, query or fragment).',actionReceipts:[]});
+    return json({status:'module-text',text:'Link prepared. Open it yourself in your browser. No page was loaded and no account session was transferred.',
+      next:'workspace-link',source:{kind:'navigation-handoff',url:target},actionReceipts:[]});
+  }
   if (lookupOnly === 'archive') {
     if (command.toLowerCase() !== '/archiv trinity' || Object.hasOwn(input,'webDraft')) return json({error:'invalid-archive-request'},400);
     const archive=await readReviewedArchive(env.REVIEWED_KNOWLEDGE);

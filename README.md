@@ -16,18 +16,20 @@ Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over c
 
 ## Čo skutočne beží na Cloudflare
 
-Snímka overená **17. decembra 2026**. Aktuálny stav sa môže zmeniť; overuj aktívne verzie a smerovanie v Cloudflare, nie len obsah tohto súboru.
+Snímka overená **23. decembra 2026, 03:03 CET**. Over aktuálnu verziu a smerovanie v Cloudflare; táto snímka nie je živý monitoring.
 
 | Verejná adresa | Cloudflare Worker | Úloha |
 | --- | --- | --- |
-| [auru.space](https://auru.space/) | `trinity` | Hlavný produkčný Worker. Prijíma požiadavky na doméne a obsluhuje `POST /api/chat` priamo, bez druhého Workera v ceste chatu. |
-| [auru.space/handbook](https://auru.space/handbook) a ďalšie stránky rozhrania | `trinity` → `trinity-rebuild-portal` | Produkčné rozhranie a moduly, ktoré hlavný Worker deleguje cez internú väzbu. Nie je to samostatná verejná Trinity. |
-| [auru.dev](https://auru.dev/) | `auru-dev-holding` | Úvodná stránka vývojovej domény. Doména nie je celá jediná aplikácia. |
-| [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Samostatná chránená tréningová verzia. Ďalšie presné cesty na auru.dev môžu patriť iným Workerom. |
+| [auru.space/workspace](https://auru.space/workspace) | `trinity` | Chránený V4 Control Center. Pri zapnutom `TRINITY_UNIFIED_CORE` používa hlavný Worker vlastné rozhranie a scoped chat gateway. |
+| [auru.space/handbook](https://auru.space/handbook) | `trinity` | Príručka a moduly; GitHub adapter je samostatne scoped. |
+| [auru.dev](https://auru.dev/) | `auru-dev-holding` | Vývojová doména; presné smerovanie jednotlivých ciest over samostatne. |
+| [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Oddelené chránené tréningové prostredie. |
 
-Produkčný chat: commit [`ac591c9`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac591c954fdf6bfbdba475ad4ff31d3be1ce35a4), aktívna verzia Workera `f9f83739-71f2-4684-9171-678002fe0e2c`, nasadenie `fac42779-dfbc-411b-a21f-0caac4c12b54`. Pri nasadení sa zachovalo **164** pôvodných väzieb a pridalo **10** nastavení a väzieb pre priame vybavovanie chatu. Naživo prešli otázka na aktuálny slovenský čas a výpočet `/vypocitaj 21 * 2` → `42`.
+Schválený release V4: commit [`56d5b603`](https://github.com/uscolective-byte/Trinity-antigravity/commit/56d5b603b9006f9733fdd687a035dcda4a0e575f), Cloudflare Worker version `46620eaf-ad02-40b3-87ee-5e6dfef9b391` (100 % prevádzky, tag zhodný s commitom), build `a5583d77-0443-44ab-97fa-620363c62221` success. Lokálne 19/19 cielených testov V4; zachovaných 179/179 názvov a typov väzieb, bez zmeny Access nastavení v tomto vydaní. GitHub Actions 7/7 neúspešných behov na uvedenom SHA; lokálne testy nie sú náhradou zeleného CI.
 
-`/health`, `/ready`, `/mcp` a `/connect/meta` zostali na pôvodnom Workeri. Odpoveď `200` z `/health` nepreukazuje, že funguje prihlásenie, živý chat, pošta alebo konkrétny konektor.
+**Nevyriešené:** prihlásená relácia vlastníka, živá odpoveď AI, OAuth, fyzický mobil a jednotlivé účty/konektory. Prístupová ochrana ostáva zapnutá. `/health`, `/ready`, `/mcp`, `/connect/meta` zostávajú na pôvodnom Workeri. Odpoveď `200` z health endpointu nie je dôkaz funkčného účtu.
+
+Historický dôkaz 17.12.: commit `ac591c9`, Worker `f9f83739-71f2-4684-9171-678002fe0e2c`, serverový čas a výpočet 21 × 2 boli vtedy overené. Nemožno tým potvrdiť aktuálne prihlásenie ani chat.
 
 ## Konfigurácia: GitHub a Cloudflare
 
@@ -48,8 +50,8 @@ Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. Gi
 
 | Funkcia | Stav pri poslednom overení |
 | --- | --- |
-| Chat a lokálne nástroje | Chat odpovedal na auru.space. Dátum a čas pochádzajú zo servera v pásme Europe/Bratislava, nie z odhadu modelu. |
-| Jednoduchý web | Overené vytvorenie a stiahnutie HTML. Nie je to zverejnenie webu ani úprava existujúcej verejnej stránky. |
+| Chat a lokálne nástroje | Lokálne a historicky overené nástroje; reálna odpoveď V4 s reláciou vlastníka zatiaľ neoverená. Dátum a čas vychádzajú zo servera. |
+| Jednoduchý web | Historicky overené vytvorenie a stiahnutie HTML. Nie je to zverejnenie webu ani úprava existujúcej verejnej stránky. |
 | Hustle | Portál vie pripraviť návrh ponuky. Samostatný e-mailový test potvrdil odoslanie dopytu z USCollective, nie jeho doručenie či spracovanie Trinity. |
 | Gmail a prihlásenie | Cloudflare Access chráni portál. Prihlásenie Google, čítanie Gmailu a odosielanie Gmailom sú rôzne oprávnenia. Príjem pošty Trinity nie je potvrdený ako funkčná integrácia. |
 | PC Bridge | Stav zobrazuje prijatý signál, keď je dostupný. Signál nepotvrdzuje vzdialené otvorenie súboru ani vykonanie príkazu. |
@@ -58,6 +60,8 @@ Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. Gi
 | Tetrakis | [Zdroj kontraktu](contracts/tetrakis/) a [návrh ekosystému](docs/TETRAKIS-WHITEPAPER.md) sú v repozitári. Z týchto súborov ani z nastavenia príjemcu nemožno vyvodiť vydanie, cenu, likviditu alebo prijatú platbu. Staré platby a zmeny siete rieš oddelene. |
 
 ## Dokumentácia
+
+- [Antigravity – hlavný index vízie a architektúry](docs/antigravity/README.md) oddeľuje návrh od dôkazu vydania.
 
 - [OMNI-CORE: 7 vrstiev a 35 strategických epikov](Dokumentacia/TRINITY-OMNI-CORE-7-LAYERS.md) je architektonický návrh z 31. októbra 2026. Nie je inventárom dnešného nasadenia.
 - [Kompletná architektúra projektu Trinity 11](Dokumentacia/ARCHITEKTURA-TRINITY-11.md) opisuje návrh platformy, tok úlohy, PC Bridge a úlohu Antigravity pri vývoji. Prevádzkový stav porovnaj s prehľadom Cloudflare vyššie.
@@ -77,4 +81,4 @@ bash scripts/check-trinity-cloud.sh
 npm --prefix Trinity run build
 ```
 
-Tieto kontroly nevydávajú novú produkčnú verziu. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.
+Tieto kontroly nevydávajú novú produkčnú verziu. Push na `main` môže spustiť automatický Cloudflare Build a produkčné nasadenie; schválenie sa preto musí uskutočniť pred zmenou `main`. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.

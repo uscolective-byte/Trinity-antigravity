@@ -1,3 +1,4 @@
+import { connectionEvidence } from './rebuild-connection-status.mjs';
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
 
@@ -38,6 +39,8 @@ export async function serveProductionWorkspace(request, env, ctx, workspace, adv
     const scoped = { REBUILD_MODE: 'access-portal' };
     // Do not hand legacy DB, execution bindings or credentials to workspace routes.
     for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    // Only an enumerated boolean manifest, never credentials or service bindings.
+    if (url.pathname === '/settings') scoped.CONNECTOR_READINESS = connectionEvidence(env);
     if (url.pathname === '/api/workspace/chat' && advisoryTeam) scoped.advisoryTeam = advisoryTeam;
     const result = await workspace.fetch(request, scoped, ctx);
     const response = new Response(result.body, result);

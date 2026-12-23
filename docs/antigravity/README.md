@@ -29,6 +29,19 @@ Rozsiahla dokumentácia pre **Antigravity**, AI asistenta najnovšej generácie 
 - Jeden píše, druhý overuje. Handoff: Projekt / Vlastník / Commit-verzia / Dôkaz / Stav / Ďalší krok.
 - Žiadne secrets, heslá, tokeny ani súkromné údaje v dokumentácii ani vo verejných issues.
 
-## Stav a dôkaz · 21. 12. 2026
+## Stav a dôkaz · 23. 12. 2026
 
-Revízia vychádza z bcdc620. Zdroje, lokálne overenie a aktuálne nasadenie sú samostatné dôkazy.
+Dokumenty 01–07 vznikli nad bcdc620; sú historickým návrhom, nie potvrdením živých funkcií. Release V4 56d5b603, Worker 46620eaf, Cloudflare build success; podrobnosti a hranice sú v [hlavnom README](../../README.md).
+
+Agent OS v2 plánuje 80 kolónií × 1 250 pozícií = 100 000 logických adries cez 8 AURA služieb. Nie je to počet aktívnych agentov; dispatch nie je potvrdený.
+
+## Nový smer (plán, nie nasadenie)
+
+- Trinity ako univerzálna AI asistentka a pracovné jadro; Anderson ako Face of Trinity.
+- Vývojárska pracovňa s projektmi, GitHub prehľadom, editorom, prehliadačom, testami a kontrolovanými nasadeniami.
+- Riadenie špecializovaných agentov, pravdivé stavy konektorov, autorizované účty, tréner s overiteľným hodnotením.
+- SK/EN rozhranie, Hustle, AI Studio, domény a finančné moduly s jasne oddelenými povoleniami.
+- Cieľ 1 miliardy logických adries; škálovanie podľa práce, nie vytváranie miliardy živých agentov. Limitovaný pilot pred rozšírením.
+- Civilná robotika a 3D avatar ako dlhodobý smer. Unity zatiaľ bez rozhodnutia.
+
+Pred vývojom over aktuálne zdroje, prekrývajúce sa zmeny tímu a rozpočet. Push na main môže automaticky nasadiť produkciu.
