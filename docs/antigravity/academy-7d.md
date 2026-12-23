@@ -36,3 +36,25 @@ V každom reporte odlíš meranie, interpretáciu a neoverené tvrdenia.
 Pri symbolike rešpektuj osobný význam a prever alternatívne vysvetlenia.
 Pri zmene systému stanov ochranné limity a spôsob návratu. Tréningové
 úlohy nepovoľujú úpravy produkcie.
+
+## Odovzdanie cez Python CLI
+
+Z koreňa repozitára spusti v Pythone 3.10+ so systémovými časovými pásmami:
+
+```sh
+python3 scripts/academy.py --report 1
+python3 scripts/academy.py --plan
+python3 scripts/academy.py --benchmark
+python3 -B scripts/test_academy.py
+```
+
+Prvé dva príkazy zostavia plán z tabuliek. Stav planned nepotvrdzuje vykonanie.
+Pri odovzdaní zapíš číslo reportu, verziu kódu, vstupy, meranie, nevyriešenú
+chybu a ďalší krok. Príjemca najprv skontroluje posledný doložený výstup.
+
+Skúška používa 16 umelých signálov so zmenou po ôsmom kroku a jednou
+chybou v každej polovici. Okrem limitov prepínania a oneskorenia vyžaduje,
+aby sa nezvýšil celkový počet nesprávnych stavov. Zo 64 kombinácií ich
+57 uspelo a 7 zlyhalo. V siedmich neúspešných prípadoch výsledok meškal
+tri kroky. Preto pravidlo nemožno plošne odporučiť. Ďalšia skúška má použiť
+iné dĺžky úsekov a zhluky chýb bez ladenia na pôvodných výsledkoch.
