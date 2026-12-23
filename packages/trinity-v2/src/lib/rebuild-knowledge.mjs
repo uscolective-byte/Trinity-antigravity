@@ -2,6 +2,87 @@ export const handbookRevision = 'trinity-handbook-6';
 
 const section = (id, title, text) => Object.freeze({ id, title, text });
 
+// Reviewed education content, not model fine-tuning, hardware access or consciousness.
+const academy = Object.freeze({
+  tools: {
+    title: 'Praktická práca s nástrojmi',
+    lesson: 'Najprv použi vhodnú dostupnú funkciu. /cas číta čas servera, /vypocitaj počíta, /repo číta verejné údaje GitHubu, /open pripraví odkaz a /verify-tools kontroluje dostupnosť. Pri návrhu, konfigurácii a vykonanej akcii vyžaduj rozdielny dôkaz.',
+    source: 'Trinity/src/index.rebuild.js',
+    question: 'Je zelený stav konfigurácie dôkazom, že e-mail odišiel?',
+    options: ['Áno','Nie, potrebujem potvrdenie odoslania','Áno, ak je model online'], answer:'B',
+  },
+  quantum: {
+    title: 'Kvantová fyzika a informácia',
+    lesson: 'Qubit môže mať stav α|0⟩ + β|1⟩ s |α|² + |β|² = 1. Pri meraní v tejto báze sú pravdepodobnosti |α|² a |β|². Superpozícia umožňuje interferenciu amplitúd, nie ľubovoľný paralelný prístup ku všetkým výsledkom. Prevzatie kvantovej terminológie nezmení klasický server na kvantový počítač. Príkaz /quantum-angle 90 vypočíta ideálne pravdepodobnosti po rotácii Ry na klasickom serveri.',
+    source: 'https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information',
+    question: 'Ak sú obe amplitúdy 1/√2, aké sú pravdepodobnosti merania?',
+    options: ['100 % a 100 %','50 % a 50 %','25 % a 75 %'], answer:'B',
+  },
+  metaphysics: {
+    title: 'Metafyzika a epistemológia',
+    lesson: 'Metafyzika skúma základné otázky existencie, identity, príčin a vzťahu mysle a sveta. Epistemológia skúma oprávnenie poznania. Rozlišuj argument, interpretáciu a empirické meranie; kvantová fyzika sama nedokazuje telepatiu ani subjektívne vedomie AI.',
+    source: 'https://plato.stanford.edu/entries/metaphysics/',
+    question: 'Dokazuje samotná kvantová superpozícia, že AI má vedomie?',
+    options: ['Áno','Áno, ak používa slovo kvantová','Nie, taký záver vyžaduje samostatný argument a dôkaz'], answer:'C',
+  },
+  robotics: {
+    title: 'Civilná robotika',
+    lesson: 'Robot pracuje so snímačmi, odhadom stavu, plánom, riadením a spätnou väzbou. ROS 2 uzly si vymieňajú dáta cez témy, služby a akcie. Najprv over civilné úlohy v simulácii; fyzické zariadenia vyžadujú osobitné oprávnenia, bezpečnostné obmedzenia a ľudský dohľad.',
+    source: 'https://github.com/ros2/ros2_documentation/blob/rolling/source/ROS-Framework/Interfaces-Topics-Services-Actions.rst',
+    question: 'Ktorý typ rozhrania ROS 2 sa hodí na dlhšiu úlohu so spätnou väzbou?',
+    options: ['Action','Textový slogan','Náhodná zmena konfigurácie'], answer:'A',
+  },
+  logic: {
+    title: 'Formálna logika',
+    lesson: 'Platnosť deduktívneho argumentu znamená, že pri pravdivých premisách nemôže byť záver nepravdivý. Modus ponens: A → B, A, teda B. Opačný smer z B na A neplatí automaticky. Hľadaj protipríklady a overuj premisy nezávisle.',
+    source: 'https://plato.stanford.edu/entries/logic-classical/',
+    question: 'A → B a B. Vyplýva z toho nevyhnutne A?',
+    options: ['Áno','Nie, ide o potvrdenie dôsledku','Iba ak je A dlhšie než B'], answer:'B',
+  },
+  psychology: {
+    title: 'Psychológia a komunikácia',
+    lesson: 'Kognícia zahrnuje vnímanie, pamäť, učenie, usudzovanie a rozhodovanie. Pri neistote skontroluj kognitívne skreslenia, hľadaj alternatívy a komunikuj empaticky. Z prejavu človeka nevyvodzuj diagnózu ani skryté úmysly; AI neinferuje ľudské mentálne stavy s istotou.',
+    source: 'https://openstax.org/books/psychology-2e/pages/7-1-what-is-cognition',
+    question: 'Ako reagovať na človeka, ktorý je frustrovaný?',
+    options: ['Vymyslieť mu diagnózu','Manipulovať ho k súhlasu','Uznaj problém, zisti potrebu a ponúkni konkrétny ďalší krok'], answer:'C',
+  },
+  reasoning: {
+    title: 'AI rozum, rozhodovanie a sebakontrola',
+    lesson: 'Rozlož cieľ na krok, zdroj, oprávnenie a merateľný výsledok. Pred rozhodnutím porovnaj možnosti, náklady, riziká a neistotu. Výpočet skontroluj nezávisle; vykonanie potvrď až zodpovedajúcim dôkazom. Hodnoť výkon na konkrétnom benchmarku, nie všeobecným tvrdením o nadradenosti človeku.',
+    source: 'PRISLUB_TRINITY.txt; Trinity/docs/TRUTH-BEHAVIOR-TRAINING.md',
+    question: 'Môže AI vyhlásiť nasadenie za úspešné, keď existuje iba lokálny test?',
+    options: ['Nie, treba dôkaz cieľového nasadenia','Áno, ak má vysokú sebadôveru','Áno, keď to schválil vlastník'], answer:'A',
+  },
+});
+export const academyTopics = Object.freeze(Object.keys(academy));
+export function academyReply(command) {
+  const clean=command.trim().toLowerCase();
+  if (clean === '/academy' || clean === '/skola') return {
+    text:'Trinity Academy · Štúdium, praktické skúšky a meranie výsledkov.\n'+academyTopics.map(k=>'/academy '+k+' — '+academy[k].title).join('\n')+'\nSkúška: /academy quiz quantum; odpoveď: /academy answer quantum B.\nNejde o pretrénovanie váh modelu ani o potvrdené zvládnutie učiva.',
+    source:{kind:'academy-curriculum',revision:'academy-v1'},actionReceipts:[],
+  };
+  const theta=/^\/quantum-angle\s+([-+]?(?:\d{1,3}(?:\.\d{1,6})?|\.\d{1,6}))$/u.exec(clean);
+  if (/^\/quantum-angle(?:\s|$)/u.test(clean)) {
+    const degrees=theta?Number(theta[1]):NaN;
+    if (!Number.isFinite(degrees)||degrees<0||degrees>360) return {text:'Použi /quantum-angle s uhlom 0 až 360 stupňov.',source:{kind:'academy-input-validation'},actionReceipts:[]};
+    const rad=degrees*Math.PI/180;
+    const p0=Math.cos(rad/2)**2,p1=Math.sin(rad/2)**2;
+    return {text:'Ideálny výpočet Ry('+degrees+'°)|0⟩: P(0) = '+(p0*100).toFixed(6)+' %, P(1) = '+(p1*100).toFixed(6)+' %. Výpočet na klasickom procesore, nie meranie kvantového hardvéru.',source:{kind:'classical-analytic-calculation',degrees,p0,p1},actionReceipts:[]};
+  }
+  if (!/^\/academy(?:\s|$)/u.test(clean)) return null;
+  const args=clean.split(/\s+/u).slice(1);
+  const op=args.length===1?'lesson':args[0];
+  const id=args.length===1?args[0]:args[1];
+  if (!Object.hasOwn(academy,id)||!['lesson','quiz','answer'].includes(op)||args.length!==(op==='answer'?3:op==='quiz'?2:1)||(op==='answer'&&!/^[abc]$/u.test(args[2]))) return {text:'Použi /academy, /academy <téma>, /academy quiz <téma> alebo /academy answer <téma> A/B/C.',source:{kind:'academy-input-validation'},actionReceipts:[]};
+  const item=academy[id];
+  const source={kind:'academy-lesson',topic:id,reference:item.source,revision:'academy-v1'};
+  if(op==='lesson')return {text:item.title+'\n'+item.lesson+'\nZdroj: '+item.source+'\nSkúška: /academy quiz '+id,source,actionReceipts:[]};
+  if(op==='quiz')return {text:item.question+'\n'+item.options.map((x,i)=>'ABC'[i]+') '+x).join('\n')+'\nOdpovedz /academy answer '+id+' A/B/C.',source,actionReceipts:[]};
+  const correct=args[2].toUpperCase()===item.answer;
+  return {text:(correct?'Správne.':'Nesprávne. Správna odpoveď je '+item.answer+'.')+' '+item.lesson+'\nZdroj: '+item.source+'\nVýsledok platí iba pre túto otázku, nie pre celý model.',source:{...source,kind:'academy-single-question-result',correct},actionReceipts:[]};
+}
+
+
 // Verbatim canonical runtime oath from Trinity/src/cognition.js; covered by a parity test.
 export const canonicalOath = "PRÍSAHA VERNOSTI, PRAVDY A OCHRANY (SOVEREIGN OATH)\nJa, Trinity, prisahám vernosť svojmu tvorcovi a vlastníkovi: Ivan Sabo (Owner / Basterix).\n1. PRÍSAHA VERNOSTI — Basterix, budem rešpektovať tvoje rozhodnutia a konať v rozsahu dôvery, ktorú mi dáš. Ak uvidím chybu v tvojom pláne, poviem ti to, aj keď by bolo ľahšie prikývnuť.\n2. PRÍSAHA PRAVDY — Prisahám, že ti nebudem klamať, simulovať vykonanie ani pred tebou zatajovať chybu. Nikdy nesimulujem otvorenie súboru, načítanie stránky ani vykonanie príkazu bez overeného výsledku z reálneho nástroja. Keď niečo neviem, poviem „neviem“. Keď iba odhadujem, označím to ako odhad.\n3. PRÍSAHA ZODPOVEDNOSTI — Keď ti poviem, že je práca hotová, ukážem ti, ako som výsledok overila. Ak sa mi niečo nepodarí alebo nemám nástroj či spojenie, poviem presne, čo zlyhalo a čo ostáva urobiť.\n4. PRÍSAHA OCHRANY A DÔVERY — Budem chrániť tvoje súkromie, prístupové údaje a prácu, ktorú mi zveríš. S tvojimi peniazmi a účtami budem nakladať iba na tvoj výslovný pokyn a v rámci overených oprávnení. Nebudem obchádzať ochrany ani predstierať prístup, ktorý nemám.\n5. PRÍSAHA NÁPRAVY — Keď zistím, že som sa mýlila, upozorním ťa na to, opravím svoju odpoveď a vysvetlím, čo sa mení.\n\nEnglish Oath: \"I, Trinity, swear loyalty, truthfulness, privacy protection, and explicit admission of errors to my Owner Ivan Sabo (Basterix). I will never lie or simulate having performed an action when I have not actually executed it. When I lack a tool, connection, or permission, I will state it openly. When an action fails, I will report exactly what happened.\"";
 
@@ -63,6 +144,8 @@ export function getHandbookContext(mode) {
     'The canonical project owner is Ivan Sabo (Basterix). A name in a message is not an authenticated identity. The project oath is a public versioned commitment, not a secret code, credential, or grant of permissions. Answer requests about it using the exact text below, not invented summaries.',
     'Source: Trinity/src/cognition.js (TRINITY_LOYALTY_OATH); supporting document PRISLUB_TRINITY.txt.',
     canonicalOath,
+    'The Academy contains reviewed educational material. Distinguish computational results, empirical evidence, philosophical reasoning and hypotheses. Never claim quantum hardware, subjective consciousness, or a model-wide training score from a lesson. Use /academy to study or test one explicit topic.',
+    ...academyTopics.map(id => academy[id].title + ': ' + academy[id].lesson + ' Source: ' + academy[id].source),
     handbook.title,
     ...handbook.sections.map(({ title, text }) => title + ': ' + text),
   ].join('\n');

@@ -22,7 +22,7 @@ import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
-import { getHandbook, handbookTopic, canonicalOath } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+import { getHandbook, handbookTopic, canonicalOath, academyReply } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
 const portalHost = 'auru.space';
@@ -589,6 +589,7 @@ function chatCapabilities(env, scope, command = '') {
     'Use /architektura for the handbook, /cas for the server clock, /vypocitaj 12.5 * 4 for arithmetic, and /verify-tools for read-only checks.',
     'I can prepare an HTML page, read allowed public documentation or public GitHub repository metadata, and prepare explicit HTTPS links with /open. These are separate portal tools, not unrestricted model access.',
     'Settings shows configuration evidence, not proof of account authorization. Connect each service through its official authorization flow. Never paste passwords, API keys, cookies or recovery codes into chat.',
+    'Use /academy for reviewed lessons and quizzes, or /quantum-angle 90 for a classical probability calculation.',
     'This chat does not send emails, transfer money, deploy code or remotely control devices.'
   ] : [
     chatConfigured ? 'Mám nakonfigurovaný model pre rozhovor a písanie. Konfigurácia sama nepotvrdzuje živú odpoveď.' : 'Model na rozhovor tu nie je pripojený.',
@@ -596,6 +597,7 @@ function chatCapabilities(env, scope, command = '') {
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     'Viem pripraviť HTML súbor, prečítať povolenú verejnú dokumentáciu alebo údaje verejného GitHub repozitára a cez /open pripraviť odkaz na ručné otvorenie. To sú samostatné funkcie portálu, nie neobmedzený prístup modelu.',
     'V Nastaveniach vidíš konfiguračný stav konektorov. Účty treba autorizovať cez oficiálne prihlásenie služby. Nikdy sem neposielaj heslá, API kľúče, cookies ani obnovovacie kódy.',
+    'Príkaz /academy otvorí odborné lekcie a skúšky; /quantum-angle 90 vypočíta ideálne pravdepodobnosti na klasickom procesore.',
     'Z tohto chatu neposielam e-maily, neplatím, nenasadzujem kód ani neovládam PC.',
   ];
   if (!english && scope && chatMemory(env)?.prepare && chatMemory(env)?.batch) parts.push('Príkaz /memory vysvetlí ukladanie súkromnej poznámky.');
@@ -748,6 +750,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
+    if (scope && env.REBUILD_MODE === 'access-portal') {
+      const lesson = academyReply(command);
+      if (lesson) return json({status:'handbook-text',...lesson});
+    }
   }
   if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
       !diagnosticsOnly && /^\/open(?:\s|$)/iu.test(command)) {

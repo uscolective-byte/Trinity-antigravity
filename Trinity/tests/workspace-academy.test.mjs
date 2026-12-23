@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import portal from '../src/index.rebuild.js';
+import {serveProductionWorkspace} from '../src/main-core-routing.mjs';
+import {academyTopics,academyReply,getHandbookContext} from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+const ctx={access:{aud:'academy-test',getIdentity:async()=>({email:'owner@example.test'})}};
+const env={TRINITY_UNIFIED_CORE:'true',ACCESS_OWNER_EMAIL:'owner@example.test',ACCESS_AUDIENCE:'academy-test',AI:{run:()=>assert.fail('academy must not call inference or external hardware')}};
+const send=(message,context=ctx)=>serveProductionWorkspace(new Request('https://auru.space/api/workspace/chat',{method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},body:JSON.stringify({message})}),env,context,portal);
+test('academy returns seven sourced lessons and independent, honest single-question grading',async()=>{
+ const expected={tools:'B',quantum:'B',metaphysics:'C',robotics:'A',logic:'B',psychology:'C',reasoning:'A'};
+ assert.deepEqual(academyTopics,Object.keys(expected));
+ const root=await (await send('/academy')).json();assert.match(root.text,/Nejde o pretrénovanie váh/);
+ for(const id of academyTopics){
+  const lesson=await (await send('/academy '+id)).json();
+  assert.equal(lesson.status,'handbook-text');assert.match(lesson.text,/Zdroj:/);
+  assert.equal(lesson.source.reference,academyReply('/academy '+id).source.reference);
+  const quiz=await (await send('/academy quiz '+id)).json();assert.match(quiz.text,/A\)/);assert.equal(quiz.source.correct,undefined);
+  for(const a of ['A','B','C']){
+   const grade=await (await send('/academy answer '+id+' '+a)).json();
+   assert.equal(grade.source.correct,a===expected[id]);assert.deepEqual(grade.actionReceipts,[]);
+   assert.match(grade.text,/iba pre túto otázku/);
+  }
+ }
+ assert.equal((await send('/academy',{})).status,403);
+ assert.match(getHandbookContext('access-portal'),/Metafyzika a epistemológia/);
+});
+test('quantum angle is an actual bounded classical probability calculation',async()=>{
+ for(const [angle,p0,p1] of [[0,1,0],[90,0.5,0.5],[180,0,1],[360,1,0]]){
+  const d=await (await send('/quantum-angle '+angle)).json();assert.equal(d.source.kind,'classical-analytic-calculation');
+  assert.ok(Math.abs(d.source.p0-p0)<1e-12);assert.ok(Math.abs(d.source.p1-p1)<1e-12);
+  assert.ok(Math.abs(d.source.p0+d.source.p1-1)<1e-12);assert.match(d.text,/nie meranie kvantového hardvéru/);
+ }
+ for(const x of ['NaN','Infinity','-1','361','90; fetch("secret")','1e2','90/2']){
+  const d=await (await send('/quantum-angle '+x)).json();assert.equal(d.source.kind,'academy-input-validation');
+ }
+ assert.equal(academyReply('Please do something'),null);
+});
