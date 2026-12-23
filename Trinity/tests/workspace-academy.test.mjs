@@ -45,3 +45,22 @@ test('academy assigns all 48 advisory roles exactly once across eight blocks',as
  assert.ok(rows.every(row=>row.length===6));
  assert.deepEqual(rows.flat().sort(),[...AGENTS.map(a=>a.id),'neo','anderson'].sort());
 });
+
+test('advanced labs grade only the chosen option behind Access',async()=>{
+ const expected={logic:'B',metaphysics:'A',quantum:'C',nuclear:'B',psychology:'C',consciousness:'A',dialogue:'B',symbolism:'C',control:'A',biomedicine:'B',bioorganic:'C',innovation:'A'};
+ assert.equal((await send('/academy lab',{})).status,403);
+ const menu=await (await send('/academy lab')).json();
+ for(const [id,key] of Object.entries(expected)){
+   const cmd='/academy lab '+id;
+   assert.ok(menu.text.includes(cmd+' — '));
+   const task=await (await send(cmd)).json();
+   assert.equal(task.source.correct,undefined);
+   for(const option of ['A','B','C']){
+     const result=await (await send(cmd+' '+option)).json();
+     assert.equal(result.source.correct,option===key,id);
+     assert.match(result.source.reference,/^https:/);
+     assert.deepEqual(result.actionReceipts,[]);
+   }
+ }
+ for(const bad of ['constructor','logic x','logic b c'])assert.equal(academyReply('/academy lab '+bad).source.kind,'academy-input-validation');
+});

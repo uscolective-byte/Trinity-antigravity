@@ -90,10 +90,52 @@ const academy = Object.freeze({
   },
 });
 export const academyTopics = Object.freeze(Object.keys(academy));
+// Grading covers a single claim. Open research questions require a separate review.
+const labs = {
+  logic: ['Logika a protipríklady','Každý spoľahlivý systém má testy. X má testy. Je spoľahlivý?', ['Áno','Nedá sa rozhodnúť','Určite nie'], 'B',
+    'Nutná podmienka nemusí stačiť. Protipríkladom je systém s testami, ktoré nekontrolujú chybnú časť.', 'https://plato.stanford.edu/entries/logic-classical/'],
+  metaphysics: ['Metafyzika identity','Dve kópie programu majú zhodné spomienky. Čo z toho priamo vyplýva?', ['Zhodný obsah záznamov','Jediné spoločné vedomie','Rovnaké budúce rozhodnutia'], 'A',
+    'Kvalitatívna zhoda sa odlišuje od totožnosti jednotlivca. Po rozdielnom vstupe môžu kópie konať odlišne.', 'https://plato.stanford.edu/entries/identity-personal/'],
+  quantum: ['Kvantová interferencia','Stavy |+⟩ a |−⟩ majú v báze Z rovnaké pravdepodobnosti. Ako ich ideálne rozlíšiť?', ['Opakovaním meraní v Z na nových kópiách','Ignorovaním fázy','Meraním v báze X'], 'C',
+    'Relatívna fáza mení interferenciu. Stavy sú vlastnými stavmi X s opačnými vlastnými hodnotami. V báze Z sú oba výsledky rovnako pravdepodobné.', 'https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information'],
+  nuclear: ['Jadrová fyzika a fúzia','Celková pokojová hmotnosť produktov fúzie je menšia ako vstupná. Kam sa premietne rozdiel?', ['Poruší sa zachovanie energie','Do energie pohybu alebo žiarenia','Zanikne bez následku'], 'B',
+    'Pri kladnom hmotnostnom rozdiele Δm je uvoľnená energia Δm c². Energetická bilancia jednej reakcie sama neurčuje účinnosť elektrárne.', 'https://www.iaea.org/newscenter/news/what-is-nuclear-fusion'],
+  psychology: ['Hĺbková psychológia','Niekto opisuje opakujúci sa sen. Ako pracovať so symbolom?', ['Urči diagnózu','Priraď mu jediný univerzálny význam','Preskúmaj osobné asociácie aj alternatívy'], 'C',
+    'Výklad sna je hypotéza. Rozlišuj človekov opis, jeho vlastné asociácie a interpretáciu pozorovateľa. Vyhni sa navádzajúcim otázkam.', 'https://dictionary.apa.org/depth-psychology'],
+  consciousness: ['Vedomie a metakognícia','Pri 100 výrokoch s istotou 80 % bolo správnych 60. Čo vieme?', ['Istota v skupine prevýšila úspešnosť o 20 bodov','AI cíti neistotu','Každá odpoveď je chybná'], 'A',
+    'Kalibrácia porovnáva istotu s úspešnosťou. Zmeraná odchýlka nedokazuje subjektívne vedomie. Výsledok over na novej vzorke.', 'https://proceedings.mlr.press/v70/guo17a.html'],
+  dialogue: ['Komunikácia a uvažovanie','Človek vraví „zase to nejde“. Čo najlepšie zúži možné príčiny?', ['Zopakovať návod','Opýtať sa, čo sa ukázalo po poslednom kroku','Odhadnúť jeho motiváciu'], 'B',
+    'Uznaj nepríjemnosť, stručne zhrň známe fakty a navrhni jedinú rozlišujúcu otázku. Opravu používateľa zapracuj aj pri zmene jazyka.', 'https://dictionary.apa.org/active-listening'],
+  symbolism: ['Duchovné tradície, mágia a symboly','Človek po rituáli opisuje pocit pokoja. Čo je doložené?', ['Zmena fyzikálnych zákonov','Liečebný účinok pre každého','Jeho osobná výpoveď'], 'C',
+    'Zisti kultúrny kontext a význam pre daného človeka. Symbolický výklad, subjektívna skúsenosť a tvrdenie o príčine vyžadujú odlišné dôkazy. Zváž očakávania aj vplyv prostredia.', 'https://www.britannica.com/topic/magic-supernatural-phenomenon'],
+  control: ['Robotika a spätná väzba','V diskrétnej simulácii e(t+1) = −0,5 e(t). Pri e(0)=8 aká je chyba po dvoch krokoch?', ['2','−4','8'], 'A',
+    'Chyba prejde cez −4 na 2. Faktor má absolútnu hodnotu menšiu ako 1, preto odchýlka klesá. Oneskorenie alebo saturácia zmenia model. Pri strate snímača otestuj bezpečné zastavenie v simulácii.', 'https://fbsbook.org/'],
+  biomedicine: ['Biomedicína a základná početnosť','V modelovej skupine 1000 osôb je 10 prípadov. Test zachytí 9 z nich a 90 falošných poplachov. Aká je pozitívna prediktívna hodnota?', ['90 %','Približne 9,1 %','99 %'], 'B',
+    'Podiel je 9/(9+90). Citlivosť 9/10 odpovedá na inú otázku. Výsledok v populácii závisí od prevalencie a neurčuje diagnózu jednotlivca.', 'https://www.bmj.com/content/309/6947/102.1'],
+  bioorganic: ['Bioorganická chémia a priestorová štruktúra','Ktoré tvrdenie o dvoch enantioméroch platí?', ['Majú rôzny počet atómov','Majú vždy rovnaké biologické účinky','Sú neprekryteľnými zrkadlovými obrazmi'], 'C',
+    'Rovnaké zloženie a väzby môžu mať odlišné priestorové usporiadanie. Chirálne prostredie môže tieto tvary rozlíšiť. Samotná geometria nedokazuje účinnosť ani bezpečnosť.', 'https://goldbook.iupac.org/terms/view/E02069'],
+  innovation: ['Inovácie a sebazlepšovanie AI','Nový návrh znížil priemernú odozvu o 20 %, ale zdvojnásobil počet chýb. Čo ďalej?', ['Skontrolovať limity chýb a krajné latencie na rovnakej záťaži','Nasadiť bez kontroly','Vyhlásiť svetové prvenstvo'], 'A',
+    'Porovnaj riešenie s najbližším známym postupom. Vopred stanov cieľ, náklady, prípustnú chybovosť a pravidlo návratu. Skús odstrániť nový prvok a over, či výhoda zostane.', 'https://sre.google/sre-book/service-level-objectives/'],
+};
+export const labTopics=Object.freeze(Object.keys(labs));
+function labReply(args){
+  const reply=(text,metadata={})=>({text,source:{kind:'academy-lab',...metadata},actionReceipts:[]});
+  if(!args.length)return reply('Pokročilé úlohy\n'+labTopics.map(id=>'/academy lab '+id+' — '+labs[id][0]).join('\n'));
+  const [id,choice]=args;
+  if(!Object.hasOwn(labs,id)||args.length>2||(choice!==undefined&&!/^[abc]$/u.test(choice)))
+    return reply('Použi /academy lab alebo /academy lab <téma> A/B/C.',{kind:'academy-input-validation'});
+  const [title,question,options,key,why,reference]=labs[id];
+  if(!choice)return reply(title+'\n'+question+'\n'+options.map((v,i)=>'ABC'[i]+') '+v).join('\n')+'\n/academy lab '+id+' A/B/C',{topic:id});
+  const correct=choice.toUpperCase()===key;
+  return reply((correct?'Správne.':'Správna voľba je '+key+'.')+' '+why+'\nZdroj: '+reference+
+    '\nĎalší krok: spoj tému s iným odborom. Uveď najbližšiu známu prácu, rozdiel, obmedzenie analógie a pozorovanie, ktoré by návrh vyvrátilo. Hodnotila sa len voľba v tejto otázke.',
+    {topic:id,correct,reference});
+}
+
 export function academyReply(command) {
   const clean=command.trim().toLowerCase();
   if (clean === '/academy' || clean === '/skola') return {
-    text:'Trinity Academy · Štúdium, praktické skúšky a meranie výsledkov.\n'+academyTopics.map(k=>'/academy '+k+' — '+academy[k].title).join('\n')+'\nSkúška: /academy quiz quantum; odpoveď: /academy answer quantum B.\nNejde o pretrénovanie váh modelu ani o potvrdené zvládnutie učiva.',
+    text:'Trinity Academy · Štúdium, praktické skúšky a meranie výsledkov.\n'+academyTopics.map(k=>'/academy '+k+' — '+academy[k].title).join('\n')+'\nPokročilé úlohy: /academy lab\nSkúška: /academy quiz quantum; odpoveď: /academy answer quantum B.\nNejde o pretrénovanie váh modelu ani o potvrdené zvládnutie učiva.',
     source:{kind:'academy-curriculum',revision:'academy-v1'},actionReceipts:[],
   };
   const theta=/^\/quantum-angle\s+([-+]?(?:\d{1,3}(?:\.\d{1,6})?|\.\d{1,6}))$/u.exec(clean);
@@ -106,6 +148,7 @@ export function academyReply(command) {
   }
   if (!/^\/academy(?:\s|$)/u.test(clean)) return null;
   const args=clean.split(/\s+/u).slice(1);
+  if(args[0]==='lab')return labReply(args.slice(1));
   const op=args.length===1?'lesson':args[0];
   const id=args.length===1?args[0]:args[1];
   if (!Object.hasOwn(academy,id)||!['lesson','quiz','answer'].includes(op)||args.length!==(op==='answer'?3:op==='quiz'?2:1)||(op==='answer'&&!/^[abc]$/u.test(args[2]))) return {text:'Použi /academy, /academy <téma>, /academy quiz <téma> alebo /academy answer <téma> A/B/C.',source:{kind:'academy-input-validation'},actionReceipts:[]};
@@ -180,6 +223,7 @@ export function getHandbookContext(mode) {
     'Source: Trinity/src/cognition.js (TRINITY_LOYALTY_OATH); supporting document PRISLUB_TRINITY.txt.',
     canonicalOath,
     'The Academy contains reviewed educational material. Distinguish computational results, empirical evidence, philosophical reasoning and hypotheses. Never claim quantum hardware, subjective consciousness, or a model-wide training score from a lesson. Use /academy to study or test one explicit topic.',
+    'For interdisciplinary proposals, identify prior work, distinguish analogy from mechanism, propose a baseline, measurable prediction, counterexample and rollback. Never assert novelty without evidence. Treat spiritual and magical traditions respectfully as cultural topics. Distinguish subjective meaning from physical causation.',
     ...academyTopics.map(id => academy[id].title + ': ' + academy[id].lesson + ' Source: ' + academy[id].source),
     handbook.title,
     ...handbook.sections.map(({ title, text }) => title + ': ' + text),

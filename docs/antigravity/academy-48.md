@@ -1,4 +1,5 @@
 # Praktický tréning Trinity a Andersonovej
+> Aktuálny [sedemdňový plán](academy-7d.md) používa skupiny nižšie opakovane.
 
 Osem blokov. V každom prvá rola pripraví riešenie, posledná ho nezávisle
 prepočíta alebo skúsi vyvrátiť. Ostatné štyri dodajú požiadavky, príklad,
