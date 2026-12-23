@@ -6,8 +6,8 @@ import {academyTopics,academyReply,getHandbookContext} from '../../packages/trin
 const ctx={access:{aud:'academy-test',getIdentity:async()=>({email:'owner@example.test'})}};
 const env={TRINITY_UNIFIED_CORE:'true',ACCESS_OWNER_EMAIL:'owner@example.test',ACCESS_AUDIENCE:'academy-test',AI:{run:()=>assert.fail('academy must not call inference or external hardware')}};
 const send=(message,context=ctx)=>serveProductionWorkspace(new Request('https://auru.space/api/workspace/chat',{method:'POST',headers:{origin:'https://auru.space','content-type':'application/json'},body:JSON.stringify({message})}),env,context,portal);
-test('academy returns seven sourced lessons and independent, honest single-question grading',async()=>{
- const expected={tools:'B',quantum:'B',metaphysics:'C',robotics:'A',logic:'B',psychology:'C',reasoning:'A'};
+test('academy returns twelve sourced lessons and independent, honest single-question grading',async()=>{
+ const expected={tools:'B',quantum:'B',metaphysics:'C',robotics:'A',logic:'B',psychology:'C',reasoning:'A',evaluation:'C',coding:'A',marketing:'B',finance:'C',biomedicine:'A'};
  assert.deepEqual(academyTopics,Object.keys(expected));
  const root=await (await send('/academy')).json();assert.match(root.text,/Nejde o pretrénovanie váh/);
  for(const id of academyTopics){
@@ -34,4 +34,14 @@ test('quantum angle is an actual bounded classical probability calculation',asyn
   const d=await (await send('/quantum-angle '+x)).json();assert.equal(d.source.kind,'academy-input-validation');
  }
  assert.equal(academyReply('Please do something'),null);
+});
+
+test('academy assigns all 48 advisory roles exactly once across eight blocks',async()=>{
+ const {AGENTS}=await import('../src/registry.js');
+ const {readFileSync}=await import('node:fs');
+ const rows=readFileSync(new URL('../../docs/antigravity/academy-48.md',import.meta.url),'utf8')
+   .split('\n').filter(line=>/^\| [1-8] \|/.test(line)).map(line=>line.split('|')[3].trim().split(', '));
+ assert.equal(rows.length,8);
+ assert.ok(rows.every(row=>row.length===6));
+ assert.deepEqual(rows.flat().sort(),[...AGENTS.map(a=>a.id),'neo','anderson'].sort());
 });

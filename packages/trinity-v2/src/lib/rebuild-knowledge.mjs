@@ -53,6 +53,41 @@ const academy = Object.freeze({
     question: 'Môže AI vyhlásiť nasadenie za úspešné, keď existuje iba lokálny test?',
     options: ['Nie, treba dôkaz cieľového nasadenia','Áno, ak má vysokú sebadôveru','Áno, keď to schválil vlastník'], answer:'A',
   },
+  evaluation: {
+    title: 'Hodnotenie AI systémov',
+    lesson: 'Na 100 prípadoch s piatimi pozitívnymi dosiahne model, ktorý vždy povie nie, 95 % správnosť. Nezachytí však ani jeden pozitívny prípad. Sleduj aj citlivosť TP/(TP+FN) a vyhodnocuj na dátach oddelených od vývoja.',
+    source: 'https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall',
+    question: 'Model zachytil 6 z 8 skutočne pozitívnych prípadov. Aká je citlivosť?',
+    options: ['25 %','60 %','75 %'], answer:'C',
+  },
+  coding: {
+    title: 'Programovanie a testovanie hraníc',
+    lesson: 'Pred implementáciou urč vstupy, výstupy a chybové stavy. Pri celých číslach v intervale 1 až 10 vrátane over 0, 1, 10, 11 aj desatinné číslo. Test musí porovnať výsledok s nezávislým očakávaním.',
+    source: 'https://nodejs.org/api/test.html',
+    question: 'Limit má povoliť najviac 20 položiek. Ktorá dvojica odhalí rozdiel medzi < a ≤ a skontroluje prekročenie?',
+    options: ['20 a 21','1 a 2','21 a 22'], answer:'A',
+  },
+  marketing: {
+    title: 'Marketing a konverzie',
+    lesson: 'Porovnaj podiel konverzií v rovnako definovaných skupinách. Nárast zo 4 % na 5 % predstavuje jeden percentuálny bod alebo 25 % relatívne. Bez kontrolovaného experimentu nepovažuj rozdiel za dôkaz príčiny.',
+    source: 'https://support.google.com/google-ads/answer/2684489',
+    question: 'Konverzia sa zvýšila z 10 % na 12 %. Aký je relatívny nárast?',
+    options: ['2 %','20 %','12 %'], answer:'B',
+  },
+  finance: {
+    title: 'Návratnosť výdavkov na reklamu',
+    lesson: 'ROAS je pomer pripísaných tržieb k výdavkom na reklamu. Výdavky 50 € a tržby 200 € dávajú ROAS 4×. Po odpočítaní reklamy zostáva 150 € pred inými nákladmi. Pri nulových výdavkoch je pomer neurčený.',
+    source: 'Trinity/src/advisory-team.mjs',
+    question: 'Pri 120 € tržieb a 40 € výdavkov na reklamu čo vieme?',
+    options: ['Čistý zisk je 80 €','ROAS je 30 %','ROAS je 3×'], answer:'C',
+  },
+  biomedicine: {
+    title: 'Čítanie klinických výsledkov',
+    lesson: 'Pri rovnakom časovom horizonte odlišuj absolútny rozdiel rizík od relatívneho. Pokles z 2 % na 1 % znamená jeden percentuálny bod a relatívne polovicu. Over neistotu, porovnateľnosť skupín a možné skreslenie. Súhrn štúdie neurčuje liečbu jednotlivca.',
+    source: 'https://training.cochrane.org/handbook/current/chapter-06',
+    question: 'V modelovom príklade sa riziko znížilo z 8 % na 6 %. Aký je absolútny pokles?',
+    options: ['2 percentuálne body','25 percentuálnych bodov','6 percentuálnych bodov'], answer:'A',
+  },
 });
 export const academyTopics = Object.freeze(Object.keys(academy));
 export function academyReply(command) {
