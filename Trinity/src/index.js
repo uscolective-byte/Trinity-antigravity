@@ -1,3 +1,4 @@
+import {runBackgroundCycle} from './background-cycle.mjs';
 import {agentRequest} from './agent-os.js';
 import {getPCBridgeV3Status} from './pc-bridge-v3-status.js';
 import {getTetrakisStatus} from './crypto-value-engine.js';
@@ -3060,13 +3061,10 @@ export default {
   },
   async scheduled(controller, env, ctx) {
     if (isBuildOnlyPreview(env)) return;
-    ctx.waitUntil((async () => {
-      const summary = await runScheduledHealth(env, controller.cron);
-      await recordHealthIncident(env, summary);
-      await runBrainCycle(env);
-      await runEvolutionCycle(env);
-      await scanForImprovements(env);
-    })());
+    ctx.waitUntil(runBackgroundCycle(env, controller, {
+      health: runScheduledHealth, incident: recordHealthIncident,
+      brain: runBrainCycle, evolution: runEvolutionCycle, scan: scanForImprovements,
+    }));
   },
   async email(message, env) {
     if (isBuildOnlyPreview(env)) {

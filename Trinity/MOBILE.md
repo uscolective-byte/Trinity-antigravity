@@ -1,5 +1,7 @@
 # Trinity: mobilný klient a konektory
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](docs/JEDNA-TRINITY.md)
+
 Mobil je rozhranie jednej cloudovej Trinity. Nevyžaduje Dell, nekopíruje
 oprávnenia vlastníka a nevytvára druhú pamäť. Pilot je na
 `auru.dev/trinity-rebuild/mobile/` za existujúcim prístupom pre tréning.

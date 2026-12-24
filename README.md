@@ -1,5 +1,7 @@
 # Trinity Antigravity
 
+[Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
 Trinity je AI projekt Underground Street Collective. **Ivan Sabo (Basterix) je tvorca pôvodného konceptu, zakladateľ a vlastník projektu.**
 
 Tento repozitár obsahuje Trinity nasadenú na Cloudflare. Osobná Trinity v ChatGPT je samostatná služba: nepreberá automaticky pamäť, prihlásenia ani nástroje do tohto Workera. Slack, Discord a Instagram nie sú miestom, kde beží produkčný Worker.
@@ -25,6 +27,7 @@ Snímka overená **24. decembra 2026, 10:18 CET**. Živý prihlásený test chat
 | [auru.dev](https://auru.dev/) | `auru-dev-holding` | Doména vytváraných webov; samotný apex nie je overený funkčný USC web. |
 | [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Oddelené chránené prostredie a cesta pre privátne ukážky vytvorených webov. |
 
+Predchádzajúci záznam o produkčnom chate: commit [`ac591c9`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac591c954fdf6bfbdba475ad4ff31d3be1ce35a4), vo vtedajšom nasadení verzia Workera `f9f83739-71f2-4684-9171-678002fe0e2c`, nasadenie `fac42779-dfbc-411b-a21f-0caac4c12b54`. Pri nasadení sa zachovalo **164** pôvodných väzieb a pridalo **10** nastavení a väzieb pre priame vybavovanie chatu. Naživo prešli otázka na aktuálny slovenský čas a výpočet `/vypocitaj 21 * 2` → `42`.
 Posledná overená nasadená verzia: commit [`ac65103`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac65103c1b02b164215bcac0fc8294c9d986c434), Worker `aebd3968-87ba-4c6a-b1c4-25b257f7cbe3` (100 % prevádzky a zhodný tag), Cloudflare build `c53fb4ff-35a9-4015-adca-4afbabd8bf7c` success. Staging Worker `a2fdc332-7dec-4ea3-8db7-b7c2b75b789b` zostal nezmenený. Zachovaných 181 hlavných väzieb, bez zmeny Access nastavení. WAF povolila len GET Evolve a GET/POST profilu. GitHub Actions 7/7 neúspešných behov; lokálne testy nie sú náhradou zeleného CI.
 
 Živý test potvrdil ovládanie `/` a `@`, stav 19 možností `/tool-status`, reálny návrh kódu `/coding`, Evolve ledger a uloženie profilovej prezývky. Kód nie je automaticky spustený ani nezávisle otestovaný, a používateľské účty/externé agentové identity nie sú týmto testom potvrdené.
@@ -88,4 +91,17 @@ bash scripts/check-trinity-cloud.sh
 npm --prefix Trinity run build
 ```
 
+Tieto kontroly nevydávajú novú produkčnú verziu. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.
+
+## Spoločný chat v pracovnej verzii
+
+Zmeny v tejto časti vyžadujú nové nasadenie. [Porovnanie funkcií](ARCHITECTURE.md#spoločný-chat) a [rozhrania](API_REFERENCE.md#spoločný-chat) opisujú pracovný kód. Spusti `npm run test:unified-chat` v koreni projektu. Rovnakú kontrolu obsahuje Trinity CI.
+
+### Práca Trinity na pozadí
+
+V hlavnom Workeri spúšťa plán `*/30 * * * *` kontrolu služieb, spracovanie incidentov, analýzu úloh, vyhodnotenie chýb a kontrolu, či je čas na ďalší sken kódu. Denné spúšťače o 00:00 a 11:00 UTC vykonávajú len kontrolu služieb a incidentov. Opakované doručenie jednej udalosti môže cyklus zopakovať.
+
+Pri overení použi v priamom chate vlastníka na `/api/chat` príkaz `/automatizacia`. Číta posledný záznam `background_cycle` z D1. Čas označuje plánovaný termín v UTC. Ak záznam chýba alebo je starý, over udalosti Cron v Cloudflare a zápis do D1. Príkaz nespúšťa ďalšiu úlohu.
+
+Stav `returned` znamená návrat funkcie bez výnimky. Stav `scheduled` odkladá sken, `not_configured` označuje chýbajúcu konfiguráciu a `failed` zlyhanie kroku. Pred tvrdením o zmene kódu over konkrétny commit a nasadenú verziu samostatne.
 Tieto kontroly nevydávajú novú produkčnú verziu. Push na `main` môže spustiť automatický Cloudflare Build a produkčné nasadenie; schválenie sa preto musí uskutočniť pred zmenou `main`. Pred nasadením porovnaj aktívny Cloudflare build so schváleným commitom z `main`, zachovaj trasu `auru.space/*` na `trinity` a po vydaní over funkčnosť cez skutočné UI. Neoverené výsledky označ ako neoverené; návrh, schválenie a vykonanie nie sú to isté.

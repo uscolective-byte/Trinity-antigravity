@@ -1,3 +1,5 @@
+import { attachOwnerTools } from './owner-tools.mjs';
+
 import { connectionEvidence } from './rebuild-connection-status.mjs';
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
@@ -39,6 +41,7 @@ export async function serveProductionWorkspace(request, env, ctx, workspace, adv
     const scoped = { REBUILD_MODE: 'access-portal' };
     // Do not hand legacy DB, execution bindings or credentials to workspace routes.
     for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    attachOwnerTools(scoped, env);
     // Only an enumerated boolean manifest, never credentials or service bindings.
     if (url.pathname === '/settings') scoped.CONNECTOR_READINESS = connectionEvidence(env);
     if (url.pathname === '/api/workspace/chat') {
@@ -63,10 +66,11 @@ export async function serveProductionWorkspace(request, env, ctx, workspace, adv
 export async function serveMainWorkerChat(request, env, ctx, portal) {
   const url = new URL(request.url);
   if (env.TRINITY_MAIN_CHAT_DIRECT !== 'true' || url.hostname !== productionHost ||
-      url.pathname !== '/api/chat') return null;
+      !['/api/chat', '/api/workspace/chat'].includes(url.pathname)) return null;
   try {
     const scoped = { REBUILD_MODE: 'access-portal' };
     for (const name of mainChatBindings) if (env[name] !== undefined) scoped[name] = env[name];
+    attachOwnerTools(scoped, env);
     const reply = await portal.fetch(request, scoped, ctx);
     const response = new Response(reply.body, reply);
     response.headers.set('x-trinity-chat-runtime', 'main-worker');

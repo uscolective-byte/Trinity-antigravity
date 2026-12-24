@@ -611,6 +611,11 @@ function chatCapabilities(env, scope, command = '') {
     chatConfigured ? 'Mám nakonfigurovaný model pre rozhovor a písanie. Konfigurácia sama nepotvrdzuje živú odpoveď.' : 'Model na rozhovor tu nie je pripojený.',
     'Použi /architektura pre príručku, /cas pre čas servera, /vypocitaj 12,5 * 4 pre výpočet a /over-nastroje pre kontrolu nástrojov bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
+    ...(scope && chatMemory(env)?.prepare && chatMemory(env)?.batch ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
+    ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
+    'Viem vytvoriť HTML súbor pre jednoduchú stránku bez zverejnenia.',
+    ...(scope && env.readBackgroundReport ? ['/system ukáže služby, /automatizacia posledný cyklus a /research odošle verejnú tému na Wikipédiu.'] : []),
+    'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
     'Viem pripraviť HTML súbor, prečítať povolenú verejnú dokumentáciu alebo údaje verejného GitHub repozitára a cez /open pripraviť odkaz na ručné otvorenie. To sú samostatné funkcie portálu, nie neobmedzený prístup modelu.',
     'V Nastaveniach vidíš konfiguračný stav konektorov. Účty treba autorizovať cez oficiálne prihlásenie služby. Nikdy sem neposielaj heslá, API kľúče, cookies ani obnovovacie kódy.',
     'Príkaz /academy otvorí odborné lekcie a skúšky; /quantum-angle 90 vypočíta ideálne pravdepodobnosti na klasickom procesore.',
@@ -950,6 +955,17 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return memoryRequest(command, chatMemory(env), scope,
       message => coreRequest({ kind: 'chat', message }, env));
   }
+  const tool = /^\/(system|systém|research|výskum|vyskum)(?:\s+([\s\S]*))?$/iu.exec(command);
+  if (tool) {
+    if (!scope) return json({error:'verified-owner-required'},403);
+    const run = /^sys/iu.test(tool[1]) ? env.readSystemReport : env.searchEncyclopedia;
+    const text = run ? await run((tool[2] ?? '').trim()) : 'Tento nástroj tu nie je pripojený.';
+    return json({status:'tool-text',text,actionReceipts:[]});
+  }
+  if (/^\/automatiz[aá]cia$/iu.test(command)) {
+    if (!scope) return json({error:'verified-owner-required'},403);
+    const text = env.readBackgroundReport ? await env.readBackgroundReport() : 'Záznamy automatizácie tu nie sú dostupné.';
+    return json({status:'tool-text',text,actionReceipts:[]});
   if (env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
       resolveWebIntent(command)?.kind === 'trinity-latest') {
     const response = await githubLatestTrinityCommit();
@@ -1262,11 +1278,10 @@ export default {
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
       case '/api/workspace/chat':
-        // Match the workspace UI and chat handler to the same deployed portal version.
-        // The legacy main-worker route remains available to existing clients.
-        if (env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
-        return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       case '/api/chat':
+        if (path === '/api/workspace/chat' && env.REBUILD_MODE !== 'access-portal') {
+          return json({error:'not-found'},404);
+        }
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail)) : method('POST');
       default: {
         const canDraft = ['access-training','access-portal'].includes(env.REBUILD_MODE);

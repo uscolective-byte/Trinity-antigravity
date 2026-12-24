@@ -289,7 +289,7 @@ test('Telegram handles /status, /pc, /crypto, /fleet and /clear commands', async
   }
 });
 
-test('Telegram handles /research command via researcher service or fallback', async () => {
+test('Telegram handles /research command via the shared research tool', async () => {
   const t = setup();
   try {
     const researchUpdate = t.message('/research kvantové šifrovanie', 12345);
@@ -300,13 +300,14 @@ test('Telegram handles /research command via researcher service or fallback', as
       RESEARCHER_SERVICE: {
         async fetch(url, options) {
           const body = JSON.parse(options.body);
-          return Response.json({summary: `Syntetizovaný výskum pre ${body.query}.`});
+          return Response.json({status:'sources-found',sources:[{title:body.query,
+            excerpt:'Testovací text',url:'https://sk.wikipedia.org/?curid=123'}]});
         }
       }
     }, ctxResearch.ctx);
     await ctxResearch.done();
-    assert.match(t.sent[t.sent.length - 1].text, /Výsledok Výskumu: kvantové šifrovanie/);
-    assert.match(t.sent[t.sent.length - 1].text, /Syntetizovaný výskum/);
+    assert.match(t.sent[t.sent.length - 1].text, /kvantové šifrovanie/);
+    assert.match(t.sent[t.sent.length - 1].text, /curid=123/);
   } finally {
     t.restore();
   }

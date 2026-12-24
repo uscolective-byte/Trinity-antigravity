@@ -1,3 +1,4 @@
+import {research,serviceBindings} from './owner-tools.mjs';
 /**
  * @module TRINITY_OMNI_CORE
  * @subsystem EXTERNAL_CONNECTORS
@@ -160,7 +161,7 @@ export function parseCommand(input, env) {
         '• /crypto alebo /ttk — Živé trhové ceny a Tetrakis ($TTK) token\n' +
         '• /wallet alebo /ton — Prepojenie Telegram @wallet (TON / USDT) a terminály Trinity\n' +
         '• /fleet alebo /workers — Prehľad 35 Cloudflare Workerov flotily\n' +
-        '• /research <téma> — Hĺbkový výskum témy cez Researcher AI\n' +
+        '• /research <téma> — Vyhľadá verejnú tému na Wikipédii\n' +
         '• /clear alebo /reset — Reset konverzačnej pamäte bota\n' +
         '• /gemini <otázka> — Priamy dopyt na model Gemini\n' +
         '• /openai <otázka> — Priamy dopyt na model OpenAI\n' +
@@ -318,45 +319,12 @@ export async function executeWallet(env) {
 }
 
 export function executeFleet() {
-  return (
-    '⚡ KATALÓG CLOUDFLARE SERVICE BINDINGS TRINITY\n\n' +
-    '🎯 10× AURA Špecialisti:\n' +
-    '• AURA_ANALYZER, AURA_ARCHITECT, AURA_CODEGEN, AURA_DEPLOYER, AURA_EVOLVER\n' +
-    '• AURA_MEMORY, AURA_OPTIMIZER, AURA_PLANNER, AURA_SENTINEL, AURA_TESTER\n\n' +
-    '🏛️ 8× Trinity Core:\n' +
-    '• CORE, BUILDER, DISPATCHER, CONNECTORS, GUARDIAN, MEMORY, SENTINEL, SKILLS\n\n' +
-    '🔗 8× RPC & Špecializované:\n' +
-    '• KNOWLEDGE, CAPACITY, INTEGRATIONS, PC_BRIDGE, PC_BRIDGE_V2, AUDIT, JERICHO, CHAT_INFERENCE\n\n' +
-    '🚀 6× Rozšírené Služby:\n' +
-    '• RESEARCHER_SERVICE (Llama 3.3 70B & Web Search)\n' +
-    '• GEMINI_BRIDGE_SERVICE (Gemini 2.5 Flash Gateway)\n' +
-    '• OPS_SERVICE (Ops & MCP Proxy)\n' +
-    '• CHAT_MAINTAINER_SERVICE (Autonomous Chat Healing)\n' +
-    '• DEPLOYER_SERVICE (KV Code Deployer)\n' +
-    '• SEEDER_SERVICE (D1 Database Seeder)\n\n' +
-    'Zoznam je deklarovaný katalóg. Aktuálny stav Workerov ani ich dostupnosť tento príkaz netestuje.'
-  );
+  return 'KATALÓG CLOUDFLARE SERVICE BINDINGS TRINITY\n' +
+    serviceBindings.join(', ') + '\nKatalóg nepotvrdzuje dostupnosť služieb.';
 }
 
 export async function executeResearch(env, topic) {
-  if (!topic?.trim()) return 'Použitie: /research téma (napr. /research kvantové siete)';
-  if (env.RESEARCHER_SERVICE?.fetch) {
-    try {
-      const res = await env.RESEARCHER_SERVICE.fetch('https://trinity.internal/research', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({query: topic.trim(), depth: 'concise'})
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const text = data?.summary || data?.result || data?.answer;
-        if (text) return `🔬 Výsledok Výskumu: ${topic}\n\n${text}`;
-      }
-    } catch {}
-  }
-  const system = "You are Trinity's autonomous research specialist. Provide structured, thorough, and factual research on the requested topic. Include key facts, current status, and a concise summary. Be factual and strictly truthful. Always reply to the user in natural, idiomatic Slovak (using feminine grammatical gender for Trinity and informal 'tykanie' when addressing Ivan / Basterix), unless the user explicitly writes in or requests another language.";
-  const res = await callModel(env, 'gemini', [{role:'system',content:system},{role:'user',content:`Prepare a concise research brief on the topic: ${topic}`}], 1000);
-  return `🔬 Výsledok Výskumu: ${topic}\n\n${res?.text || 'Výskum nevrátil výsledok.'}`;
+  return research(env.RESEARCHER_SERVICE, topic?.trim());
 }
 
 async function sendTelegramMessage(env, chatId, text) {
