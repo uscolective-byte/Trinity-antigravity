@@ -1,5 +1,7 @@
-// Serialized into the existing, same-origin chat asset. No network or tool execution here.
-export function installCommandPicker({ document, field, uiCopy, isBusy }) {
+// Raw browser source matches the voice client pattern. Do not serialize bundled functions:
+// Wrangler/esbuild keepNames can inject Worker-only helpers into Function.toString().
+// No network or tool execution is available here.
+export const commandPickerClient = String.raw`function installCommandPicker({ document, field, uiCopy, isBusy }) {
   const panel = document.querySelector('#command-suggestions');
   const list = document.querySelector('#command-list');
   const status = document.querySelector('#command-status');
@@ -113,4 +115,4 @@ export function installCommandPicker({ document, field, uiCopy, isBusy }) {
     }
   });
   return { close };
-}
+}`;

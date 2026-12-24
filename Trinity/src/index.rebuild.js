@@ -14,7 +14,7 @@ import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-
 import { renderOps } from './rebuild-ops-ui.mjs';
 import { readEvolveReview, renderEvolveReview } from './rebuild-evolve.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
-import { installCommandPicker } from './rebuild-command-picker.mjs';
+import { commandPickerClient } from './rebuild-command-picker.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLatestTrinityCommit, githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
@@ -72,7 +72,8 @@ const voice = (() => {
 })();
 let previous = '';
 let busy = false;
-const commandPicker = (${installCommandPicker.toString()})({ document, field, uiCopy, isBusy: () => busy });
+${commandPickerClient}
+const commandPicker = installCommandPicker({ document, field, uiCopy, isBusy: () => busy });
 let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');

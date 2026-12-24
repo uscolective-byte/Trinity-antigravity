@@ -1,7 +1,7 @@
 // Account preferences are not authorization, identity claims, or conversation history.
 const validFocus = new Set(['all','building','research','business']);
 const sensitive = /(?:bearer\s+|-----BEGIN |(?:password|heslo|token|secret|api[_ -]?key)\s*[:=]|gh[pousr]_|github_pat_|sk-[a-zA-Z0-9_-]{16,})/iu;
-const security = {'cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
+const security = {'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin','content-security-policy':"default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 const reply = (error, status, extra={}) => Response.json({error}, {status,headers:{...security,...extra}});
 const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
@@ -15,6 +15,32 @@ export function accountProfileScope(env, verifiedEmail) {
 async function keyFor(scope) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['account-profile-v1',scope]))));
   return Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+}
+// Bind each form nonce to the verified account, without storing a secret or exposing its email.
+// __Host- prevents sibling subdomains from planting an overriding cookie.
+const csrfName='__Host-trinity-profile-csrf';
+const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const csrfPattern=/^[a-f0-9]{64}$/u;
+async function csrfDigest(scope,nonce){
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['account-profile-csrf-v1',scope,nonce])))));
+}
+function csrfCookie(request){
+  const values=(request.headers.get('cookie')??'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(csrfName+'='));
+  return values.length===1?values[0].slice(csrfName.length+1):null;
+}
+function equalFixed(a,b){
+  if(typeof a!=='string'||typeof b!=='string'||!csrfPattern.test(a)||!csrfPattern.test(b))return false;
+  let difference=0;
+  for(let i=0;i<64;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);
+  return difference===0;
+}
+function formOriginAllowed(request,url){
+  const origin=request.headers.get('origin');
+  if(origin===url.origin)return true;
+  // Some browser form navigations emit opaque Origin under no-referrer.
+  // Never forgive a different supplied origin or a cross-site form submission.
+  return (origin===null||origin==='null')&&request.headers.get('sec-fetch-site')==='same-origin'&&
+    request.headers.get('sec-fetch-mode')==='navigate'&&request.headers.get('sec-fetch-dest')==='document';
 }
 async function getProfile(db,key) {
   return await db.prepare('SELECT nickname,focus,revision FROM rebuild_account_profiles WHERE scope_hash=?').bind(key).first();
@@ -39,16 +65,18 @@ async function formFields(request) {
     }
     const fields=new URLSearchParams(text+decoder.decode());
     const keys=[...fields.keys()].sort().join(',');
-    if(keys==='operation'&&fields.get('operation')==='delete')return {operation:'delete'};
-    if(keys!=='focus,nickname,operation'||fields.get('operation')!=='save')return null;
+    const csrf=fields.get('csrf');
+    if(!csrfPattern.test(csrf??''))return null;
+    if(keys==='csrf,operation'&&fields.get('operation')==='delete')return {operation:'delete',csrf};
+    if(keys!=='csrf,focus,nickname,operation'||fields.get('operation')!=='save')return null;
     const nickname=fields.get('nickname').trim(),focus=fields.get('focus');
     if(!nickname||nickname.length>48||/\p{C}/u.test(nickname)||sensitive.test(nickname)||!validFocus.has(focus))return null;
-    return {operation:'save',nickname,focus};
+    return {operation:'save',nickname,focus,csrf};
   }catch{return null;}finally{reader.releaseLock();}
 }
-function profilePage(prefix,row) {
+function profilePage(prefix,row,nonce,token) {
   const choices=[['all','No focus'],['building','Building'],['research','Research'],['business','Business']].map(([value,label])=>'<option value="'+value+'"'+(row?.focus===value?' selected':'')+'>'+label+'</option>').join('');
-  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My account profile</title><link rel="stylesheet" href="'+prefix+'/ops.css"><main><a href="'+prefix+'/">Back to workspace</a><h1>My account profile</h1><p>Saved for the currently verified account in this environment. No privileges or other accounts are changed. This does not save chat history. Use a nickname, never a secret.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="operation" value="save"><label for="nickname">Nickname</label><input id="nickname" name="nickname" required maxlength="48" autocomplete="off" value="'+escape(row?.nickname??'')+'"><label for="focus">Focus</label><select name="focus" id="focus">'+choices+'</select><button type="submit">Save my profile</button></form>'+(row?'<p>Stored profile verified.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="operation" value="delete"><button type="submit">Delete my saved profile</button></form>':'<p>No saved profile.</p>')+'<p>In chat, /profile reads your saved preferences.</p></main></html>',{headers:{...security,'content-type':'text/html; charset=utf-8'}});
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="same-origin"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My account profile</title><link rel="stylesheet" href="'+prefix+'/ops.css"><main><a href="'+prefix+'/">Back to workspace</a><h1>My account profile</h1><p>Saved for the currently verified account in this environment. No privileges or other accounts are changed. This does not save chat history. Use a nickname, never a secret.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="csrf" value="'+nonce+'"><input type="hidden" name="operation" value="save"><label for="nickname">Nickname</label><input id="nickname" name="nickname" required maxlength="48" autocomplete="off" value="'+escape(row?.nickname??'')+'"><label for="focus">Focus</label><select name="focus" id="focus">'+choices+'</select><button type="submit">Save my profile</button></form>'+(row?'<p>Stored profile verified.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="csrf" value="'+nonce+'"><input type="hidden" name="operation" value="delete"><button type="submit">Delete my saved profile</button></form>':'<p>No saved profile.</p>')+'<p>In chat, /profile reads your saved preferences.</p></main></html>',{headers:{...security,'content-type':'text/html; charset=utf-8','set-cookie':csrfName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=600'}});
 }
 export async function handleAccountProfile(request,url,prefix,db,scope){
   if(!scope)return reply('verified-account-required',403);
@@ -57,16 +85,20 @@ export async function handleAccountProfile(request,url,prefix,db,scope){
   if(!db?.prepare||!db?.batch)return reply('profile-storage-unavailable',503);
   try{
     const key=await keyFor(scope);
-    if(request.method==='GET')return profilePage(prefix,await getProfile(db,key));
-    if(request.headers.get('origin')!==url.origin)return reply('origin-not-allowed',403);
+    if(request.method==='GET'){
+      const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
+      return profilePage(prefix,await getProfile(db,key),nonce,await csrfDigest(scope,nonce));
+    }
+    if(!formOriginAllowed(request,url))return reply('origin-not-allowed',403);
     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/x-www-form-urlencoded')return reply('unsupported-media-type',415);
     const input=await formFields(request);if(!input)return reply('invalid-profile',400);
+    if(!equalFixed(csrfCookie(request),await csrfDigest(scope,input.csrf)))return reply('csrf-token-invalid',403);
     const revision=crypto.randomUUID();
     const update=input.operation==='save'?db.prepare(`INSERT INTO rebuild_account_profiles(scope_hash,nickname,focus,revision,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(scope_hash) DO UPDATE SET nickname=excluded.nickname, focus=excluded.focus, revision=excluded.revision, updated_at=excluded.updated_at`).bind(key,input.nickname,input.focus,revision,Date.now()):db.prepare('DELETE FROM rebuild_account_profiles WHERE scope_hash=?').bind(key);
     const read=db.prepare('SELECT nickname,focus,revision FROM rebuild_account_profiles WHERE scope_hash=?').bind(key);
     const result=await db.batch([update,read]);
     const rows=result[1]?.results;
     if(!result.every(r=>r.success)||!Array.isArray(rows)||(input.operation==='save'?(rows.length!==1||rows[0].revision!==revision||rows[0].nickname!==input.nickname||rows[0].focus!==input.focus):rows.length!==0))return reply('profile-change-unverified',503);
-    return new Response(null,{status:303,headers:{...security,location:prefix+'/account/profile'}});
+    return new Response(null,{status:303,headers:{...security,location:prefix+'/account/profile','set-cookie':csrfName+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'}});
   }catch{return reply('profile-storage-unavailable',503);}
 }

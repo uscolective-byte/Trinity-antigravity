@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import portal from '../src/index.rebuild.js';
 import { serveProductionWorkspace } from '../src/main-core-routing.mjs';
 import { advisoryTeam } from '../src/advisory-team.mjs';
@@ -10,7 +16,7 @@ const email='owner@example.invalid';
 const env={TRINITY_UNIFIED_CORE:'true',ACCESS_AUDIENCE:'fixture-aud',ACCESS_OWNER_EMAIL:email};
 const ctx={access:{aud:'fixture-aud',getIdentity:async()=>({email})}};
 const dispatch=(path,init)=>serveProductionWorkspace(new Request(origin+path,init),env,ctx,portal,advisoryTeam);
-async function fixture(mode='access-portal', owner=false) {
+async function fixture(mode='access-portal', owner=false, dispatchWorker=dispatch) {
   let focused;
   function element(tag) {
     return {
@@ -43,12 +49,12 @@ async function fixture(mode='access-portal', owner=false) {
     querySelectorAll(selector){return selector==='[data-command-prefix]'?(mode==='access-portal'?[slash,at]:[slash]):[]},
     createElement:element,
   };
-  const asset=await dispatch('/assets/chat.js');
+  const asset=await dispatchWorker('/assets/chat.js');
   assert.equal(asset.status,200);
   const posts=[];
   const fetch=async(url,init)=>{
     posts.push(JSON.parse(init.body));
-    return dispatch(url.pathname,{...init,headers:{...init.headers,origin}});
+    return dispatchWorker(url.pathname,{...init,headers:{...init.headers,origin}});
   };
   vm.runInNewContext(await asset.text(),{document,fetch,location:new URL(origin+'/workspace'),URL,AbortController,setTimeout,clearTimeout});
   return {
@@ -134,4 +140,35 @@ test('training does not suggest portal-only operations or advisory roles',async(
 test('coding command is discoverable only for verified-owner UI marker',async()=>{
  const owner=await fixture('access-portal',true); owner.input('/cod'); assert.deepEqual(owner.options(),['/coding']); owner.choose(0); assert.equal(owner.el('#message').value,'/coding '); assert.equal(owner.posts.length,0);
  const nonOwner=await fixture(); nonOwner.input('/cod'); assert.equal(nonOwner.options().length,0);
+});
+
+test('keepNames production-style bundled Worker serves executable chat asset and functional command picker',async()=>{
+  // The actual portal Worker is compiled, not merely imported from source. Wrangler
+  // enables keepNames; serializing a function transformed by esbuild previously
+  // embedded a reference to its private __name helper in the browser asset.
+  const bundle=await build({entryPoints:[fileURLToPath(new URL('../src/index.rebuild.js',import.meta.url))],
+    bundle:true,format:'esm',platform:'neutral',keepNames:true,write:false});
+  const dir=await mkdtemp(join(tmpdir(),'trinity-chat-bundle-'));
+  try {
+    const path=join(dir,'portal.mjs');
+    await writeFile(path,bundle.outputFiles[0].contents);
+    const compiled=(await import(pathToFileURL(path).href)).default;
+    const dispatchCompiled=(path,init)=>serveProductionWorkspace(new Request(origin+path,init),env,ctx,compiled,advisoryTeam);
+    const ui=await fixture('access-portal',true,dispatchCompiled);
+    ui.slash.fire('click');
+    assert.ok(ui.options().includes('/coding'));
+    ui.input('/ca');
+    assert.deepEqual(ui.options(),['/cas']);
+    ui.choose(0);
+    assert.equal(ui.posts.length,0);
+    ui.el('#chat').fire('submit');
+    await new Promise(setImmediate);
+    assert.match(ui.el('#result').textContent,/hodín servera/);
+    ui.at.fire('click');
+    assert.ok(ui.options().includes('@anderson'));
+    ui.input('@and');
+    ui.choose(0);
+    assert.equal(ui.el('#message').value,'/agent anderson ');
+    assert.equal(ui.posts.length,1);
+  } finally { await rm(dir,{recursive:true,force:true}); }
 });
