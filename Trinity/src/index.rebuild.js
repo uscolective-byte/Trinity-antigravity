@@ -1,4 +1,5 @@
 import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
+import { formatSchoolReply } from './curriculum/self-improvement.mjs';
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
 import { toolStatusReply } from './rebuild-capability-status.mjs';
 import { trinityVoiceClient } from './trinity-voice.mjs';
@@ -966,6 +967,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     if (!scope) return json({error:'verified-owner-required'},403);
     const text = env.readBackgroundReport ? await env.readBackgroundReport() : 'Záznamy automatizácie tu nie sú dostupné.';
     return json({status:'tool-text',text,actionReceipts:[]});
+  }
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input, 'webDraft')) {
+    const school = formatSchoolReply(command);
+    if (school) return json({ status: 'handbook-text', ...school, actionReceipts: [] });
   }
   if (env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
       resolveWebIntent(command)?.kind === 'trinity-latest') {
