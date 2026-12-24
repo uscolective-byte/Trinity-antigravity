@@ -39,6 +39,10 @@
       "opsDatabase": {
         "name": "trinity-rebuild-ops-stage",
         "id": "9fb09fe5-07e4-4563-b454-7243f222d719"
+      },
+      "previewArtifacts": {
+        "binding": "DEV_SITE_PREVIEWS",
+        "bucket": "trinity-development-artifacts"
       }
     },
     "trinity-rebuild-portal": {

@@ -6,7 +6,7 @@
 2. `main-classic-recovery.mjs` obslúži vybrané cesty klasického rozhrania podľa prepínačov a overenej identity.
 3. `main-core-routing.mjs` vyberie lokálny portál alebo servisnú väzbu. Nedostupnosť portálu nesmie otvoriť starší router.
 4. `index.rebuild.js` odlišuje príkazy príručky, tvorbu HTML a volanie modelu. `index.js` obsahuje klasické API a MCP. Samotné doplnenie cesty v index.js nezaručuje dostupnosť cez vstup.
-5. Oddelené prostredia používajú vlastné pravidlá identity. Produkcia je auru.space, tréning auru.dev.
+5. Oddelené prostredia používajú vlastné pravidlá identity. Aktuálne je auru.space chránené vývojové a riadiace prostredie Trinity, auru.dev doména vytváraných webov na schválených trasách. Technické Cloudflare označenia production/staging ostávajú oddelené.
 
 ## Pamäť a znalosti
 

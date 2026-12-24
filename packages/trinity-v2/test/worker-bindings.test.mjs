@@ -8,7 +8,7 @@ import gateway from '../src/workspace-gateway.mjs';
 const root = new URL('../', import.meta.url);
 const topology = JSON.parse(await readFile(new URL('architecture/local-workers.json', root), 'utf8'));
 const sources = [...new Set(topology.map(({ file }) => file)
-  .concat(['src/gateway.mjs', 'src/chat-inference.mjs', 'src/lib/foundation.mjs', 'src/lib/expertise.mjs', 'src/lib/rebuild-knowledge.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs']))];
+  .concat(['src/gateway.mjs', 'src/chat-inference.mjs', 'src/lib/chat-bounds.mjs', 'src/lib/foundation.mjs', 'src/lib/expertise.mjs', 'src/lib/rebuild-knowledge.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs']))];
 const modules = Object.fromEntries(await Promise.all(sources.map(async (file) =>
   [file, { type: 'esm', contents: await readFile(new URL(file, root), 'utf8') }],
 )));

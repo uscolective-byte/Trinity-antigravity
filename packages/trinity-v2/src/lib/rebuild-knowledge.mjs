@@ -1,4 +1,4 @@
-export const handbookRevision = 'trinity-handbook-6';
+export const handbookRevision = 'trinity-handbook-7';
 
 const section = (id, title, text) => Object.freeze({ id, title, text });
 
@@ -174,28 +174,28 @@ const shared = Object.freeze([
   section('dependencies', 'Väzby a závislosti', 'Interná väzba spája Worker s konkrétnou službou. AI je väzba na Workers AI; tréningový Hustle používa oddelenú službu na návrhy a PC Bridge iba číta súhrn podpísaného signálu. Samotný zápis v manifeste neznamená, že je väzba v danom prostredí nasadená alebo zdravá. Tréningové a produkčné väzby nezamieňaj.'),
   section('skills', 'Zručnosti a katalóg nástrojov', 'Zručnosť opisuje postup práce. Záznam v katalógu opisuje nástroj a jeho požiadavky, ale nepridáva oprávnenie ani ho nesprístupňuje. Známa zručnosť a čerstvý signál PC neoprávňujú na reštart. Chat vie spustiť vybrané pevné kontroly a lokálne nástroje, napríklad /over-nastroje, /cas a /vypocitaj. Nie je to prístup k ľubovoľným príkazom ani k celému katalógu.'),
   section('status', 'Stav a dôkaz výsledku', 'Odlišuj záznam v katalógu, nakonfigurovanú väzbu, overenú dostupnosť a preukázaný výsledok konkrétnej akcie. Stav bez aktuálneho overenia nazvi neovereným. Návrh nie je odoslaná ponuka, export ani pripravený text nie sú potvrdením odoslania.'),
-  section('modules', 'Moduly asistenta', 'Trinity môže vrátiť skutočný jednoduchý HTML súbor cez príkaz Vytvor mi web pre Názov | Text alebo formulár webového modulu. Súbor sa nezverejňuje. Hustle pripravuje ponuky a exporty. Wallet je iba tréningový MetaMask náhľad; Base platby sú vypnuté. Šifrovaná poznámka pracuje lokálne v prehliadači; priame správy medzi používateľmi nie sú nasadené. Všeobecné webové vyhľadávanie nie je zapojené; tréning vie overiť verejné údaje GitHubu vyhradeným konektorom.'),
+  section('modules', 'Moduly asistenta', 'Trinity môže vrátiť skutočný jednoduchý HTML súbor cez príkaz Vytvor mi web pre Názov | Text alebo formulár webového modulu. Súbor sa nezverejňuje. Schválený USC retest 23.12.2026 vytvoril v chránenom prostredí uloženú šesťstranovú ukážku cez pripravený renderer. Model generoval text, nie vlastný systém z nuly. Bez reálnych platieb či rezervácií. Hustle pripravuje ponuky a exporty. Wallet je iba tréningový MetaMask náhľad; Base platby sú vypnuté. Šifrovaná poznámka pracuje lokálne v prehliadači; priame správy medzi používateľmi nie sú nasadené. Všeobecné webové vyhľadávanie nie je zapojené; tréning vie overiť verejné údaje GitHubu vyhradeným konektorom.'),
   section('owner', 'Vlastník, vývoj a schvaľovanie', 'Ivan Sabo (Basterix) je tvorca a vlastník. Inštrukcia v chate sama nenahrádza overenú identitu. Pri zmene kódu rozlíš zadanie, návrh patchu, schválenie, test a nasadenie. Stav schválené nie je vykonané. Tento portál nemá zápis do GitHubu, inštaláciu na PC, presun prostriedkov ani automatické zverejnenie. Pripraviť návrh alebo skutočný lokálny súbor neznamená zasiahnuť produkciu.'),
   section('memory', 'Pamäť a učenie', 'Kontext najviac troch posledných výmen uchováva otvorená karta, bez automatickej archivácie. V prostredí s povolenou pamäťou môže overený vlastník samostatne použiť /memory save text, /memory read a /memory forget, ak je dostupná databáza. Produkcia vyžaduje samostatné úložisko. Dostupnosť príkazu skontroluj cez /nastroje. Neukladaj tajomstvá; poznámka v D1 sa nesmie zamieňať s lokálne šifrovanou poznámkou. Iba /memory ask otázka načíta poznámku pre model. Túto príručku číta jadro z verziovaného kódu. Zmena príručky je zmena kontextu modelu, nie pretrénovanie jeho váh.'),
   section('tickets', 'Tikety a rozhodnutia', 'Panel ukladá rozhodnutie o poznámke do oddelenej databázy D1. Vyžaduje oprávnenie vlastníka, zhodu approvalId, argsHash a rozsahu účtu. Aj po schválení zostáva výsledok not-executed. Chat nemá prístup k obsahu tvojich tiketov.'),
   section('verification', 'Ako overiť výsledok', 'Pri tvrdení o vykonanej akcii hľadaj autentifikované potvrdenie cieľa, samostatnú kontrolu výsledku a trvalý auditný záznam. Ak chýbajú, výsledok je neoverený. Pri nejasnom výsledku neopakuj akciu naslepo.'),
-  section('documentation', 'Kde hľadať dokumentáciu', 'Prihlásený portál obsahuje /handbook. Príkaz /architektura vypíše témy. Prevádzkové pravidlá sú v Trinity/OPERATIONS.md. Kapitoly docs/01 až docs/08 opisujú návrh systému. Skutočnú ponuku portálu ukáže /nastroje.'),
+  section('documentation', 'Kde hľadať dokumentáciu', 'Prihlásený portál obsahuje /handbook. Príkaz /architektura vypíše témy. Prevádzkové pravidlá sú v Trinity/OPERATIONS.md. Kapitoly docs/01 až docs/08 opisujú návrh systému; aktuálny overený stav uvádza hlavný README GitHubu, docs/antigravity/README.md a coding-school.md. Jedna aktuálna Markdown verzia a jedna záloha sa udržiavajú podľa docs/antigravity/documentation-retention.md. Sedemdňový plán je zrušený, pokračuje praktický vývoj. Prvé samostatné coding skúšky dvakrát skončili timeoutom bez vykonanej akcie. V tomto zdrojovom vydaní je /tool-status prehľad implementácie a konfigurácie, nie živý test. /coding je dlhší návrh kódu bez vykonania pre overeného primárneho vlastníka. /profile číta vlastné preferencie, ak je databáza dostupná. Evolve je výhradne vlastníkova kontrola rozhodnutí, nie vykonaná práca agentov. Nové zmeny označ ako kandidáta do overenia cieľového nasadenia; text kódu ani úspešný test kandidáta nepotvrdzujú reálne spustenie. Skutočnú ponuku portálu ukáže /nastroje.'),
   section('checks', 'Kontroly pred vydaním', 'Skript Trinity/scripts/secrets-store-doctor.mjs kontroluje konfiguráciu bez čítania hodnôt. Skript scripts/check-trinity-cloud.sh overuje závislosti, testy a balíky pre tréning a produkciu bez nasadenia. Stav nasadenia over podľa verzie Workera a živej odpovede.'),
   section('logic', 'Pravidlá rozhodovania', 'Najprv odlíš otázku, návrh a požiadavku na akciu. Pri návrhu zachovaj dohodnutý rozsah a poslednú výslovnú opravu. Pri akcii skontroluj dostupnosť nástroja a oprávnenie; bez potvrdeného výsledku ju neoznač za vykonanú. O stave, ktorý nevieš overiť, povedz, že je neoverený. Nasadenie potvrdzuje až overenie cieľového prostredia, nie commit alebo test.'),
 ]);
 
 const profiles = Object.freeze({
   'access-portal': Object.freeze({
-    title: 'Produkčný portál · auru.space',
+    title: 'Chránený vývoj a riadenie · auru.space',
     sections: Object.freeze([
-      section('environment', 'Produkcia', 'Produkčný portál na auru.space je určený pre vlastníka po overení cez Cloudflare Access. Toto jadro nepoužíva staré Workery ani ich produkčné D1 dáta.'),
+      section('environment', 'Vývoj', 'Chránený portál na auru.space je určený pre vlastníka po overení cez Cloudflare Access. Technické označenie production nie je dôkaz komerčne hotovej služby. Tento portál nemá automatický prístup k dátam všetkých starých Workerov.'),
       section('hustle', 'Hustle', 'Produkčný Hustle pripraví návrh ponuky a export textu priamo v portáli. Návrh neodosiela e-mail, neprijíma platby a nič nezverejňuje. Tréningové cvičenie miniwebu tu nie je zapojené.'),
     ]),
   }),
   'access-training': Object.freeze({
-    title: 'Tréningový portál · auru.dev',
+    title: 'Vytvárané weby · auru.dev',
     sections: Object.freeze([
-      section('environment', 'Tréning', 'Tréning na auru.dev/trinity-rebuild/ je oddelený od produkcie a chránený Cloudflare Access. Tréningový výsledok nie je dôkaz produkčnej pripravenosti ani dôkaz odoslania.'),
+      section('environment', 'Privátne webové ukážky', 'Trasa auru.dev/trinity-rebuild/ je oddelená od vývoja na auru.space a chránená Cloudflare Access. Na auru.dev vznikajú schválené privátne ukážky; apex nie je overený USC web. Výsledok nie je dôkaz obchodnej pripravenosti ani vykonanej platby.'),
       section('hustle', 'Hustle', 'Tréningový Hustle poskytuje cvičný návrh miniwebu cez samostatný Worker a vlastný návrh ponuky v portáli. Táto väzba neposiela ponuky, neprijíma platby a nezverejňuje obsah.'),
     ]),
   }),

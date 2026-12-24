@@ -1,10 +1,11 @@
 import { chatPolicy as systemPrompt, normalizeTrainingHistory } from './lib/foundation.mjs';
+import { chatBounds, codingDraftEnabled, codingDraftLabel } from './lib/chat-bounds.mjs';
 import { getHandbookContext } from './lib/rebuild-knowledge.mjs';
 import { evaluateTruthPolicy, hasTrainingCompletionClaim } from './workers/truth-verifier.mjs';
 
 const MAX_BODY_BYTES = 16_384;
 const MAX_MESSAGE_LENGTH = 4_000;
-const MAX_ANSWER_LENGTH = 8_000;
+
 
 const result = (body, status) => Response.json(body, {
   status,
@@ -74,20 +75,23 @@ export default {
     if (typeof env?.AI?.run !== 'function' || typeof model !== 'string' || !model.startsWith('@cf/')) {
       return error('inference-unavailable', 503);
     }
+    const coding = codingDraftEnabled(env);
+    const bounds = chatBounds(coding);
+    const codingPolicy = coding ? 'Coding draft mode: spend the larger bounded output budget on coherent source code and concise testing instructions. If the task is too large, produce one numbered part and identify the remaining parts. Never claim to have run, written, saved, tested or deployed code, controlled a local device or started background work. This model cannot execute code, read files, access connectors, or run terminal commands. Separate portal tools require their own explicit command and verification. Code and proposed tests are unexecuted drafts only.' : '';
     let timer;
     try {
       const reply = await Promise.race([
         env.AI.run(model, { messages: [
-          { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE), env?.VERIFIED_FOUNDING_OWNER === true ? 'Server-verified primary project-owner session: address the user as Basterix (Ivan Sabo). This does not grant tool permissions.' : 'Do not assume the current user is Basterix unless the server verifies the primary owner session.'].filter(Boolean).join('\n\n') },
+          { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE), codingPolicy, env?.VERIFIED_FOUNDING_OWNER === true ? 'Server-verified primary project-owner session: address the user as Basterix (Ivan Sabo). This does not grant tool permissions.' : 'Do not assume the current user is Basterix unless the server verifies the primary owner session.'].filter(Boolean).join('\n\n') },
           ...input.history.flatMap(({ user, assistant }) => [
             { role: 'user', content: user }, { role: 'assistant', content: assistant },
           ]),
           { role: 'user', content: input.message },
-        ], max_tokens: 512 }),
-        new Promise((resolve) => { timer = setTimeout(() => resolve(null), 8000); }),
+        ], max_tokens: bounds.maxTokens }),
+        new Promise((resolve) => { timer = setTimeout(() => resolve(null), bounds.timeoutMs); }),
       ]);
       if (reply === null) return error('inference-timeout', 504);
-      if (typeof reply?.response !== 'string' || !reply.response.trim() || reply.response.length > MAX_ANSWER_LENGTH) {
+      if (typeof reply?.response !== 'string' || !reply.response.trim() || reply.response.length + (coding ? codingDraftLabel.length : 0) > bounds.maxAnswerLength) {
         return error('invalid-inference-output', 502);
       }
       // A language model cannot supply trusted execution evidence to ordinary chat.
@@ -98,7 +102,7 @@ export default {
       if (claimsChatCanReadBridge(text)) {
         return result({ kind: 'generated-text', text: bridgeCapabilityCorrection, actionReceipts: [] }, 200);
       }
-      return result({ kind: 'generated-text', text, actionReceipts: [] }, 200);
+      return result({ kind: 'generated-text', text: coding ? codingDraftLabel + text : text, actionReceipts: [] }, 200);
     } catch {
       return error('inference-unavailable', 503);
     } finally {

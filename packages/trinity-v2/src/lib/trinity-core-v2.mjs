@@ -1,3 +1,4 @@
+import { chatBounds } from './chat-bounds.mjs';
 import { proposePlan, reviewPlan } from './advisory-planner.mjs';
 
 import { describeFoundation, getLesson, normalizeTrainingHistory } from './foundation.mjs';
@@ -13,7 +14,7 @@ const validMessage = (message) => typeof message === 'string'
   && message.length <= 4000 && message.trim().length > 0;
 
 // Internal domain entry point. No public route, credentials, or execution interface.
-export async function handleCoreRequest(input, { chat } = {}) {
+export async function handleCoreRequest(input, { chat, codingDraft = false } = {}) {
   if (!input || typeof input !== 'object' || !owns(input, 'kind')) return respond('invalid-request');
   switch (input.kind) {
     case 'capabilities':
@@ -51,7 +52,7 @@ export async function handleCoreRequest(input, { chat } = {}) {
           return respond('chat-unavailable', { reason });
         }
         if (result?.kind !== 'generated-text' || typeof result.text !== 'string'
-          || !result.text.trim() || result.text.length > 8000) return respond('chat-unavailable');
+          || !result.text.trim() || result.text.length > chatBounds(codingDraft).maxAnswerLength) return respond('chat-unavailable');
         return respond('generated-text', { text: result.text.trim(), verifiedAction: false });
       } catch {
         return respond('chat-unavailable');

@@ -1,5 +1,5 @@
 # Praktický tréning Trinity a Andersonovej
-> Aktuálny [sedemdňový plán](academy-7d.md) používa skupiny nižšie opakovane.
+> Historický [sedemdňový plán](academy-7d.md) používal skupiny nižšie opakovane. Rozvrh je zrušený; role ostávajú podkladom, nie dôkazom účasti.
 
 Osem blokov. V každom prvá rola pripraví riešenie, posledná ho nezávisle
 prepočíta alebo skúsi vyvrátiť. Ostatné štyri dodajú požiadavky, príklad,

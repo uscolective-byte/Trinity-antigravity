@@ -1,5 +1,6 @@
 import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
+import { toolStatusReply } from './rebuild-capability-status.mjs';
 import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
@@ -8,9 +9,12 @@ import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
 import { uscRetestCommand, publishUSCRetest, serveUSCRetest } from './rebuild-usc-retest.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
+import { accountProfileScope, accountProfileSummary, handleAccountProfile } from './rebuild-account-profile.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
+import { readEvolveReview, renderEvolveReview } from './rebuild-evolve.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
+import { installCommandPicker } from './rebuild-command-picker.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLatestTrinityCommit, githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
@@ -22,6 +26,7 @@ import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './re
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
 import { verifyRebuildAccess } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
+import { codingCommand } from '../../packages/trinity-v2/src/lib/chat-bounds.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
 import { getHandbook, handbookTopic, canonicalOath, academyReply } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
@@ -67,10 +72,12 @@ const voice = (() => {
 })();
 let previous = '';
 let busy = false;
+const commandPicker = (${installCommandPicker.toString()})({ document, field, uiCopy, isBusy: () => busy });
 let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
 const isToolCheck = new RegExp(${JSON.stringify(toolCheckCommand.source)}, 'iu');
+const isCodingDraft = new RegExp(${JSON.stringify(codingCommand.source)}, 'iu');
 const workspaceTabs = (() => {
   const tabs = Array.from(document.querySelectorAll('[data-workspace-tab]'));
   const panels = Array.from(document.querySelectorAll('[data-workspace-panel]'));
@@ -324,6 +331,7 @@ clear.addEventListener('click', () => {
   turns.replaceChildren();
   previous = '';
   field.value = '';
+  commandPicker.close();
   result.textContent = '';
   composeStatus.textContent = '';
   field.focus();
@@ -339,6 +347,7 @@ form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
       field.focus();
       return;
     }
+    commandPicker.close();
     field.value = button.dataset.compose;
     composeStatus.textContent = uiCopy("Príkaz je v zadaní. Zatiaľ sa neodoslal.","Command added to the draft. It has not been sent.");
     field.focus();
@@ -352,6 +361,7 @@ form.addEventListener('submit', (event) => {
 async function sendMessage(message, useDraft) {
   if (!message || busy) return;
   busy = true;
+  commandPicker.close();
   voice.reset();
   resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
@@ -370,9 +380,11 @@ async function sendMessage(message, useDraft) {
   let restore = false;
   let timeout;
   let requestTimedOut = false;
+  const requestTimeoutMs = isCodingDraft.test(message) ? 60000 : 20000;
   try {
     const webIntent = resolveWebIntent(message);
-    const endpoint = isToolCheck.test(message) ? 'api/tools/check'
+    const endpoint = isCodingDraft.test(message) ? (location.hostname === 'auru.space' ? 'api/workspace/chat' : 'api/chat')
+      : isToolCheck.test(message) ? 'api/tools/check'
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
       : message.toLowerCase() === '/archiv trinity' ? 'api/knowledge/archive'
       : webIntent?.kind === 'repo' ? 'api/web/repo'
@@ -382,7 +394,7 @@ async function sendMessage(message, useDraft) {
     timeout = setTimeout(() => {
       requestTimedOut = true;
       controller.abort();
-    }, 20000);
+    }, requestTimeoutMs);
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: controller.signal,
@@ -453,7 +465,7 @@ async function sendMessage(message, useDraft) {
     }
   } catch {
     restore = true;
-    result.textContent = requestTimedOut ? uiCopy("Chat neodpovedal do 20 sekúnd. Skús správu odoslať neskôr.","Chat did not respond within 20 seconds. Try sending again later.") : uiCopy("Spojenie s chatom zlyhalo.","Chat connection failed.");
+    result.textContent = requestTimedOut ? uiCopy("Chat neodpovedal do " + (requestTimeoutMs / 1000) + " sekúnd. Skús správu odoslať neskôr.","Chat did not respond within " + (requestTimeoutMs / 1000) + " seconds. Try sending again later.") : uiCopy("Spojenie s chatom zlyhalo.","Chat connection failed.");
     if (message === '/pc') {
       summary.dataset.state = 'unverified';
       summary.textContent = uiCopy("Aktuálny stav sa nepodarilo overiť.","Could not verify current status.");
@@ -483,8 +495,8 @@ async function sendMessage(message, useDraft) {
   }
 }
 `;
-const home = (prefix, mode) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
-  ({id,title:getLesson(id).title})), htmlEscape), {lang:mode === 'access-portal' ? 'en' : 'sk',portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
+const home = (prefix, mode, foundingOwner = false) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
+  ({id,title:getLesson(id).title})), htmlEscape, {foundingOwner}), {lang:mode === 'access-portal' ? 'en' : 'sk',portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
 
 const bridgeLabels = {
   'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',
@@ -602,6 +614,7 @@ function chatCapabilities(env, scope, command = '') {
     'Príkaz /academy otvorí odborné lekcie a skúšky; /quantum-angle 90 vypočíta ideálne pravdepodobnosti na klasickom procesore.',
     'Z tohto chatu neposielam e-maily, neplatím, nenasadzujem kód ani neovládam PC.',
   ];
+  if (foundingOwnerSession(env, scope)) parts.push(english ? 'Owner-only /coding <task> can prepare longer code drafts. It does not execute, save, test, or deploy code.' : 'Príkaz /coding <zadanie> pre vlastníka vytvorí dlhší návrh kódu, ale nespúšťa, neukladá, netestuje ani nenasadzuje kód.');
   if (!english && scope && chatMemory(env)?.prepare && chatMemory(env)?.batch) parts.push('Príkaz /memory vysvetlí ukladanie súkromnej poznámky.');
   if (!english && hasDraft) parts.push('Vo formulári viem pripraviť návrh ponuky bez odoslania.');
   return json({ status: 'capabilities-text', text: parts.join('\n\n'),
@@ -749,6 +762,21 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (codingCommand.test(command)) {
+    if (diagnosticsOnly || legacyOnly || lookupOnly ||
+        Object.hasOwn(input, 'webDraft') || !foundingOwnerSession(env, scope)) {
+      return json({error:'verified-owner-required'},403);
+    }
+    const task = command.replace(codingCommand, '').trim();
+    if (!task) return json({
+      status:'module-text',
+      text:'Použi /coding <zadanie> alebo /kodovanie <zadanie>. Dlhší návrh kódu; bez vykonania a nasadenia.',
+      actionReceipts:[],
+    });
+    return coreRequest({kind:'chat',message:task,
+      ...(Object.hasOwn(input,'history') ? {history:input.history} : {})},
+      {...env,VERIFIED_FOUNDING_OWNER:true,CODING_DRAFT_MODE:true});
+  }
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscRetestCommand.test(command)) {
     const outcome=await publishUSCRetest(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin'),generateCopy:async message=>{
       const response=await coreRequest({kind:'chat',message},env);
@@ -766,6 +794,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   }
 
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
+    if (/^\/profile$/iu.test(command)) {
+      const p=await accountProfileSummary(env.OPS_TICKETS,scope);
+      return json({status:'module-text',text:p.state==='verified'?'Your saved profile: '+p.nickname+' · Focus: '+p.focus:p.state==='empty'?'No saved account profile. Open Profile to create it.':'Account profile storage unavailable or account not verified.',actionReceipts:[]});
+    }
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
     if (scope && env.REBUILD_MODE === 'access-portal') {
@@ -941,6 +973,10 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
   if (clock) return json(clock);
   const calculation = calculationReply(command);
   if (calculation) return json(calculation);
+  const toolStatus = toolStatusReply(command, env, {
+    hasScope: Boolean(scope), foundingOwner: foundingOwnerSession(env, scope),
+  });
+  if (toolStatus) return json(toolStatus);
   const toolText = toolReply(command);
   if (toolText !== null) {
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
@@ -1112,6 +1148,7 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    if (path === '/account/profile') return handleAccountProfile(request,url,prefix,env.OPS_TICKETS,accountProfileScope(env,verifiedEmail));
     if (env.REBUILD_MODE === 'access-training' && path === '/sites/preview/usc') {
       const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
       return serveUSC(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
@@ -1136,7 +1173,7 @@ export default {
     }
     switch (path) {
       case '/':
-        return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+        return request.method === 'GET' ? home(prefix, env.REBUILD_MODE, foundingOwnerSession(env, opsScope(env, verifiedEmail))) : method('GET');
       case '/voice':
         return request.method === 'GET'
           ? html(voiceSessionPanel(prefix), {stylesheet:prefix+'/ops.css'}) : method('GET');
@@ -1157,6 +1194,14 @@ export default {
       case '/settings':
         if (env.REBUILD_MODE === 'local-training') return json({error:'not-found'},404);
         return request.method === 'GET' ? modulesPage(prefix, env, path === '/settings') : method('GET');
+      case '/academy/evolve': {
+        const scope = opsScope(env, verifiedEmail);
+        // No non-primary account, training mode, or client-supplied role grants this view.
+        if (!foundingOwnerSession(env, scope)) return json({error:'not-found'},404);
+        if (request.method !== 'GET') return method('GET');
+        const review = await readEvolveReview(env.OPS_TICKETS, scope);
+        return html(renderEvolveReview(prefix, review, htmlEscape), {lang:'en',stylesheet:prefix+'/ops.css'});
+      }
       case '/ops':
         return request.method === 'GET' ? opsPage(env, prefix, opsScope(env, verifiedEmail), authSource) : method('GET');
       case '/ops.css':

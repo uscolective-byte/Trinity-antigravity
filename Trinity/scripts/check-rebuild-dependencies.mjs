@@ -55,6 +55,21 @@ export function assertReviewedKnowledgeBinding(name, declared, bindings) {
       Object.keys(bindings[0] ?? {}).length !== 2) throw new Error('Reviewed R2 target drift: ' + name);
 }
 
+// Only the explicitly approved development-artifact reader binding is allowed on
+// the training worker; reviewed knowledge and other R2 resources stay separate.
+export function assertRebuildR2Bindings(name, component, bindings) {
+  if (name !== 'trinity-rebuild-training') {
+    if (component.previewArtifacts !== undefined) throw new Error('Preview R2 is not allowed for ' + name);
+    return assertReviewedKnowledgeBinding(name, component.reviewedKnowledge, bindings);
+  }
+  const declared = component.previewArtifacts;
+  if (component.reviewedKnowledge !== undefined || !declared ||
+      declared.binding !== 'DEV_SITE_PREVIEWS' || declared.bucket !== 'trinity-development-artifacts' ||
+      Object.keys(declared).length !== 2 || !Array.isArray(bindings) || bindings.length !== 1 ||
+      bindings[0]?.binding !== declared.binding || bindings[0]?.bucket_name !== declared.bucket ||
+      Object.keys(bindings[0] ?? {}).length !== 2) throw new Error('Preview R2 target drift: ' + name);
+}
+
 export async function inspectRebuildDependencies() {
   const { schemaVersion, components } = await readJson('Trinity/rebuild-dependencies.json');
   if (schemaVersion !== 1) throw new Error('Unsupported Trinity dependency manifest');
@@ -84,7 +99,7 @@ export async function inspectRebuildDependencies() {
     if (forbidden.some((key) => Object.hasOwn(config, key))) {
       throw new Error('Unexpected state, public route or side-effect binding: ' + name);
     }
-    assertReviewedKnowledgeBinding(name, component.reviewedKnowledge, config.r2_buckets);
+    assertRebuildR2Bindings(name, component, config.r2_buckets);
     const databases = config.d1_databases ?? [];
     const expectedDb = component.opsDatabase;
     if (databases.length !== (expectedDb ? 1 : 0) || (expectedDb && (
@@ -111,7 +126,7 @@ export async function inspectLiveSnapshot(snapshot) {
     assertWorkerBindings(name, components[name].services, dependencies);
     const liveR2 = live.bindings.filter(item => item.type === 'r2_bucket').map(item =>
       ({binding:item.name,bucket_name:item.bucket_name}));
-    assertReviewedKnowledgeBinding(name, components[name].reviewedKnowledge, liveR2.length ? liveR2 : undefined);
+    assertRebuildR2Bindings(name, components[name], liveR2.length ? liveR2 : undefined);
     if (new Set(live.bindings.map((item) => item.name)).size !== live.bindings.length ||
         components[name].platform.some((binding) => !live.bindings.some((item) => item.name === binding)) ||
         live.bindings.some((item) => !['plain_text', 'ai', 'service', 'r2_bucket'].includes(item.type) &&

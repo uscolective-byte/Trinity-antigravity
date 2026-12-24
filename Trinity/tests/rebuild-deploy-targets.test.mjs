@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertReviewedKnowledgeBinding, inspectRebuildDependencies } from '../scripts/check-rebuild-dependencies.mjs';
+import { assertReviewedKnowledgeBinding, assertRebuildR2Bindings, inspectRebuildDependencies } from '../scripts/check-rebuild-dependencies.mjs';
 const read = async s=>JSON.parse(await readFile(new URL('../wrangler.rebuild'+s+'.jsonc',import.meta.url),'utf8'));
 
 test('local training, cloud training and public-domain portal are distinct deployment targets',async()=>{
@@ -56,11 +56,23 @@ test('Only the documented reviewed R2 bucket is accepted, and only on the portal
  const expected=[{binding:'REVIEWED_KNOWLEDGE',bucket_name:'trinity-reviewed-knowledge'}];
  const portal=await read('-portal');
  assert.deepEqual(portal.r2_buckets,expected);
- for(const suffix of ['', '-stage', '-hustle-draft']) assert.equal(Object.hasOwn(await read(suffix),'r2_buckets'),false);
+ for(const suffix of ['', '-hustle-draft']) assert.equal(Object.hasOwn(await read(suffix),'r2_buckets'),false);
  assert.doesNotThrow(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,expected));
  assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-training',undefined,expected),/not allowed/);
  assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,[{...expected[0],bucket_name:'trinity'}]),/target drift/);
  assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared,[...expected,...expected]),/target drift/);
  assert.throws(()=>assertReviewedKnowledgeBinding('trinity-rebuild-portal',declared),/target drift/);
  await inspectRebuildDependencies();
+});
+
+test('only the exact approved private preview artifact bucket is allowed on training',async()=>{
+ const name='trinity-rebuild-training';
+ const decl={previewArtifacts:{binding:'DEV_SITE_PREVIEWS',bucket:'trinity-development-artifacts'}};
+ const allowed=[{binding:'DEV_SITE_PREVIEWS',bucket_name:'trinity-development-artifacts'}];
+ assert.deepEqual((await read('-stage')).r2_buckets,allowed);
+ assert.doesNotThrow(()=>assertRebuildR2Bindings(name,decl,allowed));
+ assert.throws(()=>assertRebuildR2Bindings(name,decl,[...allowed,...allowed]),/target drift/);
+ assert.throws(()=>assertRebuildR2Bindings(name,decl,[{...allowed[0],bucket_name:'trinity'}]),/target drift/);
+ assert.throws(()=>assertRebuildR2Bindings(name,decl,undefined),/target drift/);
+ assert.throws(()=>assertRebuildR2Bindings('trinity-rebuild-portal',decl,allowed),/not allowed/);
 });

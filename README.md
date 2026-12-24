@@ -16,18 +16,20 @@ Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over c
 
 ## Čo skutočne beží na Cloudflare
 
-Snímka overená **23. decembra 2026, 03:03 CET**. Over aktuálnu verziu a smerovanie v Cloudflare; táto snímka nie je živý monitoring.
+Snímka overená **24. decembra 2026, 09:11 CET** (metadáta nasadenia; živý test webu 23.12. o 23:42 CET). Over aktuálnu verziu a smerovanie v Cloudflare; táto snímka nie je živý monitoring.
 
 | Verejná adresa | Cloudflare Worker | Úloha |
 | --- | --- | --- |
-| [auru.space/workspace](https://auru.space/workspace) | `trinity` | Chránený V4 Control Center. Pri zapnutom `TRINITY_UNIFIED_CORE` používa hlavný Worker vlastné rozhranie a scoped chat gateway. |
+| [auru.space/workspace](https://auru.space/workspace) | `trinity` | Chránené vývojové a riadiace prostredie Trinity. Označenie `production` v technickej konfigurácii neznamená komerčne hotovú službu. |
 | [auru.space/handbook](https://auru.space/handbook) | `trinity` | Príručka a moduly; GitHub adapter je samostatne scoped. |
-| [auru.dev](https://auru.dev/) | `auru-dev-holding` | Vývojová doména; presné smerovanie jednotlivých ciest over samostatne. |
-| [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Oddelené chránené tréningové prostredie. |
+| [auru.dev](https://auru.dev/) | `auru-dev-holding` | Doména vytváraných webov; samotný apex nie je overený funkčný USC web. |
+| [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Oddelené chránené prostredie a cesta pre privátne ukážky vytvorených webov. |
 
-Schválený release V4: commit [`56d5b603`](https://github.com/uscolective-byte/Trinity-antigravity/commit/56d5b603b9006f9733fdd687a035dcda4a0e575f), Cloudflare Worker version `46620eaf-ad02-40b3-87ee-5e6dfef9b391` (100 % prevádzky, tag zhodný s commitom), build `a5583d77-0443-44ab-97fa-620363c62221` success. Lokálne 19/19 cielených testov V4; zachovaných 179/179 názvov a typov väzieb, bez zmeny Access nastavení v tomto vydaní. GitHub Actions 7/7 neúspešných behov na uvedenom SHA; lokálne testy nie sú náhradou zeleného CI.
+Posledná overená nasadená verzia: commit [`0a936591`](https://github.com/uscolective-byte/Trinity-antigravity/commit/0a936591b03d633ff5c79717c382a48c5fa73def), Worker `55a6f03d-9246-4b75-bb03-6d889b3be8f1` (100 % prevádzky a zhodný tag), Cloudflare build `c79c8e77-b073-4539-bca8-7c4544c6f4a2` success. Staging Worker `a2fdc332-7dec-4ea3-8db7-b7c2b75b789b` (100 %, tag `usc-retest-reader-0a93659`). Zachovaných 181 hlavných a 15 stage väzieb, bez zmeny Access nastavení. GitHub Actions 7/7 neúspešných behov; lokálne testy nie sú náhradou zeleného CI.
 
-**Nevyriešené:** prihlásená relácia vlastníka, živá odpoveď AI, OAuth, fyzický mobil a jednotlivé účty/konektory. Prístupová ochrana ostáva zapnutá. `/health`, `/ready`, `/mcp`, `/connect/meta` zostávajú na pôvodnom Workeri. Odpoveď `200` z health endpointu nie je dôkaz funkčného účtu.
+**Overený USC retest:** v prihlásenej relácii vlastník zadal `Trinity, vytvor web USC opravný test`, model vygeneroval päť textových polí a nástroj uložil záznam a vykreslil šesť stránok cez predprogramovaný renderer. Privátna ukážka na trase `/trinity-rebuild/sites/preview/usc-retest/<id>/home` mala samostatnú navigáciu a demo košík 0 → 2 → 1 → 0; dáta potvrdené v R2. Cielené testy 12/12. Vizuály sú ilustračné a šablónu naprogramoval tím; nejde o autonómne napísanie systému z nuly, skutočné platby ani rezervácie.
+
+**Nevyriešené:** ďalšia prirodzená požiadavka na samostatné programovanie dvakrát skončila timeoutom bez vykonanej akcie. OAuth/konektory, fyzický mobil, bezpečný runner a samostatné napísanie a spustenie kódu ostávajú na overenie. Prístupová ochrana ostáva zapnutá. Odpoveď `200` z health endpointu nie je dôkaz funkčného účtu.
 
 Historický dôkaz 17.12.: commit `ac591c9`, Worker `f9f83739-71f2-4684-9171-678002fe0e2c`, serverový čas a výpočet 21 × 2 boli vtedy overené. Nemožno tým potvrdiť aktuálne prihlásenie ani chat.
 
@@ -50,8 +52,8 @@ Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. Gi
 
 | Funkcia | Stav pri poslednom overení |
 | --- | --- |
-| Chat a lokálne nástroje | Lokálne a historicky overené nástroje; reálna odpoveď V4 s reláciou vlastníka zatiaľ neoverená. Dátum a čas vychádzajú zo servera. |
-| Jednoduchý web | Historicky overené vytvorenie a stiahnutie HTML. Nie je to zverejnenie webu ani úprava existujúcej verejnej stránky. |
+| Chat a lokálne nástroje | USC retest prešiel v prihlásenej relácii. Samostatná dlhšia coding požiadavka dvakrát skončila timeoutom, bez akcie. Dátum a čas vychádzajú zo servera. |
+| Weby | Overený privátny USC viacstranový pilot s uložením. Používa programovaný renderer, nie generovanie vlastného programu; bez platieb, objednávok a verejného nasadenia na apex. |
 | Hustle | Portál vie pripraviť návrh ponuky. Samostatný e-mailový test potvrdil odoslanie dopytu z USCollective, nie jeho doručenie či spracovanie Trinity. |
 | Gmail a prihlásenie | Cloudflare Access chráni portál. Prihlásenie Google, čítanie Gmailu a odosielanie Gmailom sú rôzne oprávnenia. Príjem pošty Trinity nie je potvrdený ako funkčná integrácia. |
 | PC Bridge | Stav zobrazuje prijatý signál, keď je dostupný. Signál nepotvrdzuje vzdialené otvorenie súboru ani vykonanie príkazu. |
@@ -61,7 +63,10 @@ Cloudflare drží aktívne verzie, trasy, Access, živé väzby a tajomstvá. Gi
 
 ## Dokumentácia
 
+[Dnešný integrovaný vývojový kandidát – 24.12.](docs/antigravity/development-24-dec.md) – lokálne zmeny, nie nový živý release.
+
 - [Antigravity – hlavný index vízie a architektúry](docs/antigravity/README.md) oddeľuje návrh od dôkazu vydania.
+- [Pravidlá aktualizácie a uchovávania dokumentácie](docs/antigravity/documentation-retention.md): jedna aktuálna + jediná predchádzajúca záloha, staršia verzia len v Git histórii.
 
 - [OMNI-CORE: 7 vrstiev a 35 strategických epikov](Dokumentacia/TRINITY-OMNI-CORE-7-LAYERS.md) je architektonický návrh z 31. októbra 2026. Nie je inventárom dnešného nasadenia.
 - [Kompletná architektúra projektu Trinity 11](Dokumentacia/ARCHITEKTURA-TRINITY-11.md) opisuje návrh platformy, tok úlohy, PC Bridge a úlohu Antigravity pri vývoji. Prevádzkový stav porovnaj s prehľadom Cloudflare vyššie.

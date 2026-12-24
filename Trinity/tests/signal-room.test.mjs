@@ -44,7 +44,7 @@ test('Legacy knowledge endpoint returns source-backed capabilities without calli
   assert.equal(response.status,200);
   const x=await response.json();
   assert.equal(x.status,'handbook-text');
-  assert.equal(x.source.revision,'trinity-handbook-6');
+  assert.equal(x.source.revision,'trinity-handbook-7');
   assert.match(x.text,/Hustle/);
   assert.match(x.text,/Ghost/);
   assert.match(x.text,/PC Bridge/);

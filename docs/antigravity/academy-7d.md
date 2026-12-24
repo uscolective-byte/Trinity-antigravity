@@ -1,4 +1,6 @@
-# Trinity Academy · sedemdňový tréning
+# Trinity Academy · sedemdňový tréning (historický rozvrh)
+
+> Ukončený na pokyn vlastníka 23.12.2026. Nerozbiehať znovu automaticky. Aktuálny smer: [Coding School](coding-school.md) a praktický vývoj.
 
 Každý deň obsahuje štyri šesťhodinové bloky. Každé dve hodiny odovzdaj
 samostatný výsledok. Prvý výstup obsahuje hypotézu a rešerš, druhý
