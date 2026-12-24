@@ -526,6 +526,7 @@ ${production ? dashboard(link,prompt,canEvolve)+`<div class="switch-misc">${link
           <p>Changes main navigation and chat controls; linked tools may retain their original language.</p>
           ${link('/modules','Available modules and access limits',' class="btn"')}
           ${link('/ops','Operations and approvals',' class="btn"')}
+          ${link('/school','Trinity School &amp; Training',' class="btn"')}
           ${link('/handbook','Trinity handbook',' class="btn"')}
           <button type="button" class="btn" data-workspace-open="profile">Account profile preferences</button>
         </div><details class="switch-fold"><summary>Advanced tools</summary>${toolRack}</details></section>` : ''}

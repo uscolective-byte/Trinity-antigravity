@@ -1,5 +1,6 @@
 import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { formatSchoolReply } from './curriculum/self-improvement.mjs';
+import { renderSchoolPage, schoolClientJs } from './rebuild-school-ui.mjs';
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
 import { toolStatusReply } from './rebuild-capability-status.mjs';
 import { trinityVoiceClient } from './trinity-voice.mjs';
@@ -1235,6 +1236,10 @@ export default {
         return request.method === 'GET' ? new Response(portalCss, {headers:{...headers,'content-type':'text/css; charset=utf-8'}}) : method('GET');
       case '/ops/tickets':
         return request.method === 'POST' ? opsForm(request, url, env, prefix, opsScope(env, verifiedEmail)) : method('POST');
+      case '/school':
+        return request.method === 'GET' ? html(renderSchoolPage(prefix), {stylesheet:prefix+'/ops.css'}) : method('GET');
+      case '/assets/school.js':
+        return request.method === 'GET' ? new Response(schoolClientJs, {headers:{...headers,'content-type':'application/javascript; charset=utf-8'}}) : method('GET');
       case '/handbook': {
         if (request.method !== 'GET') return method('GET');
         const handbook = getHandbook(env.REBUILD_MODE);
