@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import portal from '../src/index.rebuild.js';
 import { serveProductionWorkspace } from '../src/main-core-routing.mjs';
 import { advisoryTeam } from '../src/advisory-team.mjs';
+import { specialistOptions } from '../src/specialist-roles.mjs';
 
 const origin='https://auru.space';
 const email='owner@example.invalid';
@@ -98,7 +99,7 @@ test('loaded workspace script filters / commands, chooses by keyboard and submit
 test('@ suggestions expose verified advisory role IDs and translate into existing command without submitting',async()=>{
   const ui=await fixture();
   ui.at.fire('click');
-  assert.deepEqual(ui.options(),['@neo','@planner','@backend','@qa','@architect','@anderson']);
+  assert.deepEqual(ui.options(),['@neo','@planner','@backend','@qa','@architect','@anderson',...specialistOptions.map(x=>x[0])]);
   const list=await (await dispatch('/api/workspace/chat',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({message:'/tim'})})).json();
   for(const id of ui.options()) assert.match(list.text,new RegExp('(?:^|\\n)'+id.slice(1)+' — '));
   ui.input('@and');

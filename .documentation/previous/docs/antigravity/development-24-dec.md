@@ -17,3 +17,7 @@ Base: `0a936591b03d633ff5c79717c382a48c5fa73def`. This page describes the integr
 - The integrated core passed 1,697/1,697 full Trinity tests after locked dependencies were installed; final runtime handbook and integration checks: 59/59 targeted tests; 74/74 portal package tests including real local workerd and D1.
 - Build passed as a Wrangler dry-run only. Do not equate packaging with deployment.
 - No live deployment, remote migration, provider/permission changes or payment made by this candidate. Confirm the deployment tag, bindings, owner login, chat, profile persistence, Evolve and USC preview after explicit release approval.
+
+## Deployment and corrective release
+
+Main `b5001d316014d2969a4e670cd2178e7a93bd8439` was deployed by Cloudflare Build `1d0a37e4-b51e-4212-a76f-0666936f5919`, Worker `5e08909a-dc89-495f-ab75-a057a2843c6d`, 100% traffic, all 181 binding identities unchanged. The owner-approved D1 profile table was created and schema read back. The owner also approved exact WAF GET `/academy/evolve`, GET/POST `/account/profile`, with Access unchanged. Evolve loaded and read real review records in an authenticated browser. Live verification found two regressions: the bundled chat asset invoked an undefined `__name`, and the native profile POST rejected the browser's Origin. The corrective source below removes function serialization dependence and requires an account-bound, secure CSRF cookie/token for profile mutations, without relaxing cross-origin rejection. Neither correction is proven live until the corrected release is verified.

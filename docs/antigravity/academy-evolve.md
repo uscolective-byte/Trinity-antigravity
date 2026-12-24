@@ -1,13 +1,16 @@
 # Academy / Evolve: owner development review
 
-The workspace displays a sixth Evolve tab only for the verified primary owner
-of the auru.space Access portal. Additional authorized users retain the normal
-five tabs. The tab links to the read-only `GET /academy/evolve` page.
+The workspace displays a sixth Evolve tab for the verified primary owner
+of the auru.space Access portal. With the separately validated Owner alias
+configuration, explicitly approved and individually verified aliases share this
+capability; other authorized users retain the normal five tabs. Review records
+remain scoped to the individual verified login. The tab links to the read-only `GET /academy/evolve` page.
 
 ## Implemented
 
-- The route uses the existing verified founding-owner check; no new roles,
-  access permissions, secret bindings, or database migrations are required.
+- The route uses the verified founding-owner check. The alias configuration grants
+  the same workspace owner capability only after Access verifies the actual login;
+  no new role records, secret bindings, or database migrations are required.
 - The existing `OPS_TICKETS` database provides up to 50 owner-scoped recent
   operations review records. Titles, decisions, timestamps and record IDs are
   shown, but review approval is never interpreted as an execution receipt.

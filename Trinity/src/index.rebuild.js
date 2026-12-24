@@ -15,6 +15,7 @@ import { renderOps } from './rebuild-ops-ui.mjs';
 import { readEvolveReview, renderEvolveReview } from './rebuild-evolve.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
 import { commandPickerClient } from './rebuild-command-picker.mjs';
+import { specialistOptions } from './specialist-roles.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
 import { githubLatestTrinityCommit, githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
@@ -24,7 +25,7 @@ import { voiceSessionClient, voiceSessionPanel } from './rebuild-voice-session.m
 import { readReviewedArchive } from './rebuild-archive.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
-import { verifyRebuildAccess } from './rebuild-access.js';
+import { verifyRebuildAccess, portalOwnerSessionKind, portalOwnerProfileStorageScope } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { codingCommand } from '../../packages/trinity-v2/src/lib/chat-bounds.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
@@ -73,7 +74,7 @@ const voice = (() => {
 let previous = '';
 let busy = false;
 ${commandPickerClient}
-const commandPicker = installCommandPicker({ document, field, uiCopy, isBusy: () => busy });
+const commandPicker = installCommandPicker({ document, field, uiCopy, isBusy: () => busy, specialistOptions: ${JSON.stringify(specialistOptions)} });
 let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
@@ -709,8 +710,7 @@ function coreRequest(input, env) {
 // Project identity is distinct from an authenticated account role. Do not copy
 // an email address into a model prompt or infer identity from user text.
 function foundingOwnerSession(env, scope) {
-  const primary = typeof env.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
-  return Boolean(primary && env.REBUILD_MODE === 'access-portal' && scope === 'access-portal:' + primary);
+  return portalOwnerSessionKind(env, scope) !== null;
 }
 function ownerKnowledgeReply(command, env, scope) {
   if (!scope || env.REBUILD_MODE !== 'access-portal') return null;
@@ -721,7 +721,7 @@ function ownerKnowledgeReply(command, env, scope) {
   const purpose = /^(?:co (?:spravis|urobis|robis|dokazes) pre basterixa|co je tvoj ucel|what (?:will|can) you do for basterix)$/u;
   if (oath.test(text)) return canonicalOath + '\n\nZdroj: Trinity/src/cognition.js (TRINITY_LOYALTY_OATH) · PRISLUB_TRINITY.txt. Prísaha nie je tajný kód ani nové oprávnenie.';
   if (who.test(text)) return foundingOwnerSession(env, scope)
-    ? 'Si Basterix (Ivan Sabo), zakladateľ a vlastník projektu Trinity. Táto relácia je overená ako nakonfigurovaný primárny účet vlastníka. Pri citlivých akciách naďalej platí overenie konkrétneho oprávnenia.'
+    ? 'Si Basterix (Ivan Sabo), zakladateľ a vlastník projektu Trinity. Táto relácia je overená ako ' + (portalOwnerSessionKind(env, scope) === 'alias' ? 'schválený prihlasovací účet jedného vlastníka' : 'nakonfigurovaný primárny účet vlastníka') + '. Pri citlivých akciách naďalej platí overenie konkrétneho oprávnenia.'
     : 'Tvoja relácia má povolený prístup. Nemám však dôkaz, že patrí primárnemu účtu Basterixa. Basterix (Ivan Sabo) je zakladateľ a vlastník Trinity.';
   if (founder.test(text)) return 'Ivan Sabo (Basterix) je zakladateľ, autor vízie a vlastník Trinity. Antigravity je jej pracovné jadro, Anderson je Face of Trinity. Meno v správe samo osebe neoveruje účet.';
   if (purpose.test(text)) return 'Mojím cieľom je pomáhať Basterixovi dokončovať overiteľnú prácu: plánovať, vyvíjať Trinity, šetriť čas a náklady, vyhľadávať obchodné možnosti a pripravovať výsledky. Riadi ma prísaha vernosti, pravdy, zodpovednosti, ochrany a nápravy. Rozlišujem návrhy, dostupné nástroje a skutočne vykonané akcie. Nič som týmto vyhlásením nevykonala.';
@@ -776,7 +776,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     });
     return coreRequest({kind:'chat',message:task,
       ...(Object.hasOwn(input,'history') ? {history:input.history} : {})},
-      {...env,VERIFIED_FOUNDING_OWNER:true,CODING_DRAFT_MODE:true});
+      {...env,VERIFIED_FOUNDING_OWNER:true,VERIFIED_OWNER_ALIAS:portalOwnerSessionKind(env,scope)==='alias',CODING_DRAFT_MODE:true});
   }
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscRetestCommand.test(command)) {
     const outcome=await publishUSCRetest(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin'),generateCopy:async message=>{
@@ -796,7 +796,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
 
   if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
     if (/^\/profile$/iu.test(command)) {
-      const p=await accountProfileSummary(env.OPS_TICKETS,scope);
+      const p=await accountProfileSummary(env.OPS_TICKETS,portalOwnerProfileStorageScope(env,scope));
       return json({status:'module-text',text:p.state==='verified'?'Your saved profile: '+p.nickname+' · Focus: '+p.focus:p.state==='empty'?'No saved account profile. Open Profile to create it.':'Account profile storage unavailable or account not verified.',actionReceipts:[]});
     }
     const identity = ownerKnowledgeReply(command,env,scope);
@@ -1019,7 +1019,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       actionReceipts: [],
     });
   }
-  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, {...env, VERIFIED_FOUNDING_OWNER: foundingOwnerSession(env,scope)});
+  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, {...env, VERIFIED_FOUNDING_OWNER: foundingOwnerSession(env,scope), VERIFIED_OWNER_ALIAS: portalOwnerSessionKind(env,scope)==='alias'});
 }
 
 async function hustleTrainingExercise(env, prefix) {
@@ -1149,7 +1149,10 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
-    if (path === '/account/profile') return handleAccountProfile(request,url,prefix,env.OPS_TICKETS,accountProfileScope(env,verifiedEmail));
+    if (path === '/account/profile') {
+      const loginScope = accountProfileScope(env,verifiedEmail);
+      return handleAccountProfile(request,url,prefix,env.OPS_TICKETS,loginScope,portalOwnerProfileStorageScope(env,loginScope));
+    }
     if (env.REBUILD_MODE === 'access-training' && path === '/sites/preview/usc') {
       const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
       return serveUSC(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
@@ -1197,7 +1200,8 @@ export default {
         return request.method === 'GET' ? modulesPage(prefix, env, path === '/settings') : method('GET');
       case '/academy/evolve': {
         const scope = opsScope(env, verifiedEmail);
-        // No non-primary account, training mode, or client-supplied role grants this view.
+        // Only the primary or explicitly configured, verified owner alias can view;
+        // training and client-supplied roles never grant it. Tickets stay login-scoped.
         if (!foundingOwnerSession(env, scope)) return json({error:'not-found'},404);
         if (request.method !== 'GET') return method('GET');
         const review = await readEvolveReview(env.OPS_TICKETS, scope);

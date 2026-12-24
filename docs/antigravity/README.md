@@ -9,7 +9,7 @@ Rozsiahla dokumentácia pre **Antigravity**, AI asistenta najnovšej generácie 
 1. [Vízia a identita](01-vision-and-identity.md) — čo je Trinity/Antigravity, Mastermind vízia, Anderson ako tvár, zásady pravdivosti
 2. [Architektúra](02-architecture.md) — control core, Hustle, PC Bridge, prostredia auru.space/auru.dev, monorepo
 3. [Coding master](03-coding-master.md) — najvyššia úroveň kódovania, Neo, vyhľadávanie a aplikovanie vylepšení, zasadnutia agentov
-4. [Agenti a tím](04-agents-and-team.md) — tím Basterix, register, kontrakt úloh a návrh kolónie
+4. [Agenti a tím](04-agents-and-team.md) — tím Basterix, register, kontrakt úloh a návrh kolónie; [Matrix Crew – poradné kontrakty a plán pripojení](matrix-specialists.md)
 5. [Prevádzka, bezpečnosť a brány](05-operations-security-gates.md) — overovanie, owner-only prístup, secrets, schvaľovacie brány, incidenty
 6. [Stav a roadmapa](06-status-roadmap.md) — východiskový stav 2026-12-21, blokátory, poradie realizácie
 7. [Codex handoff](07-codex-handoff.md) — úloha pre Codex: review dokumentácie, Meta fix, Agent OS, deploy-with-tag
@@ -31,7 +31,7 @@ Rozsiahla dokumentácia pre **Antigravity**, AI asistenta najnovšej generácie 
 
 ## Stav a dôkaz · 24. 12. 2026
 
-Dokumenty 01–07 obsahujú aj historické návrhy, nie potvrdenie živých funkcií. Main `0a936591`, Worker `55a6f03d`, úspešný Cloudflare build, 100 % prevádzky; GitHub CI ostáva neúspešné. USC retest vytvoril šesťstranovú privátnu webovú ukážku cez programovaný renderer, nie autonómne napísaný web. Podrobnosti a hranice sú v [hlavnom README](../../README.md).
+Dokumenty 01–07 obsahujú aj historické návrhy, nie potvrdenie živých funkcií. Naposledy overené `ac65103`, Worker `aebd3968`, úspešný Cloudflare build, 100 % prevádzky; GitHub CI ostáva neúspešné. USC retest vytvoril šesťstranovú privátnu webovú ukážku cez programovaný renderer, nie autonómne napísaný web. Podrobnosti a hranice sú v [hlavnom README](../../README.md).
 
 Sedemdňový rozvrh bol zrušený. Aktuálna [Coding School](coding-school.md) je postupný vývoj s merateľnými skúškami; prvý samostatný coding test skončil timeoutom. [Academy-7d](academy-7d.md) je historický rozvrh, nie aktívna úloha.
 

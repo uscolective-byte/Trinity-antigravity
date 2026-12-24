@@ -1,7 +1,7 @@
 // Raw browser source matches the voice client pattern. Do not serialize bundled functions:
 // Wrangler/esbuild keepNames can inject Worker-only helpers into Function.toString().
 // No network or tool execution is available here.
-export const commandPickerClient = String.raw`function installCommandPicker({ document, field, uiCopy, isBusy }) {
+export const commandPickerClient = String.raw`function installCommandPicker({ document, field, uiCopy, isBusy, specialistOptions = [] }) {
   const panel = document.querySelector('#command-suggestions');
   const list = document.querySelector('#command-list');
   const status = document.querySelector('#command-status');
@@ -34,6 +34,7 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
     ['@qa', '/agent qa ', 'QA – poradná kontrola', 'QA – review advice'],
     ['@architect', '/agent architect ', 'Architekt – poradný návrh', 'Architect – design advice'],
     ['@anderson', '/agent anderson ', 'Anderson – poradný rozhovor', 'Anderson – advisory chat'],
+    ...specialistOptions,
   ];
   let activePrefix = '';
   let buttons = [];

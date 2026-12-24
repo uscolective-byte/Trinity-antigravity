@@ -49,6 +49,6 @@ try {
   el('#chat').fire('submit');
   for(let i=0;i<100&&!el('#result').textContent.includes('hodín servera');i++) await new Promise(resolve=>setTimeout(resolve,10));
   assert.match(el('#result').textContent,/hodín servera/);
-  at.fire('click');assert.equal(el('#command-list').children.length,6);el('#message').value='@and';el('#message').fire('input');el('#command-list').children[0].fire('click');assert.equal(el('#message').value,'/agent anderson ');assert.equal(posts.length,1);
+  at.fire('click');assert.equal(el('#command-list').children.length,16);el('#message').value='@and';el('#message').fire('input');el('#command-list').children[0].fire('click');assert.equal(el('#message').value,'/agent anderson ');assert.equal(posts.length,1);
   console.log('Actual Wrangler bundled main Worker + signed fixture Access, /workspace 200, /assets/chat.js 200, menu / and @ handlers execute, /cas POST returns server clock, advisory role insertion no POST.');
 } finally { await mf.dispose(); }

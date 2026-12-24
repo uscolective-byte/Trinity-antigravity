@@ -1,7 +1,7 @@
 # 05 — Operácie, bezpečnosť a schvaľovacie brány
 
 Táto sekcia popisuje, ako sa Antigravity (Trinity) prevádzkuje, overuje a
-chráni. Platí pre produkciu na `auru.space`, tréningovú doménu `auru.dev`,
+chráni. Platí pre chránený vývoj na `auru.space`, doménu vytváraných webov `auru.dev`,
 repozitár `uscolective-byte/Trinity-antigravity` (vetva `main` je jediný
 produkčný zdroj) a Anderson vrstvu v samostatnom Cloudflare účte.
 

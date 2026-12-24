@@ -16,7 +16,7 @@ Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over c
 
 ## Čo skutočne beží na Cloudflare
 
-Snímka overená **24. decembra 2026, 09:11 CET** (metadáta nasadenia; živý test webu 23.12. o 23:42 CET). Over aktuálnu verziu a smerovanie v Cloudflare; táto snímka nie je živý monitoring.
+Snímka overená **24. decembra 2026, 10:18 CET**. Živý prihlásený test chatu, profilu a Evolve; over aktuálnu verziu a smerovanie v Cloudflare.
 
 | Verejná adresa | Cloudflare Worker | Úloha |
 | --- | --- | --- |
@@ -25,11 +25,13 @@ Snímka overená **24. decembra 2026, 09:11 CET** (metadáta nasadenia; živý t
 | [auru.dev](https://auru.dev/) | `auru-dev-holding` | Doména vytváraných webov; samotný apex nie je overený funkčný USC web. |
 | [auru.dev/trinity-rebuild/](https://auru.dev/trinity-rebuild/) | `trinity-rebuild-training` | Oddelené chránené prostredie a cesta pre privátne ukážky vytvorených webov. |
 
-Posledná overená nasadená verzia: commit [`0a936591`](https://github.com/uscolective-byte/Trinity-antigravity/commit/0a936591b03d633ff5c79717c382a48c5fa73def), Worker `55a6f03d-9246-4b75-bb03-6d889b3be8f1` (100 % prevádzky a zhodný tag), Cloudflare build `c79c8e77-b073-4539-bca8-7c4544c6f4a2` success. Staging Worker `a2fdc332-7dec-4ea3-8db7-b7c2b75b789b` (100 %, tag `usc-retest-reader-0a93659`). Zachovaných 181 hlavných a 15 stage väzieb, bez zmeny Access nastavení. GitHub Actions 7/7 neúspešných behov; lokálne testy nie sú náhradou zeleného CI.
+Posledná overená nasadená verzia: commit [`ac65103`](https://github.com/uscolective-byte/Trinity-antigravity/commit/ac65103c1b02b164215bcac0fc8294c9d986c434), Worker `aebd3968-87ba-4c6a-b1c4-25b257f7cbe3` (100 % prevádzky a zhodný tag), Cloudflare build `c53fb4ff-35a9-4015-adca-4afbabd8bf7c` success. Staging Worker `a2fdc332-7dec-4ea3-8db7-b7c2b75b789b` zostal nezmenený. Zachovaných 181 hlavných väzieb, bez zmeny Access nastavení. WAF povolila len GET Evolve a GET/POST profilu. GitHub Actions 7/7 neúspešných behov; lokálne testy nie sú náhradou zeleného CI.
+
+Živý test potvrdil ovládanie `/` a `@`, stav 19 možností `/tool-status`, reálny návrh kódu `/coding`, Evolve ledger a uloženie profilovej prezývky. Kód nie je automaticky spustený ani nezávisle otestovaný, a používateľské účty/externé agentové identity nie sú týmto testom potvrdené.
 
 **Overený USC retest:** v prihlásenej relácii vlastník zadal `Trinity, vytvor web USC opravný test`, model vygeneroval päť textových polí a nástroj uložil záznam a vykreslil šesť stránok cez predprogramovaný renderer. Privátna ukážka na trase `/trinity-rebuild/sites/preview/usc-retest/<id>/home` mala samostatnú navigáciu a demo košík 0 → 2 → 1 → 0; dáta potvrdené v R2. Cielené testy 12/12. Vizuály sú ilustračné a šablónu naprogramoval tím; nejde o autonómne napísanie systému z nuly, skutočné platby ani rezervácie.
 
-**Nevyriešené:** ďalšia prirodzená požiadavka na samostatné programovanie dvakrát skončila timeoutom bez vykonanej akcie. OAuth/konektory, fyzický mobil, bezpečný runner a samostatné napísanie a spustenie kódu ostávajú na overenie. Prístupová ochrana ostáva zapnutá. Odpoveď `200` z health endpointu nie je dôkaz funkčného účtu.
+**Nevyriešené:** Coding Mode vygeneroval krátky návrh, ale validácia hraničného vstupu nebola úplná; samostatný bezpečný runner a komplexné vytváranie web/app nie sú hotové. OAuth/konektory, fyzický mobil a autonómne úlohy ostávajú na overenie. Prístupová ochrana ostáva zapnutá. Odpoveď `200` z health endpointu nie je dôkaz funkčného účtu.
 
 Historický dôkaz 17.12.: commit `ac591c9`, Worker `f9f83739-71f2-4684-9171-678002fe0e2c`, serverový čas a výpočet 21 × 2 boli vtedy overené. Nemožno tým potvrdiť aktuálne prihlásenie ani chat.
 

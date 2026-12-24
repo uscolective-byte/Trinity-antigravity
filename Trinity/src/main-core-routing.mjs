@@ -3,7 +3,7 @@ const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
 
 const mainChatBindings = [
-  'CHAT_MEMORY', 'ACCESS_AUDIENCE', 'ACCESS_ISSUER', 'ACCESS_OWNER_EMAIL', 'ACCESS_ADDITIONAL_OWNERS',
+  'CHAT_MEMORY', 'ACCESS_AUDIENCE', 'ACCESS_ISSUER', 'ACCESS_OWNER_EMAIL', 'ACCESS_ADDITIONAL_OWNERS', 'ACCESS_OWNER_ALIASES',
   'ACCESS_JWKS_FALLBACK', 'ACCESS_JWKS_VALID_UNTIL', 'AI', 'CHAT_MODEL',
   'PC_BRIDGE_SIGNAL_PROFILE', 'PC_BRIDGE_V3_SUMMARY',
 ];

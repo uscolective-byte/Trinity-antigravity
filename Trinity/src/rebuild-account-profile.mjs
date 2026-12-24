@@ -78,13 +78,13 @@ function profilePage(prefix,row,nonce,token) {
   const choices=[['all','No focus'],['building','Building'],['research','Research'],['business','Business']].map(([value,label])=>'<option value="'+value+'"'+(row?.focus===value?' selected':'')+'>'+label+'</option>').join('');
   return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="same-origin"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My account profile</title><link rel="stylesheet" href="'+prefix+'/ops.css"><main><a href="'+prefix+'/">Back to workspace</a><h1>My account profile</h1><p>Saved for the currently verified account in this environment. No privileges or other accounts are changed. This does not save chat history. Use a nickname, never a secret.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="csrf" value="'+nonce+'"><input type="hidden" name="operation" value="save"><label for="nickname">Nickname</label><input id="nickname" name="nickname" required maxlength="48" autocomplete="off" value="'+escape(row?.nickname??'')+'"><label for="focus">Focus</label><select name="focus" id="focus">'+choices+'</select><button type="submit">Save my profile</button></form>'+(row?'<p>Stored profile verified.</p><form method="post" action="'+prefix+'/account/profile"><input type="hidden" name="csrf" value="'+nonce+'"><input type="hidden" name="operation" value="delete"><button type="submit">Delete my saved profile</button></form>':'<p>No saved profile.</p>')+'<p>In chat, /profile reads your saved preferences.</p></main></html>',{headers:{...security,'content-type':'text/html; charset=utf-8','set-cookie':csrfName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=600'}});
 }
-export async function handleAccountProfile(request,url,prefix,db,scope){
+export async function handleAccountProfile(request,url,prefix,db,scope,storageScope=scope){
   if(!scope)return reply('verified-account-required',403);
   if(url.search)return reply('not-found',404);
   if(!['GET','POST'].includes(request.method))return reply('method-not-allowed',405,{allow:'GET, POST'});
   if(!db?.prepare||!db?.batch)return reply('profile-storage-unavailable',503);
   try{
-    const key=await keyFor(scope);
+    const key=await keyFor(storageScope);
     if(request.method==='GET'){
       const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
       return profilePage(prefix,await getProfile(db,key),nonce,await csrfDigest(scope,nonce));

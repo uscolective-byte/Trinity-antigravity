@@ -46,6 +46,12 @@ Handoff má vždy tvar:
 Projekt / Vlastník / Commit-verzia / Dôkaz / Stav / Ďalší krok
 ```
 
+## Jeden vlastník, viac overených prihlasovacích účtov (kandidát)
+
+[Pravidlá Owner profilu a bezpečného prihlásenia](owner-login-aliases.md)
+opisujú explicitný zoznam piatich prihlasovacích identít a nemenné
+hranice medzi overením účtu, profilom a schvaľovaním jednotlivých akcií.
+
 ## 2. Schvaľovacie brány (approval gates)
 
 Tieto akcie potrebujú **presné schválenie Basterixa** — konkrétny obsah,

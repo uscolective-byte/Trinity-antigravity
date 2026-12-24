@@ -91,6 +91,40 @@ async function liveKeys(issuer, fetchKeys) {
   return keys;
 }
 
+// Grant shared project-owner identity only from the server-verified portal scope.
+// A malformed or absent opt-in never promotes additional allowed accounts.
+const portalScope = 'access-portal:';
+function configuredEmail(value) {
+  return typeof value === 'string' && value.trim().length <= 254 &&
+    /^[^\s,@]+@[^\s,@]+$/.test(value.trim()) ? value.trim().toLowerCase() : null;
+}
+function configuredEmailList(value) {
+  if (typeof value !== 'string' || value.length > 1275) return null;
+  const list = value.split(',').map(configuredEmail);
+  return list.every(Boolean) && new Set(list).size === list.length ? list : null;
+}
+export function portalOwnerSessionKind(env, verifiedScope) {
+  if (env?.REBUILD_MODE !== 'access-portal' || typeof verifiedScope !== 'string' ||
+      !verifiedScope.startsWith(portalScope)) return null;
+  const primary = configuredEmail(env.ACCESS_OWNER_EMAIL);
+  if (!primary) return null;
+  if (verifiedScope === portalScope + primary) return 'primary';
+  const aliases = configuredEmailList(env.ACCESS_OWNER_ALIASES);
+  const additional = configuredEmailList(env.ACCESS_ADDITIONAL_OWNERS);
+  // Exactly five opted-in identities, one primary and four individually admitted
+  // Access accounts. The two independent lists must agree; duplicates fail shut.
+  if (!aliases || aliases.length !== 5 || !aliases.includes(primary) ||
+      !additional || additional.length !== 4 || additional.includes(primary) ||
+      !additional.every(email => aliases.includes(email))) return null;
+  return additional.some(email => verifiedScope === portalScope + email) ? 'alias' : null;
+}
+export function portalOwnerProfileStorageScope(env, verifiedScope) {
+  // Only preferences share the founder's row; ticket authorization/CSRF use the
+  // original verified login scope, with no silent merging of approval history.
+  return portalOwnerSessionKind(env, verifiedScope)
+    ? portalScope + configuredEmail(env.ACCESS_OWNER_EMAIL) : verifiedScope;
+}
+
 export async function verifyRebuildAccess(request, env, ctx, fetchKeys = defaultFetchKeys, onVerified = () => {}) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;

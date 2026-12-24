@@ -31,7 +31,7 @@ try {
     assert.equal(await panel.isVisible(),false);
     await page.getByRole('button',{name:'Commands',exact:true}).click();
     assert.equal(await panel.isVisible(),true);
-    assert.equal(await choices.count(),12);
+    assert.equal(await choices.count(),15);
     assert.equal(await composer.inputValue(),'/');
     assert.equal(await page.getByRole('button',{name:'Commands',exact:true}).getAttribute('aria-expanded'),'true');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -48,13 +48,18 @@ try {
     assert.equal(posts.length,1);
     assert.equal(posts[0].message,'/cas');
     await page.getByRole('button',{name:'Advisory roles',exact:true}).click();
-    assert.equal(await choices.count(),6);
+    assert.equal(await choices.count(),16);
     await composer.fill('@and');
     assert.equal(await choices.count(),1);
     await choices.first().click();
     assert.equal(await composer.inputValue(),'/agent anderson ');
     assert.equal(posts.length,1,'touch/mouse selection must never auto-send');
     assert.equal(await panel.isVisible(),false);
+    await composer.fill('@ni');
+    assert.equal(await choices.count(),1);
+    await choices.first().click();
+    assert.equal(await composer.inputValue(),'/agent niobe ');
+    assert.equal(posts.length,1);
     await composer.fill('@qa');
     await composer.press('ArrowDown');
     await page.keyboard.press('Escape');
@@ -74,7 +79,7 @@ try {
     await page.screenshot({path:process.env.COMMAND_PICKER_SCREENSHOT_DIR ? process.env.COMMAND_PICKER_SCREENSHOT_DIR+'/command-picker-'+width+'.png':undefined});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(errors,[]);
-    console.log(width+'px: 12 command options, 6 advisory roles, prefix filtering, keyboard and pointer insertion without POST, one actual server clock POST, ordinary draft preserved, Escape/clear, no overflow or JS errors; simulated Access only');
+    console.log(width+'px: 15 owner command options, 16 advisory roles, prefix filtering, keyboard and pointer insertion without POST, one actual server clock POST, ordinary draft preserved, Escape/clear, no overflow or JS errors; simulated Access only');
     await page.close();
   }
 } finally { await browser.close(); }
