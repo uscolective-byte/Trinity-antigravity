@@ -66,15 +66,16 @@ export function parseAgentDirective(text){
 async function invokeModel(env,messages){
   if(env.CHAT_INFERENCE_SERVICE&&typeof env.CHAT_INFERENCE_SERVICE.fetch==='function'){
     try{
-      const response=await env.CHAT_INFERENCE_SERVICE.fetch('https://chat-inference.internal/infer',{
+      const response=await env.CHAT_INFERENCE_SERVICE.fetch('https://chat-inference.internal/generate',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({messages,traceId:crypto.randomUUID()})
+        body:JSON.stringify({messages,max_tokens:2000,temperature:0.1,stream:false}),
+        signal:AbortSignal.timeout(25000)
       });
       if(response.ok){
         const data=await response.json();
-        const text=data?.response||modelText(data);
-        if(text)return {text,model:data?.model||'chat-inference-matrix',usage:data?.usage||null};
+        const text=modelText(data);
+        if(data?.success===true&&text&&typeof data.model_used==='string'&&data.model_used.trim())return {text,model:data.model_used,usage:data.usage||null};
       }
     }catch{}
   }

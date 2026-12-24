@@ -58,7 +58,74 @@ function readAccessAssertion(request) {
   return matches.length === 1 ? matches[0].slice('CF_Authorization='.length) : null;
 }
 
-export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, init) => fetch(url, init), onVerified = () => {}) {
+const defaultFetchKeys = (url, init) => fetch(url, init);
+// Reuse only parsed public keys, never a request-scoped fetch or stream.
+const keyCacheMs = 30_000;
+let cachedKeySet;
+let keyRequestSequence = 0;
+async function loadLiveKeys(issuer, fetchKeys) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetchKeys(issuer + '/cdn-cgi/access/certs', {
+      redirect: 'manual', signal: controller.signal,
+      headers: { accept: 'application/json', 'user-agent': 'Trinity-Access-JWKS/1' },
+    });
+    if (response.url && new URL(response.url).origin !== issuer) return undefined;
+    if (!response.ok) return null;
+    return await publicKeys(response);
+  } catch { return null; }
+  finally { clearTimeout(timeout); }
+}
+async function liveKeys(issuer, fetchKeys) {
+  if (fetchKeys !== defaultFetchKeys) return loadLiveKeys(issuer, fetchKeys);
+  const nowMs = Date.now();
+  if (cachedKeySet?.issuer === issuer && cachedKeySet.expires > nowMs) return cachedKeySet.keys;
+  const sequence = ++keyRequestSequence;
+  const keys = await loadLiveKeys(issuer, fetchKeys);
+  if (sequence === keyRequestSequence) {
+    cachedKeySet = keys?.length && Date.now() < nowMs + keyCacheMs
+      ? { issuer, keys, expires: nowMs + keyCacheMs }
+      : undefined;
+  }
+  return keys;
+}
+
+// Grant shared project-owner identity only from the server-verified portal scope.
+// A malformed or absent opt-in never promotes additional allowed accounts.
+const portalScope = 'access-portal:';
+function configuredEmail(value) {
+  return typeof value === 'string' && value.trim().length <= 254 &&
+    /^[^\s,@]+@[^\s,@]+$/.test(value.trim()) ? value.trim().toLowerCase() : null;
+}
+function configuredEmailList(value) {
+  if (typeof value !== 'string' || value.length > 1275) return null;
+  const list = value.split(',').map(configuredEmail);
+  return list.every(Boolean) && new Set(list).size === list.length ? list : null;
+}
+export function portalOwnerSessionKind(env, verifiedScope) {
+  if (env?.REBUILD_MODE !== 'access-portal' || typeof verifiedScope !== 'string' ||
+      !verifiedScope.startsWith(portalScope)) return null;
+  const primary = configuredEmail(env.ACCESS_OWNER_EMAIL);
+  if (!primary) return null;
+  if (verifiedScope === portalScope + primary) return 'primary';
+  const aliases = configuredEmailList(env.ACCESS_OWNER_ALIASES);
+  const additional = configuredEmailList(env.ACCESS_ADDITIONAL_OWNERS);
+  // Exactly five opted-in identities, one primary and four individually admitted
+  // Access accounts. The two independent lists must agree; duplicates fail shut.
+  if (!aliases || aliases.length !== 5 || !aliases.includes(primary) ||
+      !additional || additional.length !== 4 || additional.includes(primary) ||
+      !additional.every(email => aliases.includes(email))) return null;
+  return additional.some(email => verifiedScope === portalScope + email) ? 'alias' : null;
+}
+export function portalOwnerProfileStorageScope(env, verifiedScope) {
+  // Only preferences share the founder's row; ticket authorization/CSRF use the
+  // original verified login scope, with no silent merging of approval history.
+  return portalOwnerSessionKind(env, verifiedScope)
+    ? portalScope + configuredEmail(env.ACCESS_OWNER_EMAIL) : verifiedScope;
+}
+
+export async function verifyRebuildAccess(request, env, ctx, fetchKeys = defaultFetchKeys, onVerified = () => {}) {
   const audience = env?.ACCESS_AUDIENCE;
   if (typeof audience !== 'string' || !audience) return false;
   const owner = typeof env?.ACCESS_OWNER_EMAIL === 'string' ? env.ACCESS_OWNER_EMAIL.trim().toLowerCase() : '';
@@ -88,26 +155,12 @@ export async function verifyRebuildAccess(request, env, ctx, fetchKeys = (url, i
         !Number.isSafeInteger(p.exp) || p.exp <= now ||
         (p.nbf !== undefined && (!Number.isSafeInteger(p.nbf) || p.nbf > now))) return false;
     const bytes = decode(signature);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    let keys;
-    let source = "fallback";
-    try {
-      const response = await fetchKeys(issuer + '/cdn-cgi/access/certs', {
-        redirect: 'manual', signal: controller.signal,
-        headers: { accept: 'application/json', 'user-agent': 'Trinity-Access-JWKS/1' },
-      });
-      // Do not trust a successful response from an unexpected host, nor
-      // substitute a stale key for a missing key in a valid live response.
-      if (response.url && new URL(response.url).origin !== issuer) return false;
-      if (response.ok) {
-        keys = await publicKeys(response);
-        source = 'live';
-      } else {
-        keys = fallbackKeys(env, now);
-      }
-    } catch { keys = fallbackKeys(env, now); }
-    finally { clearTimeout(timeout); }
+    // Do not trust a successful response from an unexpected host, nor
+    // substitute a stale key for a missing key in a valid live response.
+    const live = await liveKeys(issuer, fetchKeys);
+    if (live === undefined) return false;
+    const keys = live ?? fallbackKeys(env, now);
+    const source = live ? 'live' : 'fallback';
     const jwk = keys.find((k) => k?.kid === h.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') &&
       (!k.use || k.use === 'sig') && typeof k.n === 'string' && typeof k.e === 'string');
     if (!jwk) return false;

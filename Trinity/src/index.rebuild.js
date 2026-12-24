@@ -1,15 +1,23 @@
+import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { toolCheck, toolCheckCommand } from './rebuild-tool-check.mjs';
+import { toolStatusReply } from './rebuild-capability-status.mjs';
 import { trinityVoiceClient } from './trinity-voice.mjs';
 import { handleGitHubWorkspace, connectorCatalog } from './rebuild-github-ui.mjs';
 import { handlePrivateNote } from './rebuild-private-note.mjs';
 import { handleWebBuilder, buildStaticPage } from './rebuild-web-builder.mjs';
+import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
+import { uscRetestCommand, publishUSCRetest, serveUSCRetest } from './rebuild-usc-retest.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
+import { accountProfileScope, accountProfileSummary, handleAccountProfile } from './rebuild-account-profile.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
+import { readEvolveReview, renderEvolveReview } from './rebuild-evolve.mjs';
 import { portalCss, renderPortal } from './rebuild-portal-ui.mjs';
+import { commandPickerClient } from './rebuild-command-picker.mjs';
+import { specialistOptions } from './specialist-roles.mjs';
 import { handleWallet } from './rebuild-wallet.mjs';
-import { githubLookup, handleMobile } from './rebuild-mobile.mjs';
+import { githubLatestTrinityCommit, githubLookup, handleMobile } from './rebuild-mobile.mjs';
 import { readPublicPage } from './rebuild-public-reader.mjs';
 import { resolveWebIntent } from './rebuild-web-intent.mjs';
 import { phoneClient, phonePanel } from './rebuild-phone-ui.mjs';
@@ -17,11 +25,12 @@ import { voiceSessionClient, voiceSessionPanel } from './rebuild-voice-session.m
 import { readReviewedArchive } from './rebuild-archive.mjs';
 import { boundedBriefText, briefKeys, parseHustleBrief, hustleDraft } from './rebuild-hustle-brief.mjs';
 import { readRebuildBridgeStatus } from './rebuild-bridge-status.js';
-import { verifyRebuildAccess } from './rebuild-access.js';
+import { verifyRebuildAccess, portalOwnerSessionKind, portalOwnerProfileStorageScope } from './rebuild-access.js';
 import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
+import { codingCommand } from '../../packages/trinity-v2/src/lib/chat-bounds.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
-import { getHandbook, handbookTopic } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
+import { getHandbook, handbookTopic, canonicalOath, academyReply } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
 const portalHost = 'auru.space';
@@ -38,16 +47,17 @@ const htmlEscape = (s) => s.replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
 const html = (content, options = {}) => new Response(
-  '<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity</title>' + (options.stylesheet ? '<link rel="stylesheet" href="' + options.stylesheet + '">' : '') + '<main>' + content + '</main></html>',
+  '<!doctype html><html lang="' + (options.lang === 'en' ? 'en' : 'sk') + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trinity</title>' + (options.stylesheet ? '<link rel="stylesheet" href="' + options.stylesheet + '">' : '') + '<main>' + content + '</main></html>',
   { status: options.status ?? 200, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
     'content-security-policy': headers['content-security-policy']
       .replace("form-action 'none'", options.form ? "form-action 'self'" : "form-action 'none'") +
-      (options.stylesheet ? "; style-src 'self'" : ''), } },
+      (options.stylesheet ? "; style-src 'self'" : '') + (options.portrait ? "; img-src data:" : ''), } },
 );
 const webEditCommand = /^(?:trinity[, ]+)?(uprav|oprav|vylep[šs]i)(?:\s+mi)?\s+(?:(?:tento|posledn[ýy])\s+)?web(?:ov[úu] str[áa]nku|str[áa]nku)?\s*(?:\|([\s\S]*)|[.!?])?$/iu;
 const staticChat = `
 const resolveWebIntent = (${resolveWebIntent.toString()});
 const form = document.querySelector('#chat');
+const uiCopy = (sk,en) => document.documentElement?.lang === 'en' ? en : sk;
 const field = document.querySelector('#message');
 const result = document.querySelector('#result');
 const clear = document.querySelector('#clear-chat');
@@ -63,10 +73,13 @@ const voice = (() => {
 })();
 let previous = '';
 let busy = false;
+${commandPickerClient}
+const commandPicker = installCommandPicker({ document, field, uiCopy, isBusy: () => busy, specialistOptions: ${JSON.stringify(specialistOptions)} });
 let downloadUrl;
 let draftPage;
 const isWebEdit = new RegExp(${JSON.stringify(webEditCommand.source)}, 'iu');
 const isToolCheck = new RegExp(${JSON.stringify(toolCheckCommand.source)}, 'iu');
+const isCodingDraft = new RegExp(${JSON.stringify(codingCommand.source)}, 'iu');
 const workspaceTabs = (() => {
   const tabs = Array.from(document.querySelectorAll('[data-workspace-tab]'));
   const panels = Array.from(document.querySelectorAll('[data-workspace-panel]'));
@@ -102,6 +115,71 @@ const workspaceTabs = (() => {
   return show;
 })();
 
+const localePicker = document.querySelector('#workspace-language');
+if (localePicker) {
+  const languageKey = 'trinity.workspace-language.v1';
+  const labels = {chat:['Chat','Chat'],start:['Dashboard','Prehľad'],anderson:['Anderson','Anderson'],profile:['Profile','Profil'],settings:['Settings','Nastavenia']};
+  const apply = lang => {
+    const sk = lang === 'sk';
+    document.documentElement.lang = sk ? 'sk' : 'en';
+    for (const tab of document.querySelectorAll('[data-workspace-tab]')) {
+      const pair = labels[tab.dataset.workspaceTab];
+      if (pair && tab.lastChild?.nodeType === 3) tab.lastChild.textContent = pair[sk ? 1 : 0];
+    }
+    field.placeholder = sk ? 'Napíš Trinity…' : 'Message Trinity…';
+    localePicker.value = sk ? 'sk' : 'en';
+  };
+  let saved = 'en';
+  try { saved = localStorage.getItem(languageKey) || 'en'; } catch {}
+  apply(saved);
+  localePicker.addEventListener('change',()=>{
+    apply(localePicker.value);
+    try { localStorage.setItem(languageKey,localePicker.value); } catch {}
+  });
+}
+const workroomList = document.querySelector('#workroom-list');
+const workroomClear = document.querySelector('#workroom-clear');
+const workroomKey = 'trinity.workroom-origins.v1';
+const safeNavigation = (${navigationTarget.toString()});
+const siteOrigins = [];
+function renderWorkroomSites() {
+  if (!workroomList) return;
+  workroomList.replaceChildren();
+  for (const origin of siteOrigins) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = origin;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = origin;
+    item.append(link);
+    workroomList.append(item);
+  }
+}
+function rememberWorkroomOrigin(target) {
+  if (!workroomList || !safeNavigation(target)) return;
+  const origin = new URL(target).origin;
+  const old = siteOrigins.indexOf(origin);
+  if (old >= 0) siteOrigins.splice(old,1);
+  siteOrigins.unshift(origin);
+  siteOrigins.splice(10);
+  try { sessionStorage.setItem(workroomKey,JSON.stringify(siteOrigins)); } catch {}
+  renderWorkroomSites();
+}
+if (workroomList) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(workroomKey) || '[]');
+    if (Array.isArray(saved)) for (const origin of saved.slice(0,10)) {
+      if (safeNavigation(origin) && new URL(origin).origin === origin && !siteOrigins.includes(origin)) siteOrigins.push(origin);
+    }
+  } catch {}
+  renderWorkroomSites();
+  workroomClear?.addEventListener('click',()=>{
+    siteOrigins.length = 0;
+    try { sessionStorage.removeItem(workroomKey); } catch {}
+    renderWorkroomSites();
+  });
+}
 const profileForm = document.querySelector('#local-profile');
 if (profileForm) {
   const name = document.querySelector('#profile-name');
@@ -132,22 +210,22 @@ if (profileForm) {
       entries = next;
       active = selected;
       return true;
-    } catch { status.textContent = 'Prehliadač neumožnil uložiť profily.'; return false; }
+    } catch { status.textContent = uiCopy("Prehliadač neumožnil uložiť profily.","The browser could not save profiles."); return false; }
   };
   const renderProfile = () => {
     const current = entries.find((entry) => entry.id === active);
     name.value = current?.name ?? '';
     focus.value = current?.focus ?? 'all';
-    greeting.textContent = current ? 'Vitaj, ' + current.name + '.' : 'Vyber, na čom chceš pracovať.';
+    greeting.textContent = current ? uiCopy("Vitaj, ","Welcome, ") + current.name + '.' : uiCopy("Vyber, na čom chceš pracovať.","Welcome, Basterix.");
     document.querySelector('#profile-focus-label').textContent =
-      current?.focus && current.focus !== 'all' ? 'Zameranie: ' + focus.selectedOptions[0].textContent : '';
-    document.querySelector('#profile-save').textContent = current ? 'Uložiť zmeny' : 'Vytvoriť profil';
+      current?.focus && current.focus !== 'all' ? uiCopy("Zameranie: ","Focus: ") + focus.selectedOptions[0].textContent : '';
+    document.querySelector('#profile-save').textContent = current ? uiCopy("Uložiť zmeny","Save changes") : uiCopy("Vytvoriť profil","Create profile");
     remove.hidden = !current;
     add.hidden = !current || entries.length >= 6;
     picker.replaceChildren();
     const empty = document.createElement('option');
     empty.value = '';
-    empty.textContent = 'Nový pracovný profil';
+    empty.textContent = uiCopy("Nový pracovný profil","New workspace profile");
     empty.disabled = entries.length >= 6;
     picker.append(empty);
     for (const entry of entries) {
@@ -163,7 +241,7 @@ if (profileForm) {
     if (id && !entries.some((entry) => entry.id === id)) return;
     if (persist(entries, id)) {
       renderProfile();
-      status.textContent = id ? 'Profil je aktívny v tomto prehliadači.' : 'Vytvor nový pracovný profil.';
+      status.textContent = id ? uiCopy("Profil je aktívny v tomto prehliadači.","Profile is active in this browser.") : uiCopy("Vytvor nový pracovný profil.","Create a workspace profile.");
     } else picker.value = active;
   };
   picker.addEventListener('change', () => select(picker.value));
@@ -172,25 +250,25 @@ if (profileForm) {
     event.preventDefault();
     const clean = name.value.trim();
     if (!clean || clean.length > 48 || !validFocus(focus.value)) {
-      status.textContent = 'Zadaj prezývku (1 až 48 znakov) a vyber zameranie.';
+      status.textContent = uiCopy("Zadaj prezývku (1 až 48 znakov) a vyber zameranie.","Enter a nickname (1–48 characters) and choose a focus.");
       return;
     }
     if (!active && entries.length >= 6) {
-      status.textContent = 'V tomto prehliadači môžeš mať najviac šesť profilov.';
+      status.textContent = uiCopy("V tomto prehliadači môžeš mať najviac šesť profilov.","This browser supports up to six profiles.");
       return;
     }
     const id = active || crypto.randomUUID();
     const next = {id, name:clean, focus:focus.value};
     if (persist(active ? entries.map((entry) => entry.id === id ? next : entry) : [...entries, next], id)) {
       renderProfile();
-      status.textContent = 'Profil je uložený v tomto prehliadači.';
+      status.textContent = uiCopy("Profil je uložený v tomto prehliadači.","Profile saved in this browser.");
     }
   });
   remove.addEventListener('click', () => {
     const next = entries.filter((entry) => entry.id !== active);
     if (persist(next, next[0]?.id ?? '')) {
       renderProfile();
-      status.textContent = 'Lokálny profil bol odstránený.';
+      status.textContent = uiCopy("Lokálny profil bol odstránený.","Local profile removed.");
       (next.length ? picker : name).focus();
     }
   });
@@ -205,13 +283,13 @@ function showPageDownload(html) {
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = 'trinity-web.html';
-  link.textContent = 'Stiahnuť vytvorenú stránku HTML';
+  link.textContent = uiCopy("Stiahnuť vytvorenú stránku HTML","Download HTML page");
   result.append(document.createElement('br'), link);
 }
 
 function showLocalFilePicker() {
   const label = document.createElement('label');
-  label.append('Vyber textový súbor: ');
+  label.append(uiCopy("Vyber textový súbor: ","Choose a text file: "));
   const picker = document.createElement('input');
   picker.type = 'file';
   picker.accept = '.txt,.md,.csv,.log,.json';
@@ -223,12 +301,12 @@ function showLocalFilePicker() {
     preview.textContent = '';
     if (!file) return;
     if (!/[.](?:txt|md|csv|log|json)$/i.test(file.name) || file.size > 256 * 1024) {
-      preview.textContent = 'Vyber textový súbor do 256 KiB.';
+      preview.textContent = uiCopy("Vyber textový súbor do 256 KiB.","Choose a text file up to 256 KiB.");
       return;
     }
     picker.disabled = true;
     try { preview.textContent = await file.text(); }
-    catch { preview.textContent = 'Súbor sa nepodarilo prečítať.'; }
+    catch { preview.textContent = uiCopy("Súbor sa nepodarilo prečítať.","Could not read the file."); }
     finally { picker.disabled = false; }
   });
   label.append(picker);
@@ -255,6 +333,7 @@ clear.addEventListener('click', () => {
   turns.replaceChildren();
   previous = '';
   field.value = '';
+  commandPicker.close();
   result.textContent = '';
   composeStatus.textContent = '';
   field.focus();
@@ -266,12 +345,13 @@ form.ownerDocument?.querySelectorAll('[data-compose]').forEach((button) => {
     if (busy) return;
     workspaceTabs('chat');
     if (field.value.trim()) {
-      composeStatus.textContent = 'Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.';
+      composeStatus.textContent = uiCopy("Rozpísané zadanie zostalo nezmenené. Najprv ho odošli alebo vymaž.","Your draft remains unchanged. Send or clear it first.");
       field.focus();
       return;
     }
+    commandPicker.close();
     field.value = button.dataset.compose;
-    composeStatus.textContent = 'Príkaz je v zadaní. Zatiaľ sa neodoslal.';
+    composeStatus.textContent = uiCopy("Príkaz je v zadaní. Zatiaľ sa neodoslal.","Command added to the draft. It has not been sent.");
     field.focus();
   });
 });
@@ -283,12 +363,13 @@ form.addEventListener('submit', (event) => {
 async function sendMessage(message, useDraft) {
   if (!message || busy) return;
   busy = true;
+  commandPicker.close();
   voice.reset();
   resetDownload();
   send.disabled = true; clear.disabled = true; pc.disabled = true;
   composeStatus.textContent = '';
   if (previous) addTurn('Trinity', previous);
-  addTurn('Ty', useDraft ? message : 'Overiť stav PC');
+  addTurn(uiCopy("Ty","You"), useDraft ? message : uiCopy("Overiť stav PC","Check PC status"));
   const recent = [...history];
   const payload = () => JSON.stringify({
     message,
@@ -297,13 +378,15 @@ async function sendMessage(message, useDraft) {
   });
   while (recent.length && new TextEncoder().encode(payload()).length > 15000) recent.shift();
   if (useDraft) field.value = '';
-  result.textContent = 'Čakám na odpoveď…';
+  result.textContent = uiCopy("Čakám na odpoveď…","Waiting for reply…");
   let restore = false;
   let timeout;
   let requestTimedOut = false;
+  const requestTimeoutMs = isCodingDraft.test(message) ? 60000 : 20000;
   try {
     const webIntent = resolveWebIntent(message);
-    const endpoint = isToolCheck.test(message) ? 'api/tools/check'
+    const endpoint = isCodingDraft.test(message) ? (location.hostname === 'auru.space' ? 'api/workspace/chat' : 'api/chat')
+      : isToolCheck.test(message) ? 'api/tools/check'
       : message.toLowerCase() === '/architektura legacy' ? 'api/knowledge/legacy'
       : message.toLowerCase() === '/archiv trinity' ? 'api/knowledge/archive'
       : webIntent?.kind === 'repo' ? 'api/web/repo'
@@ -313,7 +396,7 @@ async function sendMessage(message, useDraft) {
     timeout = setTimeout(() => {
       requestTimedOut = true;
       controller.abort();
-    }, 20000);
+    }, requestTimeoutMs);
     const res = await fetch(new URL(endpoint, location.href), {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: payload(), signal: controller.signal,
@@ -322,24 +405,44 @@ async function sendMessage(message, useDraft) {
     if (!contentType.toLowerCase().includes('application/json') || res.redirected) {
       restore = true;
       result.textContent = res.redirected || res.status === 401 || res.status === 403
-        ? 'Prístup k chatu sa nepodarilo overiť.'
-        : 'Server nevrátil odpoveď chatu.';
+        ? uiCopy("Prístup k chatu sa nepodarilo overiť.","Could not verify access to chat.")
+        : uiCopy("Server nevrátil odpoveď chatu.","The server did not return a chat response.");
       return;
     }
     const reply = await res.json();
     if ((res.status === 401 || res.status === 403) && reply.status !== 'memory-text') {
       restore = true;
-      result.textContent = 'Prístup k chatu sa nepodarilo overiť.';
+      result.textContent = uiCopy("Prístup k chatu sa nepodarilo overiť.","Could not verify access to chat.");
       return;
     }
-    result.textContent = reply.status === 'memory-text' ? reply.text : res.ok && ['tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status)
+    const hasText = typeof reply.text === 'string' && reply.text.trim().length > 0;
+    const answered = hasText && res.ok && ['memory-text', 'tool-text', 'generated-text', 'handbook-text', 'bridge-status-text', 'capabilities-text', 'module-text', 'web-artifact'].includes(reply.status);
+    const inferenceMessage = ({
+      'inference-timeout': uiCopy("Model neodpovedal načas. Skús správu znova; nič sa nevykonalo.","The model timed out. Retry your message; no action was executed."),
+      'inference-unavailable': uiCopy("Model je momentálne nedostupný. Skús správu neskôr alebo /over-nastroje.","The model is unavailable. Try again later or use /verify-tools."),
+      'invalid-inference-output': uiCopy("Model vrátil neplatnú odpoveď. Skús otázku znova.","The model returned an invalid response. Try your question again."),
+    })[reply.reason];
+    result.textContent = answered || (hasText && reply.status === 'memory-text')
       ? reply.text : reply.status === 'blocked-action-claim'
-        ? 'Nič som neodoslala ani nezmenila. Tento chat nemá nástroje na vykonávanie akcií.'
-        : 'Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.';
+        ? uiCopy("Model navrhol nepotvrdenú vykonanú akciu. Nič som neodoslala ani nezmenila. Skús otázku formulovať ako návrh.","The model made an unverified action claim. Nothing was sent or changed. Ask for a proposal instead.")
+        : reply.status === 'chat-unavailable' && inferenceMessage ? inferenceMessage
+        : uiCopy("Odpoveď nie je dostupná alebo ju nebolo možné bezpečne zobraziť.","The response is unavailable or could not be displayed safely.");
+    if (res.ok && reply.status === 'module-text' && reply.next === 'workspace-link' && ['navigation-handoff','generated-dev-preview'].includes(reply.source?.kind)) {
+      const target = (${navigationTarget.toString()})(reply.source.url);
+      if (target) {
+        const shortcut = document.createElement('a');
+        shortcut.href = target;
+        shortcut.target = '_blank';
+        shortcut.rel = 'noopener noreferrer';
+        shortcut.textContent = uiCopy('Otvoriť stránku','Open page');
+        shortcut.addEventListener('click',()=>rememberWorkroomOrigin(target));
+        result.append(document.createElement('br'), shortcut);
+      }
+    }
     if (res.ok && reply.status === 'module-text' && reply.next === 'github-workspace') {
       const shortcut = document.createElement('a');
       shortcut.href = new URL('github', location.href);
-      shortcut.textContent = 'Otvoriť návrh zmeny na GitHube';
+      shortcut.textContent = uiCopy("Otvoriť návrh zmeny na GitHube","Open GitHub change draft");
       result.append(document.createElement('br'), shortcut);
     }
     if (res.ok && reply.status === 'web-artifact' && typeof reply.artifact?.html === 'string') {
@@ -349,9 +452,9 @@ async function sendMessage(message, useDraft) {
     if (res.ok && reply.status === 'module-text' && reply.next === 'local-file-preview') {
       showLocalFilePicker();
     }
-    restore = !res.ok;
-    if (res.ok && reply.status === 'generated-text') voice.setReply(reply.text);
-    if (res.ok && reply.status === 'generated-text' && !message.startsWith('/memory')) {
+    restore = !answered;
+    if (answered && reply.status === 'generated-text') voice.setReply(reply.text);
+    if (answered && reply.status === 'generated-text' && !message.startsWith('/memory')) {
       history.push({ user: message.slice(0,800), assistant: reply.text.slice(0,800) });
       if (history.length > 3) history.shift();
     }
@@ -360,25 +463,42 @@ async function sendMessage(message, useDraft) {
       summary.textContent = reply.text;
     } else if (!res.ok && message === '/pc') {
       summary.dataset.state = 'unverified';
-      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+      summary.textContent = uiCopy("Aktuálny stav sa nepodarilo overiť.","Could not verify current status.");
     }
   } catch {
     restore = true;
-    result.textContent = requestTimedOut ? 'Chat neodpovedal do 20 sekúnd. Skús správu odoslať neskôr.' : 'Spojenie s chatom zlyhalo.';
+    result.textContent = requestTimedOut ? uiCopy("Chat neodpovedal do " + (requestTimeoutMs / 1000) + " sekúnd. Skús správu odoslať neskôr.","Chat did not respond within " + (requestTimeoutMs / 1000) + " seconds. Try sending again later.") : uiCopy("Spojenie s chatom zlyhalo.","Chat connection failed.");
     if (message === '/pc') {
       summary.dataset.state = 'unverified';
-      summary.textContent = 'Aktuálny stav sa nepodarilo overiť.';
+      summary.textContent = uiCopy("Aktuálny stav sa nepodarilo overiť.","Could not verify current status.");
     }
   } finally {
     clearTimeout(timeout);
-    if (restore && useDraft && !field.value) field.value = message;
+    if (result.parentElement?.classList?.contains('conversation')) {
+      result.parentElement.scrollTop = result.offsetTop;
+    }
     previous = result.firstChild?.textContent ?? result.textContent;
+    if (restore && useDraft) {
+      if (!field.value) field.value = message;
+      else {
+        const details = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = uiCopy("Zobraziť pôvodnú správu","Show original message");
+        const recovered = document.createElement('textarea');
+        recovered.setAttribute('aria-label', uiCopy("Pôvodná správa","Original message"));
+        recovered.readOnly = true;
+        recovered.rows = 3;
+        recovered.value = message;
+        details.append(title, recovered);
+        result.append(details);
+      }
+    }
     send.disabled = false; clear.disabled = false; pc.disabled = false; busy = false;
   }
 }
 `;
-const home = (prefix, mode) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
-  ({id,title:getLesson(id).title})), htmlEscape), {stylesheet:prefix+'/ops.css'});
+const home = (prefix, mode, foundingOwner = false) => html(renderPortal(prefix, mode, lessonIds.map((id) =>
+  ({id,title:getLesson(id).title})), htmlEscape, {foundingOwner}), {lang:mode === 'access-portal' ? 'en' : 'sk',portrait:mode === 'access-portal',stylesheet:prefix+'/ops.css'});
 
 const bridgeLabels = {
   'not-configured': 'Zdroj stavu nie je pripojený. Neviem, či je PC online.',
@@ -452,7 +572,16 @@ function modulesPage(prefix, env, settings = false) {
     '<section><h2>Pripojenia a súkromie</h2><ul><li>'+anchor(prefix+'/bridge-status','Overiť PC Bridge')+'</li><li>'+
     anchor(prefix+'/modules','Moduly a hranice prístupu')+'</li><li>'+anchor(prefix+'/handbook','Príručka Trinity')+
     '</li><li>'+anchor(prefix+'/github','GitHub · schvaľovaný zápis')+'</li></ul></section>'+
-    '<section><h2>Konektory</h2><ul class="service-list">'+connectorCatalog.map(([name,detail])=>'<li><strong>'+htmlEscape(name)+'</strong><p>'+htmlEscape(detail)+'</p></li>').join('')+
+    '<section><h2>Konektory / Connectors</h2><p>Konfigurácia nie je overené prihlásenie. Stav nezahŕňa zabezpečený trezor účtov.</p><ul class="service-list">'+
+    [...new Set([...connectorCatalog.map(([name])=>name),'Workers AI','Browser workspace','Gemini','OpenAI','Anthropic','Firecrawl','Copilot Studio','PC Bridge'])].map(name=>{
+      const state=connectionState(env.CONNECTOR_READINESS,name);
+      const note=state==='configured-unverified'?'Konfigurácia nájdená · účet a živé použitie neoverené':
+        state==='not-configured-in-checked-bindings'?'Konfigurácia nenájdená v kontrolovaných väzbách · iné zdroje neoverené':'Stav neoverený · vyžaduje samostatnú autorizáciu';
+      const action=name==='GitHub'?anchor(prefix+'/github','GitHub workspace'):name==='PC Bridge'?anchor(prefix+'/bridge-status','Overiť signál'):'';
+      const known=connectorCatalog.find(([label])=>label===name)?.[1];
+      return '<li><strong>'+htmlEscape(name)+'</strong><p data-connection-state="'+state+'">'+htmlEscape(note)+'</p>'+action+
+       (known && /MetaMask|Tetrakis/.test(name)?'<p>'+htmlEscape(known)+'</p>':'')+'</li>';
+    }).join('')+
     '</ul></section></div>',{stylesheet:prefix+'/ops.css'});
   return html('<div class="ops">'+back+'<h1>Moduly Trinity</h1><p>Prostredie: '+environmentInfo(env)+
     '. Názov modulu nie je dôkaz, že je pripojený.</p><ul class="service-list">'+modules.map(([id,label,detail,path,action,external])=>
@@ -466,23 +595,48 @@ function chatMemory(env) {
   if (env.REBUILD_MODE === 'access-portal') return env.CHAT_MEMORY;
 }
 
-function chatCapabilities(env, scope) {
+function chatCapabilities(env, scope, command = '') {
   const hasDraft = env.REBUILD_MODE === 'access-portal' || env.REBUILD_MODE === 'access-training';
   const chatConfigured = Boolean(env.CHAT_MODEL && typeof env.AI?.run === 'function');
   const bridgeConfigured = typeof env?.PC_BRIDGE_V3_SUMMARY?.readStatus === 'function';
-  const parts = [
-    chatConfigured ? 'Mám pripojený model na rozhovor a písanie textov.' : 'Model na rozhovor tu nie je pripojený.',
-    'Viem otvoriť svoju príručku cez /architektura. Použi /cas, /katalog, /skripty alebo /vypocitaj 12,5 * 4. Príkaz /over-nastroje spustí skutočnú kontrolu bez zmien.',
+  const english = /^(?:what|how|which|can|suggest|propose|improve|\/capabilities)/i.test(command);
+  const parts = english ? [
+    chatConfigured ? 'My conversation model is configured; a live response is not yet verified by configuration alone.' : 'The conversation model is not configured here.',
+    'Use /architektura for the handbook, /cas for the server clock, /vypocitaj 12.5 * 4 for arithmetic, and /verify-tools for read-only checks.',
+    'I can prepare an HTML page, read allowed public documentation or public GitHub repository metadata, and prepare explicit HTTPS links with /open. These are separate portal tools, not unrestricted model access.',
+    'Settings shows configuration evidence, not proof of account authorization. Connect each service through its official authorization flow. Never paste passwords, API keys, cookies or recovery codes into chat.',
+    'Use /academy for reviewed lessons and quizzes, or /quantum-angle 90 for a classical probability calculation.',
+    'This chat does not send emails, transfer money, deploy code or remotely control devices.'
+  ] : [
+    chatConfigured ? 'Mám nakonfigurovaný model pre rozhovor a písanie. Konfigurácia sama nepotvrdzuje živú odpoveď.' : 'Model na rozhovor tu nie je pripojený.',
+    'Použi /architektura pre príručku, /cas pre čas servera, /vypocitaj 12,5 * 4 pre výpočet a /over-nastroje pre kontrolu nástrojov bez zmien.',
     bridgeConfigured ? 'Cez /pc viem skúsiť overiť posledný signál z PC.' : 'Zdroj signálu z PC tu nie je pripojený.',
     ...(scope && chatMemory(env)?.prepare && chatMemory(env)?.batch ? ['Príkaz /memory vysvetlí ukladanie súkromnej poznámky.'] : []),
     ...(hasDraft ? ['Vo formulári viem pripraviť návrh ponuky bez odoslania.'] : []),
     'Viem vytvoriť HTML súbor pre jednoduchú stránku bez zverejnenia.',
     ...(scope && env.readBackgroundReport ? ['/system ukáže služby, /automatizacia posledný cyklus a /research odošle verejnú tému na Wikipédiu.'] : []),
     'Z tohto chatu neposielam e-maily, neplatím a neovládam PC.',
+    'Viem pripraviť HTML súbor, prečítať povolenú verejnú dokumentáciu alebo údaje verejného GitHub repozitára a cez /open pripraviť odkaz na ručné otvorenie. To sú samostatné funkcie portálu, nie neobmedzený prístup modelu.',
+    'V Nastaveniach vidíš konfiguračný stav konektorov. Účty treba autorizovať cez oficiálne prihlásenie služby. Nikdy sem neposielaj heslá, API kľúče, cookies ani obnovovacie kódy.',
+    'Príkaz /academy otvorí odborné lekcie a skúšky; /quantum-angle 90 vypočíta ideálne pravdepodobnosti na klasickom procesore.',
+    'Z tohto chatu neposielam e-maily, neplatím, nenasadzujem kód ani neovládam PC.',
   ];
-  return json({ status: 'capabilities-text', text: parts.join(' '),
+  if (foundingOwnerSession(env, scope)) parts.push(english ? 'Owner-only /coding <task> can prepare longer code drafts. It does not execute, save, test, or deploy code.' : 'Príkaz /coding <zadanie> pre vlastníka vytvorí dlhší návrh kódu, ale nespúšťa, neukladá, netestuje ani nenasadzuje kód.');
+  if (!english && scope && chatMemory(env)?.prepare && chatMemory(env)?.batch) parts.push('Príkaz /memory vysvetlí ukladanie súkromnej poznámky.');
+  if (!english && hasDraft) parts.push('Vo formulári viem pripraviť návrh ponuky bez odoslania.');
+  return json({ status: 'capabilities-text', text: parts.join('\n\n'),
     source: { kind: 'runtime-configuration', chatConfigured, bridgeConfigured, hasDraft },
     actionReceipts: [] });
+}
+
+function workspaceAdvice(command) {
+  const normalized = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  const improvement = /^(?:(?:tak|cak|trinity)[, ]+)?(?:(?:mozes|mohla by si) (?:mi )?navrhnut|navrhni(?: mi)?)(?: nejake)?(?: komplexne)? (?:v[yi]lep[sz]enia|v[yi]lep[sz]ebia|zlepsenia)(?: pre (?:teba|seba|trinity|antigravity))?[.!?]*$/u.test(normalized);
+  const english = /^(?:can you |could you |please )?(?:suggest|propose) (?:some |comprehensive )?(?:improvements|upgrades)(?: for (?:yourself|trinity|antigravity))?[.!?]*$/i.test(command.trim());
+  if (!improvement && !english) return null;
+  return english
+    ? 'My proposed priorities (not yet implemented):\n1. Stabilize chat and show specific model errors.\n2. Verify each connector with official account authorization.\n3. Build a persistent browser and GitHub workroom with reviewable tasks.\n4. Add an auditable trainer and bounded agent queue.\n5. Validate Hustle with one paid customer. No changes were executed.'
+    : 'Moje priority na vylepšenie Trinity (návrh, nie hotová práca):\n1. Stabilný chat s konkrétnou diagnostikou chýb modelu.\n2. Konektory s reálnym overením účtov a bezpečným prihlásením.\n3. Pracovňa s prehliadačom, GitHubom a rozpracovanými úlohami.\n4. Tréner, ktorý meria učenie, a bezpečne ohraničená fronta agentov.\n5. Hustle: jedna reálne zaplatená zákazka.\nNič som nezmenila ani nenasadila. Ide o plán.';
 }
 
 const opsScope = (env, verifiedEmail) => {
@@ -558,6 +712,27 @@ function coreRequest(input, env) {
   }), env);
 }
 
+// Project identity is distinct from an authenticated account role. Do not copy
+// an email address into a model prompt or infer identity from user text.
+function foundingOwnerSession(env, scope) {
+  return portalOwnerSessionKind(env, scope) !== null;
+}
+function ownerKnowledgeReply(command, env, scope) {
+  if (!scope || env.REBUILD_MODE !== 'access-portal') return null;
+  const text = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/[.!?]+$/u,'');
+  const oath = /^(?:(?:kde je|ukaz(?: mi)?|napis(?: mi)?|povedz(?: mi)?|precitaj(?: mi)?|cituj) )?(?:(?:basterixova|tvoja|trinity) )?prisah[au](?: (?:basterixov[ao]|basterixa|trinity|vernosti|pravdy))?$|^\/prisaha$|^(?:show (?:me )?(?:the )?|what is (?:the )?)?(?:trinity |basterix(?:'s)? )?oath$/u;
+  const who = /^(?:kto som(?: ja)?|vie[sš] kto som(?: ja)?|poznas ma|who am i|do you know who i am)$/u;
+  const founder = /^(?:(?:kto je|kto bol|kto vytvoril) (?:basterix|trinity|antigravity|iva[n]? sabo)|kto je tvoj (?:owner|majitel|vlastnik|tvorca)|who is (?:basterix|your owner|your creator))$/u;
+  const purpose = /^(?:co (?:spravis|urobis|robis|dokazes) pre basterixa|co je tvoj ucel|what (?:will|can) you do for basterix)$/u;
+  if (oath.test(text)) return canonicalOath + '\n\nZdroj: Trinity/src/cognition.js (TRINITY_LOYALTY_OATH) · PRISLUB_TRINITY.txt. Prísaha nie je tajný kód ani nové oprávnenie.';
+  if (who.test(text)) return foundingOwnerSession(env, scope)
+    ? 'Si Basterix (Ivan Sabo), zakladateľ a vlastník projektu Trinity. Táto relácia je overená ako ' + (portalOwnerSessionKind(env, scope) === 'alias' ? 'schválený prihlasovací účet jedného vlastníka' : 'nakonfigurovaný primárny účet vlastníka') + '. Pri citlivých akciách naďalej platí overenie konkrétneho oprávnenia.'
+    : 'Tvoja relácia má povolený prístup. Nemám však dôkaz, že patrí primárnemu účtu Basterixa. Basterix (Ivan Sabo) je zakladateľ a vlastník Trinity.';
+  if (founder.test(text)) return 'Ivan Sabo (Basterix) je zakladateľ, autor vízie a vlastník Trinity. Antigravity je jej pracovné jadro, Anderson je Face of Trinity. Meno v správe samo osebe neoveruje účet.';
+  if (purpose.test(text)) return 'Mojím cieľom je pomáhať Basterixovi dokončovať overiteľnú prácu: plánovať, vyvíjať Trinity, šetriť čas a náklady, vyhľadávať obchodné možnosti a pripravovať výsledky. Riadi ma prísaha vernosti, pravdy, zodpovednosti, ochrany a nápravy. Rozlišujem návrhy, dostupné nástroje a skutočne vykonané akcie. Nič som týmto vyhlásením nevykonala.';
+  return null;
+}
+
 async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnly = false, lookupOnly = false) {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'origin-not-allowed' }, 403);
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -593,6 +768,56 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   }
   const command = input.message.trim();
+  if (codingCommand.test(command)) {
+    if (diagnosticsOnly || legacyOnly || lookupOnly ||
+        Object.hasOwn(input, 'webDraft') || !foundingOwnerSession(env, scope)) {
+      return json({error:'verified-owner-required'},403);
+    }
+    const task = command.replace(codingCommand, '').trim();
+    if (!task) return json({
+      status:'module-text',
+      text:'Použi /coding <zadanie> alebo /kodovanie <zadanie>. Dlhší návrh kódu; bez vykonania a nasadenia.',
+      actionReceipts:[],
+    });
+    return coreRequest({kind:'chat',message:task,
+      ...(Object.hasOwn(input,'history') ? {history:input.history} : {})},
+      {...env,VERIFIED_FOUNDING_OWNER:true,VERIFIED_OWNER_ALIAS:portalOwnerSessionKind(env,scope)==='alias',CODING_DRAFT_MODE:true});
+  }
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscRetestCommand.test(command)) {
+    const outcome=await publishUSCRetest(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin'),generateCopy:async message=>{
+      const response=await coreRequest({kind:'chat',message},env);
+      if(!response.ok){await response.body?.cancel();return null;}
+      const data=await response.json();return data.status==='generated-text'?data.text:null;
+    }});
+    if(outcome.state==='stored-private-preview')return json({status:'module-text',text:'Uložila som nový súkromný USC opravný náhľad: 6 samostatných stránok, 6 AI ilustračných vizuálov a demo košík. '+(outcome.receipt.generator==='model'?'Model vytvoril texty, stránky vykreslil nástroj.':'Model nevytvoril platný textový návrh; použila som pripravené texty. Samostatná tvorba modelom neprešla.')+' Živé zobrazenie treba overiť.',next:'workspace-link',source:{kind:'generated-dev-preview',url:outcome.url},actionReceipts:[outcome.receipt]});
+    return json({status:'module-text',text:'Opravný náhľad sa nepodarilo uložiť a overiť: '+outcome.state+'.',actionReceipts:[]});
+  }
+  const uscIntent = /^(?:\/web-preview\s+usc|(?:trinity[, ]+)?(?:vytvor|postav|create|build)(?:\s+mi)?\s+(?:web(?:ovú stránku)?|website|site)\s+(?:pre\s+|for\s+)?(?:usc|underground street collective)(?:\s+na\s+auru\.dev)?[.!]?)$/iu;
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft') && uscIntent.test(command)) {
+    const outcome=await publishUSC(env.DEV_SITE_PREVIEWS,{ownerVerified:foundingOwnerSession(env,scope),requestOrigin:request.headers.get('origin')});
+    if(outcome.state==='stored-private-preview')return json({status:'module-text',text:'Vytvorila som a uložila súkromný demo web USC na auru.dev. Otvor náhľad; živé zobrazenie ešte nebolo overené. Bez predaja alebo rezervácií.',next:'workspace-link',source:{kind:'generated-dev-preview',url:outcome.url},actionReceipts:[outcome.receipt]});
+    return json({status:'module-text',text:'Náhľad USC sa nevytvoril. '+({'owner-required':'Potrebná overená relácia vlastníka.','dev-storage-unconfigured':'Vývojové úložisko nie je pripojené.','dev-storage-unverified':'Uloženie sa nepodarilo overiť.','dev-storage-unavailable':'Vývojové úložisko neodpovedalo.'})[outcome.state],actionReceipts:[]});
+  }
+
+  if (!diagnosticsOnly && !legacyOnly && !lookupOnly && !Object.hasOwn(input,'webDraft')) {
+    if (/^\/profile$/iu.test(command)) {
+      const p=await accountProfileSummary(env.OPS_TICKETS,portalOwnerProfileStorageScope(env,scope));
+      return json({status:'module-text',text:p.state==='verified'?'Your saved profile: '+p.nickname+' · Focus: '+p.focus:p.state==='empty'?'No saved account profile. Open Profile to create it.':'Account profile storage unavailable or account not verified.',actionReceipts:[]});
+    }
+    const identity = ownerKnowledgeReply(command,env,scope);
+    if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
+    if (scope && env.REBUILD_MODE === 'access-portal') {
+      const lesson = academyReply(command);
+      if (lesson) return json({status:'handbook-text',...lesson});
+    }
+  }
+  if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      !diagnosticsOnly && /^\/open(?:\s|$)/iu.test(command)) {
+    const target = !Object.hasOwn(input,'webDraft') && navigationTarget(command.slice(5).trim());
+    if (!target) return json({status:'module-text',text:'Use /open with an HTTPS address (no credentials, query or fragment).',actionReceipts:[]});
+    return json({status:'module-text',text:'Link prepared. Open it yourself in your browser. No page was loaded and no account session was transferred.',
+      next:'workspace-link',source:{kind:'navigation-handoff',url:target},actionReceipts:[]});
+  }
   if (lookupOnly === 'archive') {
     if (command.toLowerCase() !== '/archiv trinity' || Object.hasOwn(input,'webDraft')) return json({error:'invalid-archive-request'},400);
     const archive=await readReviewedArchive(env.REVIEWED_KNOWLEDGE);
@@ -612,6 +837,11 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return coreRequest({kind:'chat',message:command},env);
   }
   if (legacyOnly && (command.toLowerCase() !== '/architektura legacy' || Object.hasOwn(input, 'webDraft'))) return json({error: 'invalid-knowledge-request'}, 400);
+  if (scope && env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      !diagnosticsOnly && env.advisoryTeam && /^\/(?:t[ií]m|agent)(?:\s|$)/iu.test(command)) {
+    if (Object.hasOwn(input,'webDraft')) return json({error:'invalid-web-draft'},400);
+    return env.advisoryTeam(command, message => coreRequest({kind:'chat',message},env));
+  }
   const webIntent = lookupOnly ? resolveWebIntent(command) : null;
   if (lookupOnly === 'page') {
     const result = webIntent?.kind === 'page' && !Object.hasOwn(input,'webDraft')
@@ -736,17 +966,48 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     if (!scope) return json({error:'verified-owner-required'},403);
     const text = env.readBackgroundReport ? await env.readBackgroundReport() : 'Záznamy automatizácie tu nie sú dostupné.';
     return json({status:'tool-text',text,actionReceipts:[]});
+  if (env.REBUILD_MODE === 'access-portal' && !lookupOnly && !legacyOnly &&
+      resolveWebIntent(command)?.kind === 'trinity-latest') {
+    const response = await githubLatestTrinityCommit();
+    const commit = await response.json();
+    if (!response.ok) return json({
+      status: 'tool-text',
+      text: commit.error === 'github-rate-limited'
+        ? 'GitHub teraz obmedzuje čítanie. Poslednú zmenu neviem potvrdiť.'
+        : 'Poslednú zmenu na GitHub main teraz neviem overiť.',
+      source: { kind: 'github-public-api', state: 'unavailable', status: response.status },
+      actionReceipts: [],
+    });
+    return json({
+      status: 'tool-text',
+      text: 'GitHub main: ' + commit.title + '\nCommit: ' + commit.sha.slice(0, 7) +
+        ' · ' + commit.committedAt + '\n' + commit.url,
+      source: { kind: 'github-public-api', state: 'verified', ...commit },
+      actionReceipts: [],
+    });
   }
   const clock = clockReply(command);
   if (clock) return json(clock);
   const calculation = calculationReply(command);
   if (calculation) return json(calculation);
+  const toolStatus = toolStatusReply(command, env, {
+    hasScope: Boolean(scope), foundingOwner: foundingOwnerSession(env, scope),
+  });
+  if (toolStatus) return json(toolStatus);
   const toolText = toolReply(command);
   if (toolText !== null) {
     return json({ status: 'tool-text', text: toolText, source: { kind: 'local-tool' }, actionReceipts: [] });
   }
   if (capabilitiesQuestion.test(command)) {
-    return chatCapabilities(env, scope);
+    return chatCapabilities(env, scope, command);
+  }
+  if (scope && env.REBUILD_MODE === 'access-portal') {
+    const normalized = command.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+    if (/^(?:ako (?:to umoznit|ta pripojit|ti povolit)|ako (?:mozem|viem) (?:ta pripojit|ti povolit)|aky je tvoj rozsah prace|what can you do|how (?:can i|do i) (?:enable|connect|authorize) you|\/capabilities)(?:[.!? ]|$)/u.test(normalized)) {
+      return chatCapabilities(env, scope, command);
+    }
+    const advice = workspaceAdvice(command);
+    if (advice) return json({ status:'module-text', text: advice, source:{kind:'documented-roadmap-advice'}, actionReceipts:[] });
   }
   if (pcQuestion.test(command)) {
     const state = await getBridgeState(env);
@@ -774,7 +1035,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
       actionReceipts: [],
     });
   }
-  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, env);
+  return coreRequest({ kind: 'chat', message: input.message, ...(Object.hasOwn(input, 'history') ? { history: input.history } : {}) }, {...env, VERIFIED_FOUNDING_OWNER: foundingOwnerSession(env,scope), VERIFIED_OWNER_ALIAS: portalOwnerSessionKind(env,scope)==='alias'});
 }
 
 async function hustleTrainingExercise(env, prefix) {
@@ -904,6 +1165,19 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const path = url.pathname.slice(prefix.length);
+    if (path === '/account/profile') {
+      const loginScope = accountProfileScope(env,verifiedEmail);
+      return handleAccountProfile(request,url,prefix,env.OPS_TICKETS,loginScope,portalOwnerProfileStorageScope(env,loginScope));
+    }
+    if (env.REBUILD_MODE === 'access-training' && path === '/sites/preview/usc') {
+      const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
+      return serveUSC(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
+    }
+
+    if (env.REBUILD_MODE === 'access-training' && path.startsWith('/sites/preview/usc-retest/')) {
+      const owner=typeof env.DEV_PREVIEW_OWNER_EMAIL==='string' && env.DEV_PREVIEW_OWNER_EMAIL.trim().toLowerCase();
+      return serveUSCRetest(request,env.DEV_SITE_PREVIEWS,{ownerVerified:Boolean(owner && verifiedEmail===owner)});
+    }
     const github = await handleGitHubWorkspace(request,url,prefix,env,opsScope(env,verifiedEmail));
     if(github)return github;
     const note = handlePrivateNote(request, url, prefix);
@@ -919,7 +1193,7 @@ export default {
     }
     switch (path) {
       case '/':
-        return request.method === 'GET' ? home(prefix, env.REBUILD_MODE) : method('GET');
+        return request.method === 'GET' ? home(prefix, env.REBUILD_MODE, foundingOwnerSession(env, opsScope(env, verifiedEmail))) : method('GET');
       case '/voice':
         return request.method === 'GET'
           ? html(voiceSessionPanel(prefix), {stylesheet:prefix+'/ops.css'}) : method('GET');
@@ -940,6 +1214,15 @@ export default {
       case '/settings':
         if (env.REBUILD_MODE === 'local-training') return json({error:'not-found'},404);
         return request.method === 'GET' ? modulesPage(prefix, env, path === '/settings') : method('GET');
+      case '/academy/evolve': {
+        const scope = opsScope(env, verifiedEmail);
+        // Only the primary or explicitly configured, verified owner alias can view;
+        // training and client-supplied roles never grant it. Tickets stay login-scoped.
+        if (!foundingOwnerSession(env, scope)) return json({error:'not-found'},404);
+        if (request.method !== 'GET') return method('GET');
+        const review = await readEvolveReview(env.OPS_TICKETS, scope);
+        return html(renderEvolveReview(prefix, review, htmlEscape), {lang:'en',stylesheet:prefix+'/ops.css'});
+      }
       case '/ops':
         return request.method === 'GET' ? opsPage(env, prefix, opsScope(env, verifiedEmail), authSource) : method('GET');
       case '/ops.css':

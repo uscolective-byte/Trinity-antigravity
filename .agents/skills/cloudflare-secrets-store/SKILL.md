@@ -28,7 +28,7 @@ provider login.
 
 | Worker | Domains | Binding | Cloudflare secret |
 | --- | --- | --- | --- |
-| `trinity` (unified production) | `auru.space`, `auru.dev` | `OLLAMA_SECRET` | `ollama` |
+| `trinity` (unified production) | `auru.space` | `OLLAMA_SECRET` | `ollama` |
 
 - Source of truth: `Trinity/wrangler.jsonc` (mirrored to root `wrangler.jsonc` via `node scripts/sync-root-wrangler.mjs`).
 - Unified single-production topology: Worker `trinity`, main D1 `trinity-v03`, KV `Mastermind`.
@@ -70,6 +70,13 @@ npm --prefix Trinity run build
 ```
 
 Production deployments are governed by `.github/workflows/self-deploy.yml` (manual owner `workflow_dispatch` with `deploy_production=true` and exact 40-char `expected_commit_sha`) or explicit owner-approved `npm --prefix Trinity run deploy:prod`. Never deploy while checks are failing.
+
+## Worker integration checklist
+
+- Give each service a documented input, owner and required bindings. Prefer a scoped service binding over sharing its provider credential.
+- Keep provider IDs separate: use a fixed server-side resolver such as `readOllamaWorkerSecret` for Ollama or `readTrinityMasterSecret` for its allowlisted providers. Reject arbitrary binding names from callers. Treat a missing binding as unavailable, not as success.
+- A provider test should cover both a plain Worker secret and async `.get()` where supported, a missing or rejected binding, and a response that never echoes the key. Test with invented values and a local provider fixture.
+- For release sign-off, report configuration, remote scope, and actual provider authentication as separate checks.
 
 ## Secrets policy
 

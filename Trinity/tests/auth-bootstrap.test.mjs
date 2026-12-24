@@ -51,3 +51,17 @@ test('login configuration rejects invalid JSON shapes instead of silently enabli
  const data={google_enabled:true,google_required:true};
  assert.deepEqual(await setup(async()=>Response.json(data)).auth.config(),data);
 });
+
+test('production Classic skips unavailable legacy login without skipping initialization',async()=>{
+ for(const fragment of ['', '#login='+'a'.repeat(64)]){
+  const paths=[],s=setup(async path=>{paths.push(path);return new Response('<html>Blocked</html>',{status:403});},fragment);
+  await s.auth.start({...s.options,allowLegacy:false});
+  assert.deepEqual(paths,[]);
+  assert.deepEqual(s.events.map(event=>event[0]),fragment?['url','configure','initialize']:['configure','initialize']);
+ }
+});
+test('production Classic still locks when existing authentication fails',async()=>{
+ const s=setup(async()=>{throw new Error('Legacy fetch is forbidden');},'');
+ await s.auth.start({...s.options,allowLegacy:false,initialize:async()=>{throw new Error('Owner session required');}});
+ assert.deepEqual(s.events,[['configure'],['lock'],['notice','Owner session required']]);
+});

@@ -1,3 +1,4 @@
+import { face } from './matrix-face.mjs';
 import { themeAccent } from './rebuild-theme.mjs';
 
 export const portalCss = `
@@ -191,21 +192,217 @@ button,input,textarea,summary,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:600px){.switch-intro p{max-width:none}.switch-tabs .btn{font-size:.72rem;padding-inline:3px}}
 @media(prefers-reduced-motion:reduce){.switchboard *{transition:none!important}}
 
+.matrix{--action:#65ff9a;--line:#223e32;--muted:#aac1b6;--text:#f2fff8;--inset:#08150f;--accent:var(--action);background:radial-gradient(ellipse at 75% 0,#0a2319,transparent 58%),#030706;padding:0 16px 110px;font:15px/1.45 system-ui,sans-serif}
+.matrix .switch-header,.matrix .switch-main{max-width:900px;display:block}
+.matrix .switch-header{display:flex;min-height:74px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.matrix .switch-id{font:600 16px system-ui;letter-spacing:4px;gap:12px}
+.matrix .switch-id svg{width:37px;height:37px;color:var(--action);filter:drop-shadow(0 0 7px #49ff9577)}
+.matrix .switch-mode{color:var(--action);border-color:#29533c;font:11px system-ui;text-transform:none;padding:4px 11px}
+.matrix .switch-nav{border:0;gap:12px}
+.matrix .switch-intro,.matrix .switch-pair .switch-num{display:none}
+.matrix .switch-pair .switch-card-head{background:none;border:0}
+.matrix .switch-pair h2{font:600 16px system-ui;letter-spacing:0;text-transform:none}
+.matrix .switch-pair .switch-card:first-child .switch-card-head,.matrix .composer label[for=message]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.matrix .switch-output .switch-empty{border:1px solid #215338;padding:12px 16px;color:#dcffeb;border-radius:4px 16px 16px 16px;background:#0b2116;width:fit-content;font-size:15px}
+.matrix .switch-output .turn{border-radius:4px 16px 16px;background:#0b2116}
+.matrix .switch-output .turn.is-user{border-radius:16px 4px 16px 16px;background:#1f2825;margin-left:auto}
+.matrix .switch-output .turn b{color:#7dfda8}
+.matrix .composer{padding:14px}
+.matrix .composer textarea{min-height:54px;height:64px;background:#030a07}
+.mx-shortcuts{display:flex;flex-wrap:wrap;gap:6px;padding:12px}
+.matrix .mx-shortcuts .btn{font:500 13px system-ui;color:var(--action);border-radius:20px;min-height:38px;padding:6px 12px}
+.matrix .switch-output .switch-card-head{padding:18px 14px}
+.matrix .switch-output .switch-card-head h2{display:flex;align-items:center;gap:10px}
+.matrix .switch-output .switch-card-head svg{color:var(--action)}
+.matrix .switch-pair .composer .actions{gap:4px}
+.matrix .switch-start #profile-greeting:empty{display:none}
+.matrix .switch-start{background:none;border:none;padding:0}
+.matrix .switch-start #profile-greeting{font:500 16px system-ui;margin-bottom:12px;color:var(--muted)}
+.matrix .btn,.matrix .switch-card,.matrix .switch-profile,.matrix .switch-card-head,.matrix .composer textarea,.matrix .turn,.matrix .switch-profile :is(select,input){background:#0b1712;border:1px solid var(--line);border-radius:14px;color:var(--text)}
+.matrix .btn:hover,.matrix .tile:hover,.matrix .mx-chat:hover{background:#123022;border-color:var(--action);color:var(--text)}
+.matrix .switch-tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,932px);grid-template-columns:repeat(5,1fr);background:#040b08fa;border:1px solid var(--line);margin:0;padding:6px 6px calc(7px + env(safe-area-inset-bottom));z-index:5;border-radius:20px 20px 0 0}
+.matrix .switch-tabs.evolve-enabled{grid-template-columns:repeat(6,minmax(0,1fr))}
+.matrix .switch-tabs .btn{display:grid;place-items:center;gap:4px;font:500 12px system-ui;border:none;text-transform:none;background:none;color:var(--muted);padding:6px 0}
+.matrix .switch-tabs .btn[aria-selected=true]{background:linear-gradient(transparent,#0b2f1b);color:var(--action);text-shadow:0 0 12px #61ff97}
+.matrix .switch-tabs [aria-selected=true] svg{filter:drop-shadow(0 0 5px #5eff98aa)}
+.mx-hero,.mx-chat,.tile,.mx-bio{position:relative;overflow:hidden;border:1px solid #284736;border-radius:19px;background:linear-gradient(120deg,#0f2119,#080f0c)}
+.mx-hero{display:flex;align-items:center;min-height:clamp(204px,32vw,304px);background:radial-gradient(ellipse at 28% 120%,#10432c,transparent 48%),#050f0a;padding:clamp(16px,4vw,36px);isolation:isolate}
+.mx-hero:before,.matrix .switch-output:before{content:"01  10 1010  011  00  1001  100 01  101  010  01 110  1101  101 10  010  10  10  001  10 0110  10  01 101 010 110  1100";position:absolute;inset:0;writing-mode:vertical-rl;font:13px/25px monospace;letter-spacing:6px;word-spacing:12px;color:#44ff852e;pointer-events:none;mask-image:linear-gradient(#000,transparent)}
+.mx-hero img{position:absolute;right:0;top:0;width:58%;height:100%;object-fit:cover;object-position:55% 40%;mask-image:linear-gradient(90deg,transparent,#000 43%);z-index:-1}
+.mx-hero small{font:600 10px monospace;letter-spacing:2px;color:var(--action)}
+.matrix .mx-hero h2{font:400 clamp(23px,5.8vw,48px)/1.16 Georgia,serif;letter-spacing:-.04em;margin:10px 0 4px}
+.matrix .mx-hero p{font-size:13px;margin:0 0 22px}
+.matrix .mx-hero .btn.primary{padding:9px 16px;border-radius:10px;margin:0;color:#04210f;background:var(--action)}
+.mx-chat{display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;margin:14px 0;text-align:left}
+.mx-chat span{margin-left:auto;color:var(--action);font-size:22px}
+.mx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{display:grid;gap:4px;padding:18px;text-align:left}
+.tile svg,.mx-chat svg,.matrix .switch-num{color:var(--action);filter:drop-shadow(0 0 7px #65ff9955)}
+.tile svg{margin-bottom:8px}
+.tile small{color:var(--muted)}
+.mx-bio{padding:24px;line-height:1.6}
+.mx-bio img{width:min(38%,300px);float:right;margin:0 0 16px 18px;border-radius:16px}
+.mx-bio .btn{margin:4px 6px 4px 0}
+.mx-bio small{display:block;color:var(--muted);margin:14px 0}
+@media(max-width:520px){.mx-bio{padding:16px}.mx-bio img{width:96px}}
+.mx-bio p{margin:12px 0 20px}
+.matrix .switch-num{background:none}
+.matrix .switch-card-head h2{color:var(--text)}
+.matrix .switch-fold,.matrix .switch-sample{border-color:var(--line)}
+.matrix .switch-pair{display:flex;flex-direction:column-reverse;gap:12px}
+.matrix .switch-output{position:relative;min-height:28vh;background:#06100b}
+.matrix .turn.is-user{background:#1b2923;border-color:#304838;margin-left:auto}
+.matrix .turn{max-width:90%;width:fit-content;background:#092316}
+.matrix .switch-empty{color:var(--muted)}
+.matrix .conversation{position:relative;max-height:42vh;overflow:auto}
+.matrix .composer .actions{flex-wrap:wrap}
+.matrix .composer .btn{font-size:12px}
+@media(max-width:680px){
+.matrix{padding-inline:12px}
+.matrix .switch-header{flex-wrap:wrap;gap:0;min-height:56px;padding-top:10px;margin-bottom:12px}
+.matrix .switch-nav{width:100%;justify-content:space-between;gap:0}
+.matrix .switch-nav a{font-size:12px}
+.mx-grid{grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:14px}
+.matrix .switch-tabs .btn{font-size:10px}
+.matrix .mx-hero h2{max-width:8ch;font-size:29px}
+.matrix .mx-hero p{font-size:12px}
+.matrix .mx-hero img{width:64%;object-position:52% center}
+.matrix .mx-hero .btn.primary{padding:8px 12px}
+.matrix .composer .actions .btn{padding-inline:5px;font-size:11px}
+}
+
+/* Approved English Control Center V4 — production scope only. */
+.matrix{--action:#bdff79;--line:#303747;--muted:#a0a9ba;--text:#f4f4f8;--inset:#10151e;background:radial-gradient(ellipse at 82% 0%,#233629,transparent 35%),#0b0d13}
+.matrix .switch-header{background:transparent;min-height:62px;margin-bottom:12px}
+.matrix .switch-id{font-size:clamp(13px,3vw,16px);letter-spacing:.13em}
+.matrix .switch-nav{display:none}
+.matrix .switch-start #profile-greeting,.matrix .switch-start #profile-focus-label{display:none}
+.matrix .mx-hero:before,.matrix .switch-output:before{display:none}
+.matrix .mx-hero{min-height:158px;margin:15px 0;background:#1a2030;border-color:#34404f;border-radius:20px;padding:18px}
+.matrix .mx-hero h2{font:650 clamp(20px,5vw,30px)/1.2 system-ui;max-width:none;letter-spacing:-.03em}
+.matrix .mx-hero p{margin-bottom:13px}.matrix .mx-hero img{width:43%}
+.matrix .mx-chat{margin:0 0 9px;border:0;border-radius:20px;background:linear-gradient(112deg,#bbff7d,#7edeb1);color:#10251c;padding:17px;min-height:84px;gap:14px}
+.matrix .mx-chat:hover{background:#c9ff99;color:#10251c}
+.matrix .mx-chat>svg{flex:none;color:#153626}.matrix .mx-chat>.v4-label{margin:0;color:#10251c}.matrix .mx-chat>.v4-label strong{font-size:19px;color:#10251c}.matrix .mx-chat>.v4-label small{color:#27483b}.matrix .mx-chat>span:last-child{color:#153626}
+.v4-greeting{margin:12px 0 15px}.v4-greeting small{font-weight:750;color:#a6db8c;letter-spacing:.13em;font-size:10px}.matrix .v4-greeting h2{font-size:clamp(27px,6vw,43px);line-height:1.13;color:var(--text);margin:7px 0 5px;letter-spacing:-.04em}.v4-greeting p{color:var(--muted)}
+.matrix .v4-quick .btn small{color:#a7bba9;font-size:10px;font-weight:450}.v4-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.matrix .v4-quick .btn{display:flex;flex-direction:column;align-items:flex-start;font-size:12px;text-align:left;background:#17241e;border-color:#3c4d48}
+.matrix .v4-heading,.matrix .v4-group h2{font:700 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#aeb8c9;margin:21px 0 8px}
+.v4-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.matrix .v4-overview .btn,.v4-overview summary{min-height:53px;padding:8px 3px;text-align:center;display:grid;place-items:center;background:#18202a;border:0;border-radius:12px;font-size:12px;color:#e5eaf2}
+.v4-overview .v4-cap p{position:absolute;z-index:3;max-width:250px;padding:10px;background:#1c2330;border:1px solid var(--line);border-radius:8px}
+.v4-groups{display:grid;gap:0}.v4-list{border:1px solid #2a3240;border-radius:16px;background:#131821;overflow:hidden}
+.v4-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;min-height:66px;background:transparent;color:var(--text);border:0;border-bottom:1px solid #2a3240;text-align:left;text-decoration:none;list-style:none}
+.v4-item:hover,.v4-item:focus-visible{background:#202a35}.v4-item:last-child,.v4-cap:last-child .v4-item{border-bottom:0}
+.v4-cap summary{cursor:pointer;list-style:none}.v4-cap summary::-webkit-details-marker{display:none}.v4-cap p{padding:10px 12px;color:#a0a9ba;font-size:13px}
+.v4-icon{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:10px;background:#293b33;color:#bdff79;font-size:18px}
+.v4-label{display:flex;flex-direction:column;gap:2px;min-width:0}.v4-label strong{font-size:14px}.v4-label small{color:#a6b2c5;font-size:11px;overflow-wrap:anywhere}.v4-chevron{margin-left:auto;color:#98b3aa;font-size:22px}
+.matrix .switch-tabs{background:#11151ffb;border-color:#303747}.matrix .switch-tabs .btn[aria-selected=true]{background:#29392e;color:#bdff79;text-shadow:none}.matrix .switch-tabs .btn{color:#adb8ca}
+.matrix .switch-profile .v4-list{display:grid;gap:7px;padding:10px}
+/* In-flow command picker: no overlay beyond the mobile viewport. */
+.command-trigger-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-width:0}
+.command-trigger-bar .btn{min-width:44px;min-height:44px;font-size:14px}
+.command-suggestions{min-width:0;border:1px solid var(--line);border-radius:12px;padding:7px;background:var(--inset)}
+.command-suggestions[hidden]{display:none}
+.command-list{display:grid;gap:5px;max-height:min(230px,35vh);overflow-y:auto;overscroll-behavior:contain}
+.command-choice{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;width:100%;padding:8px 10px;text-align:left;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+.command-choice:hover,.command-choice:focus-visible{background:var(--card,#23352a)}
+.command-choice small{color:var(--muted);font-size:12px;line-height:1.35}
+.command-status{min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:.78rem}
+.command-status:empty{display:none}
+
+@media(min-width:850px){.v4-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}}
+@media(max-width:350px){.matrix .v4-quick .btn,.matrix .v4-overview .btn,.v4-overview summary{font-size:11px}.matrix .switch-tabs .btn{font-size:10px}}
+
 `;
 
-export function renderPortal(prefix, mode, lessons, escape) {
+const paths = {
+  start:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  chat:'M21 11a9 9 0 0 1-13 8l-5 2 1.5-5A9 9 0 1 1 21 11Z M8 11h.2m3.8 0h.2m3.8 0h.2',
+  tools:'M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4m-7 3v4',
+  anderson:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z',
+  profile:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',
+  team:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6',
+  code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+  plan:'M5 4h14v17H5z M9 2h6v4H9z M8 13l3 3 5-6',
+  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2m10-10 2-2',
+  evolve:'M20 6v5h-5M4 18v-5h5M4 10a8 8 0 0 1 14-4l2 5M20 14a8 8 0 0 1-14 4l-2-5',
+  logo:'M12 2C-2 17 10 23 22 17C17 1 3 7 2 17C15 24 26 15 12 2Z M12 7l6 10H6Z',
+};
+const icon = key => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+function dashboard(link, prompt, canEvolve){
+  const item = (glyph, title, detail, action) => {
+    const body = '<span class="v4-icon" aria-hidden="true">'+glyph+'</span><span class="v4-label"><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true" class="v4-chevron">›</span>';
+    return action.href ? link(action.href, body, ' class="v4-item"') :
+      '<details class="v4-cap"><summary class="v4-item">'+body+'</summary><p>'+action.note+'</p></details>';
+  };
+  const group = (title, items) => '<section class="v4-group"><h2>'+title+'</h2><div class="v4-list">'+items.join('')+'</div></section>';
+  return `<div class="v4-greeting"><small>ANTIGRAVITY / CONTROL CENTER</small><h2 id="v4-welcome">Welcome, Basterix.</h2><p>What are we building today?</p></div>
+    <button class="mx-chat" data-workspace-open="chat">${icon('chat')} <span class="v4-label"><strong>Ask Trinity AI</strong><small>One assistant for your entire workspace.</small><small>Open chat →</small></span><span aria-hidden="true">→</span></button>
+    <div class="v4-quick">${link('/learn/hustle?proposal=custom','Find a client ↗<small>Proposal draft</small>',' class="btn"')}${link('/web-builder','Build a website ✧<small>HTML builder</small>',' class="btn"')}</div>
+    <div class="mx-hero"><img alt="" src="${face}"><div><small>FACE OF TRINITY</small><h2>Trinity Anderson</h2><p>Virtual AI personality</p><button class="btn primary" data-workspace-open="anderson">Open profile ›</button></div></div>
+    <h2 class="v4-heading">AT A GLANCE</h2><div class="v4-overview">
+      ${prompt('/tim','Agents')}
+      <details class="v4-cap"><summary>Inbox</summary><p>Classic owner session required. ${link('/classic/email-triage','Open Email Triage')}</p></details>
+      <details class="v4-cap"><summary>Revenue</summary><p>No verified revenue feed connected here. No balance is inferred.</p></details>
+      ${link('/ops','Tasks',' class="btn"')}
+    </div>
+    <div class="v4-groups">
+      ${group('BUILD &amp; EARN',[
+        item('↗','Hustle','Proposal draft · no automatic outreach',{href:'/learn/hustle?proposal=custom'}),
+        item('✧','AI Studio','Website builder · HTML export',{href:'/web-builder'}),
+        item('◎','Domains','Classic owner session required',{note:'Domain catalogue and DNS management are not connected in this workspace. No domain is registered here.'})
+      ])}
+      ${group('FINANCE',[
+        item('▣','Wallet','Read-only training · no live balance',{href:'/modules#wallet'}),
+        item('◇','Tetrakis','Planned · no live token connection',{note:'Internal credits, subscriptions and cryptocurrency are not connected in this workspace.'})
+      ])}
+      ${group('SYSTEM &amp; CONNECTIONS',[
+        item('⬡','Trinity Worker','Operations and evidence',{href:'/ops'}),
+        item('⟳','Self Evolve','Development review · no self-deploy',canEvolve ? {href:'/academy/evolve'} : {note:'Verified founding owner required for the Academy / Evolve review.'}),
+        item('↔','Connectors','Connection catalogue · authorization required',{href:'/settings'}),
+        item('♫','Voice &amp; Calls','Voice chat · device dialling only',{href:'/voice'})
+      ])}
+    </div>
+    <details class="switch-fold"><summary>Agent shortcuts</summary><div class="switch-misc">${prompt('/agent neo ','Neo · development')}${prompt('/agent planner ','Planner · tasks')}</div></details>`;
+}
+
+export function renderPortal(prefix, mode, lessons, escape, { foundingOwner = false } = {}) {
   const local = mode === 'local-training';
   const production = mode === 'access-portal';
-  const label = production ? 'Produkcia' : local ? 'Lokálne' : 'Tréning';
+  const canEvolve = production && foundingOwner === true;
+  const label = production ? 'Production' : local ? 'Lokálne' : 'Tréning';
   const link = (href, title, extra = '') => '<a href="' + prefix + href + '"' + extra + '>' + title + '</a>';
-  const ownerLinks = local ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
+  const ownerLinks = local ? '' : production ? '' : link('/modules', 'Moduly') + link('/ops', 'Prevádzka') + link('/settings', 'Nastavenia');
   const prompt = (value, label) => '<button class="btn" type="button" data-compose="' + escape(value) + '">' + escape(label) + '</button>';
   const moduleLink = (href, title, detail) => link(href, escape(title) + '<small>' + escape(detail) + '</small>', ' class="switch-module btn"');
-  const tabs = ['start','chat','tools','profile'];
-  const labels = ['Štart','Chat','Nástroje','Profil'];
-  return `<div class="switchboard">
+  const tabs = production ? ['chat','start','anderson','profile','settings'] : ['start','chat','tools','profile'];
+  const labels = production ? ['Chat','Dashboard','Anderson','Profile','Settings'] : ['Štart','Chat','Nástroje','Profil'];
+  if (canEvolve) { tabs.push('evolve'); labels.push('Evolve'); }
+  const toolRack = `      <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
+        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
+        <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
+          <section class="switch-lane"><h3>Overiť</h3>
+            ${prompt('/over-nastroje','Overiť nástroje')}
+            ${prompt('/cas','Čas servera')}
+            ${prompt('/vypocitaj ','Kalkulačka')}
+          </section>
+          <section class="switch-lane"><h3>Čítať</h3>
+            ${prompt('/architektura legacy','Pôvodná Trinity')}
+            ${prompt('/archiv trinity','Historický archív')}
+            ${prompt('/repo cloudflare/workers-sdk','Verejný GitHub')}
+            ${prompt('/precitaj https://developers.cloudflare.com/workers/','Verejná stránka')}
+          </section>
+          <section class="switch-lane"><h3>Vytvoriť</h3>
+            ${moduleLink('/web-builder','Web Builder','Vytvorí HTML')}
+            ${local ? '' : moduleLink('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
+            ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
+          </section>
+        </div>
+      </section>
+`;
+  const markup = `<div class="switchboard${production ? ' matrix' : ''}">
     <header class="switch-header">
-      ${link('/', '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
+      ${link(production ? '/workspace' : '/', production ? icon('logo')+' Antigravity' : '<span class="switch-mark" aria-hidden="true">T</span> Trinity', ' class="switch-id" aria-current="page"')}
       <span class="switch-mode">${label}</span>
       <nav class="switch-nav" aria-label="Hlavná navigácia">
         ${ownerLinks}${link('/handbook', 'Príručka Trinity')}
@@ -243,25 +440,45 @@ export function renderPortal(prefix, mode, lessons, escape) {
         <p>${local ? 'Lokálny tréning bez starej pamäte.' : 'Zadaj úlohu, použi nástroj alebo začni rozhovor.'}</p>
       </header>
       ${local && lessons.length ? '<details class="switch-fold"><summary>Lekcie</summary><ul>'+lessons.map(({id,title}) => '<li>' + link('/learn/' + id, escape(title)) + '</li>').join('')+'</ul></details>' : ''}
-      <div class="switch-tabs" role="tablist" aria-label="Pracovisko Trinity" hidden>
-        ${tabs.map((tab, i) => '<button class="btn" type="button" id="workspace-tab-' + tab + '" role="tab" data-workspace-tab="' + tab + '" aria-controls="workspace-' + tab + '" aria-selected="false" tabindex="-1">' + labels[i] + '</button>').join('')}
+      <div class="switch-tabs${canEvolve ? ' evolve-enabled' : ''}" role="tablist" aria-label="Pracovisko Trinity" hidden>
+        ${tabs.map((tab, i) => '<button class="btn" type="button" id="workspace-tab-' + tab + '" role="tab" data-workspace-tab="' + tab + '" aria-controls="workspace-' + tab + '" aria-selected="false" tabindex="-1">' + (production ? icon(tab) : '') + labels[i] + '</button>').join('')}
       </div>
       <section class="switch-start" id="workspace-start" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-start" hidden>
         <h2 id="profile-greeting">Vyber, na čom chceš pracovať.</h2>
         <p id="profile-focus-label"></p>
-        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
+${production ? dashboard(link,prompt,canEvolve)+`<div class="switch-misc">${link('/modules','More tools and modules',' class="btn"')}</div>` : `        <p>Začni rozhovor, otvor si nástroje alebo si nastav pracovný profil.</p>
         <div class="switch-start-actions">
           <button type="button" class="btn" data-workspace-open="chat" disabled>Otvoriť chat <b aria-hidden="true">→</b></button>
           <button type="button" class="btn" data-workspace-open="tools" disabled>Otvoriť nástroje <b aria-hidden="true">→</b></button>
           <button type="button" class="btn" data-workspace-open="profile" disabled>Nastaviť profil <b aria-hidden="true">→</b></button>
         </div>
+`}
       </section>
+      ${production ? `<section class="mx-bio" id="workspace-anderson" role="tabpanel" data-workspace-panel aria-labelledby="workspace-tab-anderson" hidden>
+        <img src="${face}" alt="Portrét AI modelky Trinity Anderson">
+        <h2>Trinity Anderson</h2>
+        <p>I'm Trinity, the AI model and face of this project. I bring the team's ideas together and help you decide what to build next.</p>
+        <p>I design AI systems, write code and evaluate marketing and financial scenarios. Ask me about robotics, biomedical research or the limits of AI consciousness.</p>
+        <small>Fictional AI persona · Super Master Admin is a character role. My PhD in AI systems is fictional.</small>
+        ${prompt('/agent anderson ', 'Ask Anderson')}
+        ${prompt('/agent anderson Design an AI system for ', 'AI architecture')}
+        ${prompt('/agent anderson kampan ', 'Campaign metrics')}
+        <small>Enter ad spend and revenue in cents, then new customers. Example: 5000 20000 10.</small>
+      </section>` : ''}
       <div class="switch-pair" id="workspace-chat" role="tabpanel" aria-labelledby="workspace-tab-chat" data-workspace-panel>
         <section class="switch-card" aria-labelledby="input-title">
           <div class="switch-card-head"><span class="switch-num" aria-hidden="true">01</span><h2 id="input-title">Napíš Trinity</h2></div>
           <form class="composer" id="chat">
             <label for="message">Zadanie</label>
-            <textarea id="message" rows="3" required maxlength="4000" placeholder="Napríklad: Vytvor web pre moju dielňu…" aria-describedby="chat-privacy"></textarea>
+            <textarea id="message" rows="3" required maxlength="4000" placeholder="${production ? 'Napíš Trinity…' : 'Napríklad: Vytvor web pre moju dielňu…'}" aria-describedby="chat-privacy command-status"></textarea>
+            <div class="command-trigger-bar">
+              <button type="button" class="btn" data-command-prefix="/" aria-label="Príkazy" aria-controls="command-suggestions" aria-expanded="false">/</button>
+              ${production ? '<button type="button" class="btn" data-command-prefix="@" aria-label="Poradné roly" aria-controls="command-suggestions" aria-expanded="false">@</button>' : ''}
+            </div>
+            <section id="command-suggestions" class="command-suggestions" aria-label="Možnosti príkazov" data-command-owner="${foundingOwner ? 'true' : 'false'}" data-command-mode="${mode}" hidden>
+              <div id="command-list" class="command-list"></div>
+            </section>
+            <p class="command-status" id="command-status" role="status" aria-live="polite"></p>
             <div class="actions">
               <button class="btn" type="button" id="check-pc">Overiť PC</button>
               <button class="btn" type="button" id="clear-chat">Vymazať kontext</button>
@@ -280,40 +497,41 @@ export function renderPortal(prefix, mode, lessons, escape) {
           </form>
         </section>
         <section class="switch-card switch-output" aria-labelledby="output-title">
-          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">Rozhovor a výsledky</h2></div>
+          <div class="switch-card-head"><span class="switch-num" aria-hidden="true">02</span><h2 id="output-title">${production ? icon('logo')+' Trinity' : 'Rozhovor a výsledky'}</h2></div>
+          ${production ? `<div class="mx-shortcuts"><button class="btn" data-workspace-open="start">Dashboard</button>${prompt('/agent backend ', 'Kódovanie')}${prompt('/agent qa ', 'Kontrola')}${prompt('/agent architect ', 'Architekt')}</div>` : ''}
           <div class="conversation">
-            <p class="switch-empty">Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.</p>
+            <p class="switch-empty">${production ? 'Ahoj, som Trinity. Čo dnes vytvoríme?' : 'Po odoslaní sa tu zobrazí odpoveď alebo výsledok nástroja.'}</p>
             <div class="turns" id="turns" aria-label="Predchádzajúce správy"></div>
             <p class="turn" id="result" aria-live="polite" aria-atomic="true"></p>
           </div>
         </section>
       </div>
-      <section id="workspace-tools" role="tabpanel" aria-labelledby="workspace-tab-tools" data-workspace-panel>
-      <section class="switch-card switch-rack" id="nastroje" aria-labelledby="rack-title">
-        <div class="switch-card-head"><span class="switch-num" aria-hidden="true">03</span><h2 id="rack-title">Panel nástrojov</h2></div>
-        <div class="switch-rack-grid" aria-label="Rýchly prístup k nástrojom">
-          <section class="switch-lane"><h3>Overiť</h3>
-            ${prompt('/over-nastroje','Overiť nástroje')}
-            ${prompt('/cas','Čas servera')}
-            ${prompt('/vypocitaj ','Kalkulačka')}
-          </section>
-          <section class="switch-lane"><h3>Čítať</h3>
-            ${prompt('/architektura legacy','Pôvodná Trinity')}
-            ${prompt('/archiv trinity','Historický archív')}
-            ${prompt('/repo cloudflare/workers-sdk','Verejný GitHub')}
-            ${prompt('/precitaj https://developers.cloudflare.com/workers/','Verejná stránka')}
-          </section>
-          <section class="switch-lane"><h3>Vytvoriť</h3>
-            ${moduleLink('/web-builder','Web Builder','Vytvorí HTML')}
-            ${local ? '' : moduleLink('/learn/hustle?proposal=custom','Hustle','Návrh ponuky')}
-            ${moduleLink('/private-note/','Súkromná poznámka','Šifruje v zariadení')}
-          </section>
-        </div>
-      </section>
-      </section>
+      ${production ? '' : `<section id="workspace-tools" role="tabpanel" aria-labelledby="workspace-tab-tools" data-workspace-panel>${toolRack}</section>`}
+      ${canEvolve ? `<section class="switch-profile" id="workspace-evolve" role="tabpanel" aria-labelledby="workspace-tab-evolve" data-workspace-panel hidden>
+        <h2>Academy / Evolve</h2>
+        <p>Owner-only development review. Review actual task records and the practical Coding School curriculum; no automatic execution.</p>
+        ${link('/academy/evolve','Open verified development review',' class="btn"')}
+      </section>` : ''}
+      ${production ? `<section class="switch-profile" id="workspace-settings" role="tabpanel" aria-labelledby="workspace-tab-settings" data-workspace-panel hidden>
+        <h2>Settings</h2><p>Manage your workspace preferences and review connection status. Account permissions remain protected by Cloudflare Access.</p>
+        <div class="v4-list">
+          ${link('/settings','Account &amp; connection settings',' class="btn"')}
+          <button type="button" class="btn" data-compose="/open ">Workroom · prepare a browser link</button>
+          <p>Opens only on your click. Existing site sessions stay in your browser.</p>
+          <div id="workroom-sites"><p>Recent site origins in this tab (not account sessions).</p><ul id="workroom-list"></ul><button type="button" class="btn" id="workroom-clear">Clear site list</button></div>
+          <button type="button" class="btn" data-compose="/verify-tools">Trainer · check tools</button>
+          <p>Runs the existing read-only checks when you send the command. No model call by default.</p>
+          <label for="workspace-language">Navigation language / Jazyk navigácie</label>
+          <select id="workspace-language"><option value="en">English</option><option value="sk">Slovenčina</option></select>
+          <p>Changes main navigation and chat controls; linked tools may retain their original language.</p>
+          ${link('/modules','Available modules and access limits',' class="btn"')}
+          ${link('/ops','Operations and approvals',' class="btn"')}
+          ${link('/handbook','Trinity handbook',' class="btn"')}
+          <button type="button" class="btn" data-workspace-open="profile">Account profile preferences</button>
+        </div><details class="switch-fold"><summary>Advanced tools</summary>${toolRack}</details></section>` : ''}
       <section class="switch-profile" id="workspace-profile" role="tabpanel" aria-labelledby="workspace-tab-profile" data-workspace-panel hidden>
         <h2>Pracovný profil</h2>
-        <p id="profile-local-note">Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.</p>
+        ${local ? `<p id="profile-local-note">Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.</p>
         <form id="local-profile" data-profile-scope="${mode}" aria-describedby="profile-local-note">
           <label for="profile-picker">Vyber pracovný profil</label>
           <select id="profile-picker"></select>
@@ -330,7 +548,9 @@ export function renderPortal(prefix, mode, lessons, escape) {
             <button type="button" class="btn" id="profile-remove" hidden>Odstrániť profil</button>
           </div>
           <p id="profile-status" role="status"></p>
-        </form>
+        </form>` : `<p>Manage preferences for your verified account. No privileges are changed.</p>
+        ${link('/account/profile','Open my saved account profile',' class="btn"')}
+        <p>Use /profile in chat to read your saved preferences.</p>`}
       </section>
       <details class="switch-fold">
         <summary>Prevádzka a doplnkové ovládanie</summary>
@@ -355,4 +575,13 @@ export function renderPortal(prefix, mode, lessons, escape) {
       </details>
     </div>
 </div><script src="${prefix}/assets/chat.js" defer></script>`;
+  return production ? englishWorkspace(markup) : markup;
+
+}
+
+const englishLabels = {"Príkazy":"Commands","Poradné roly":"Advisory roles","Možnosti príkazov":"Command options","Zadaj úlohu, použi nástroj alebo začni rozhovor.": "Set a goal, use a tool or start a conversation.", "Hlavná navigácia": "Main navigation", "Príručka Trinity": "Trinity handbook", "Pracovisko Trinity": "Trinity workspace", "Vyber, na čom chceš pracovať.": "Welcome, Basterix.", "Portrét AI modelky Trinity Anderson": "Portrait of AI personality Trinity Anderson", "Fiktívna AI modelka a tvár Trinity. Spája technológie, módu a digitálnu tvorbu.": "Virtual AI personality and face of Trinity. Technology, fashion and digital creation.", "Pripraviť návrh príspevku": "Prepare content draft", "Napíš Trinity…": "Message Trinity…", "Napíš Trinity": "Message Trinity", "Zadanie": "Message", "Overiť PC": "Check PC", "Vymazať kontext": "Clear context", "Odoslať →": "Send →", "Chat používa posledné tri výmeny z tejto karty. Skratky sa samy neodosielajú.": "Chat uses the last three exchanges from this tab. Shortcuts do not submit automatically.", "Vyskúšaj príklad": "Try a sample", "Ťuknutím vložíš zadanie. Odoslanie je na tebe.": "Choose an example to add it to the message. You decide when to send.", "Výpočet bez lomky": "Quick calculation", "Návrh webu": "Website draft", "Rozhovor a výsledky": "Conversation and results", "Kódovanie": "Coding", "Kontrola": "Review", "Architekt": "Architect", "Ahoj, som Trinity. Čo dnes vytvoríme?": "Hello, I am Trinity. What are we building today?", "Predchádzajúce správy": "Previous messages", "Panel nástrojov": "Tools", "Rýchly prístup k nástrojom": "Tool shortcuts", "Overiť nástroje": "Check tools", "Čas servera": "Server time", "Kalkulačka": "Calculator", "Pôvodná Trinity": "Original Trinity", "Historický archív": "History archive", "Verejný GitHub": "Public GitHub", "Verejná stránka": "Public website", "Vytvorí HTML": "Creates HTML", "Návrh ponuky": "Proposal draft", "Súkromná poznámka": "Private note", "Šifruje v zariadení": "Encrypted on device", "Pracovný profil": "Workspace profile", "Profily aj zameranie ostávajú v tomto prehliadači. Nejde o účty, oprávnenia ani oddelené histórie chatu. Na zdieľanom zariadení používaj iba prezývku.": "Profiles and focus are stored in this browser. They are not accounts, permissions or separate chat histories. Use a nickname on a shared device.", "Vyber pracovný profil": "Choose workspace profile", "Prezývka": "Nickname", "Zameranie": "Focus", "Bez zamerania": "No focus", "Tvorba": "Building", "Výskum": "Research", "Biznis": "Business", "Vytvoriť profil": "Create profile", "Nový profil": "New profile", "Odstrániť profil": "Remove profile", "Prevádzka a doplnkové ovládanie": "Operations and controls", "Stav zatiaľ neoverený.": "Status not verified.", "Signál z PC nepotvrdzuje možnosť spúšťať príkazy. Súkromná poznámka šifruje text v zariadení; nejde o chat.": "A PC signal does not confirm command execution. Private notes encrypt text on the device; they are not chat.", "Podrobný stav PC": "Detailed PC status", "Telefón a SIM": "Phone and SIM", "Hlasový rozhovor": "Voice chat", "Hlas Trinity": "Trinity voice", "Jazyk diktovania a prehrávania": "Dictation and playback language", "Slovenčina": "Slovak", "Diktovať": "Dictate", "Prečítať odpoveď": "Read reply", "Diktovanie spracúva prehliadač a môže použiť svoju hlasovú službu. Do chatu odošleš len text, až keď to potvrdíš.": "Dictation is processed by your browser and may use its speech service. Only text is sent after you confirm.", "Overiť": "Verify", "Čítať": "Read", "Vytvoriť": "Create"};
+const orderedEnglishLabels = Object.entries(englishLabels).sort((a,b)=>b[0].length-a[0].length);
+function englishWorkspace(markup){
+  function translate(text){return orderedEnglishLabels.reduce((out,[sk,en])=>out.replaceAll(sk,en),text);}
+  return markup.replace(/>([^<>]+)</g, (_,text)=>'>'+translate(text)+'<').replace(/\b(aria-label|alt|placeholder)="([^"]*)"/g,(_,attr,text)=>attr+'="'+translate(text)+'"');
 }

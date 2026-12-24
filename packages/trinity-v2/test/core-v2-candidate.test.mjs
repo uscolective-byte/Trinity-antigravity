@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Miniflare } from 'miniflare';
 const root = new URL('../', import.meta.url);
 const mainModule = 'src/workers/core-v2-candidate.mjs';
-const paths = [mainModule, 'src/lib/trinity-core-v2.mjs', 'src/lib/advisory-planner.mjs', 'src/chat-inference.mjs', 'src/lib/foundation.mjs', 'src/lib/rebuild-knowledge.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs'];
+const paths = [mainModule, 'src/lib/trinity-core-v2.mjs', 'src/lib/chat-bounds.mjs', 'src/lib/advisory-planner.mjs', 'src/chat-inference.mjs', 'src/lib/foundation.mjs', 'src/lib/expertise.mjs', 'src/lib/rebuild-knowledge.mjs', 'src/lib/tool-catalog.mjs', 'src/workers/truth-verifier.mjs', 'src/lib/worker-runtime.mjs', 'src/lib/service-client.mjs'];
 const modules = Object.fromEntries(await Promise.all(paths.map(async (path) =>
   [path, { type: 'esm', contents: await readFile(new URL(path, root), 'utf8') }],
 )));
@@ -35,7 +35,7 @@ test('workerd: planning can return a draft but never executes or creates a recei
 test('workerd: no provider is reported as unavailable; unsupported operations are rejected', async () => {
   const chat = await post({ kind: 'chat', message: 'Ahoj' });
   assert.equal(chat.status, 503);
-  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', actionReceipts: [] });
+  assert.deepEqual(await chat.json(), { status: 'chat-unavailable', reason: 'inference-unavailable', actionReceipts: [] });
   assert.equal((await post({ kind: 'execute' })).status, 400);
 });
 test('workerd: body bounds and method checks', async () => {
@@ -70,3 +70,4 @@ test('workerd: clients cannot inject old memory, tool state or receipts into onb
     { kind: 'lesson', id: '__proto__' },
   ]) assert.equal((await post(body)).status, 400);
 });
+

@@ -438,9 +438,16 @@ export default {
       }, 503);
     }
 
+    const rawResponse = result?.response;
+    const responseText = typeof rawResponse === "string"
+      ? rawResponse
+      : rawResponse && typeof rawResponse === "object" && !Array.isArray(rawResponse)
+        ? JSON.stringify(rawResponse)
+        : "";
+
     return replyJson({
       success: true,
-      response: cleanOutput(result?.response || ""),
+      response: cleanOutput(responseText),
       model_used: winningModel,
       latency_ms: Date.now() - startTime,
       fallback_engaged: winningModel !== executionQueue[0]

@@ -36,6 +36,16 @@ test('studio capabilities require authentication and expose no provider credenti
   assert.equal(JSON.stringify(report).includes('test-only-ollama-key'),false);
 });
 
+test('domain inventory GET requests cannot seed starter drafts',async()=>{
+  for(const path of ['/api/assistant/domains','/api/assistant/domains/environments']){
+    const baseline=await req(path);
+    assert.equal(baseline.status,200);
+    const injected=await req(path+'?auto_seed=1');
+    assert.equal(injected.status,200);
+    assert.deepEqual(await injected.json(),await baseline.json());
+  }
+});
+
 test('capability status requires authentication and does not mistake configured gateway for execution',async()=>{
   assert.equal((await req('/api/assistant/capabilities',undefined,false)).status,401);
   const response=await req('/api/assistant/capabilities');
@@ -648,4 +658,17 @@ test('Meta callback serves only a public shell and API requires an owner browser
  assert.equal((await req('/api/assistant/connectors/meta',undefined,false)).status,401);
  assert.equal((await req('/api/assistant/connectors/meta')).status,401);
  assert.equal((await req('/api/assistant/connectors/meta/start',{},true,{Origin:'https://evil.test'})).status,403);
+});
+
+test('Agent OS requires ownership and never dispatches a planned task',async()=>{
+ assert.equal((await req('/api/agent-os',undefined,false)).status,401);
+ const res=await req('/api/agent-os');
+ assert.equal(res.status,200);
+ assert.equal((await res.json()).dispatchEnabled,false);
+ const payload={agent:'neo',task:{text:'Review the test change',externalEffect:true}};
+ assert.equal((await req('/api/agent-os/think',payload,true,{Origin:'https://other.invalid'})).status,403);
+ const result=await req('/api/agent-os/think',payload,true,{Origin:url});
+ assert.equal(result.status,200);
+ const plan=await result.json();
+ assert.equal(plan.decision,'ask_basterix');assert.equal(plan.externalActionPerformed,false);
 });

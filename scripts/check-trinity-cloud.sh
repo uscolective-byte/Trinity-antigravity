@@ -19,7 +19,7 @@ node Trinity/scripts/check-rebuild-dependencies.mjs
 node scripts/check-trinity-domain-ownership.mjs
 node --test --test-timeout=20000 \
   tests/root-wrangler-entrypoint.test.mjs \
-  Trinity/tests/main-core-routing.test.mjs Trinity/tests/{signal-room,rebuild-tool-check,trinity-voice}.test.mjs \
+  Trinity/tests/{main-core-routing,main-classic-recovery,workspace-draft-recovery,omni-core-chat,core-worker,chat-inference,github-public-commit-reader,signal-room,rebuild-tool-check,trinity-voice}.test.mjs \
   Trinity/tests/rebuild-{access,bridge-status,hustle-draft,deploy-targets,entry,handbook,mobile,wallet,ops-tickets,private-note,web-builder,tools,github-draft-pr,github-writer,github-approval}.test.mjs \
   packages/trinity-v2/test/*.test.mjs PC-Bridge-V3/*.test.mjs
 

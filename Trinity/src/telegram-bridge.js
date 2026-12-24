@@ -340,10 +340,14 @@ async function sendTelegramMessage(env, chatId, text) {
   if (result.ok !== true) throw new Error('Telegram rejected the message');
 }
 
-export async function processTelegramUpdate(env, update) {
+export async function processTelegramUpdate(env, update, { ownerChatOnly = false } = {}) {
   const message = update.message;
   if (!message || typeof message.text !== 'string') return;
-  const parsed = parseCommand(message.text, env);
+  const parsed = ownerChatOnly
+    ? message.text.trimStart().startsWith('/')
+      ? { answer: 'Tento skúšobný kanál podporuje iba textový chat.' }
+      : { provider: env.TELEGRAM_AI_PROVIDER === 'openai' ? 'openai' : 'gemini', question: message.text.trim().slice(0, 4000) }
+    : parseCommand(message.text, env);
   let output = parsed.answer;
   if (!output && parsed.command) {
     try {
@@ -364,7 +368,7 @@ export async function processTelegramUpdate(env, update) {
   if (!output) {
     try {
       const history = await getChatHistory(env, message.chat.id);
-      const grounding = await buildSystemGroundingContext(env, parsed.question);
+      const grounding = ownerChatOnly ? '' : await buildSystemGroundingContext(env, parsed.question);
       const system =
         "You are Trinity_Telegram, the sovereign AI assistant of the Trinity 11.1 ecosystem in a private Telegram chat with owner Ivan Sabo (Basterix).\n" +
         "Always reply to the user in natural, idiomatic Slovak (using feminine grammatical gender for Trinity and informal 'tykanie' when addressing Ivan / Basterix), unless the user explicitly writes in or requests another language.\n" +
@@ -392,10 +396,11 @@ export async function processTelegramUpdate(env, update) {
   await sendTelegramMessage(env, message.chat.id, output);
 }
 
-export async function handleTelegramWebhook(request, env, ctx) {
+export async function handleTelegramWebhook(request, env, ctx, { ownerChatOnly = false } = {}) {
   if (request.method !== 'POST') return reply({error: 'Method not allowed'}, 405);
   const status = telegramIntegrationStatus(env);
-  if (!status.bot_token || !status.webhook_secret || !status.allowed_users || !env.DB) {
+  if (!status.bot_token || !status.webhook_secret || !status.allowed_users || !env.DB
+      || (ownerChatOnly && allowedIds(env.TELEGRAM_ALLOWED_USER_IDS).size !== 1)) {
     return reply({error: 'Telegram bridge not configured'}, 503);
   }
   const received = request.headers.get(WEBHOOK_HEADER);
@@ -406,7 +411,8 @@ export async function handleTelegramWebhook(request, env, ctx) {
   try { update = await readJSON(request, 16000); }
   catch { return reply({error: 'Invalid update'}, 400); }
   if (!Number.isSafeInteger(update?.update_id) || update.update_id < 0) return reply({error: 'Invalid update id'}, 400);
-  const allowed = await getAllowedUserIds(env);
+  if (ownerChatOnly && update.callback_query) return reply({ok: true, ignored: true});
+  const allowed = ownerChatOnly ? allowedIds(env.TELEGRAM_ALLOWED_USER_IDS) : await getAllowedUserIds(env);
 
   if (update.callback_query) {
     const cq = update.callback_query;
@@ -466,7 +472,7 @@ export async function handleTelegramWebhook(request, env, ctx) {
     "INSERT INTO ops_memory(key,value,source,updated_at) VALUES(?,?,'telegram-inbound',datetime('now')) ON CONFLICT(key) DO NOTHING RETURNING key"
   ).bind(key, String(message.from.id)).first();
   if (!inserted) return reply({ok: true, duplicate: true});
-  const run = processTelegramUpdate(env, update).catch(() => {
+  const run = processTelegramUpdate(env, update, { ownerChatOnly }).catch(() => {
     // Telegram has already been acknowledged; no bot tokens or message content are logged.
     console.error('telegram_background_delivery_failed');
   });

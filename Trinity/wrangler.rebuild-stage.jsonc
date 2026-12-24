@@ -5,6 +5,13 @@
   "compatibility_date": "2026-11-10",
   "workers_dev": false,
   "preview_urls": false,
+  "keep_vars": true,
+  "r2_buckets": [
+    {
+      "binding": "DEV_SITE_PREVIEWS",
+      "bucket_name": "trinity-development-artifacts"
+    }
+  ],
   "ai": {
     "binding": "AI"
   },

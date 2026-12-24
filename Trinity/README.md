@@ -4,7 +4,7 @@
 [![CodeQL Security](https://github.com/uscolective-byte/Trinity-antigravity/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/uscolective-byte/Trinity-antigravity/actions/workflows/codeql.yml)
 [![Trinity self-deploy](https://github.com/uscolective-byte/Trinity-antigravity/actions/workflows/self-deploy.yml/badge.svg?branch=main)](https://github.com/uscolective-byte/Trinity-antigravity/actions/workflows/self-deploy.yml)
 
-Webové rozhranie, autorizácia, MCP a smerovanie nástrojov pre obe produkčné domény Trinity.
+Webové rozhranie, autorizácia, MCP a smerovanie nástrojov Trinity. `auru.space` je chránené vývojové a riadiace prostredie; `auru.dev` je doména vytváraných webov. Technické označenie production nie je zárukou hotového produktu. [Aktuálne dôkazy a hranice nasadenia](../README.md#čo-skutočne-beží-na-cloudflare).
 
 <!-- trinity-release:start -->
 Verzia zdroja: **11.1.0**. Repozitár: [uscolective-byte/Trinity-antigravity](https://github.com/uscolective-byte/Trinity-antigravity), vetva **`main`**.
@@ -38,6 +38,12 @@ Tieto údaje sa generujú zo zdrojov a konfigurácie. Aktuálne nasadenie over c
   - Overená trasa `[Basterix] -> [https://auru.space/api/bridge] -> [Cloudflare Tunnel] -> [Local System Bridge 127.0.0.1:7788] -> [Windows OS] -> [SovereignLedgerV3]` (D1 receipt `receipt:trinity:cdcf8600d1322899`, lokálny receipt `TRN-LCL-V3-1-7384C19D3E1A`).
 
 ---
+
+## Stav 24.12.2026
+
+Posledná overená nasadená verzia: main `0a936591`, Worker `55a6f03d-9246-4b75-bb03-6d889b3be8f1`, 100 % prevádzky. Vlastníkom schválený USC retest bol reálne spustený z chatu 23.12.; vytvoril uloženú šesťstranovú privátnu ukážku cez existujúci renderer. Dve následné coding požiadavky skončili timeoutom bez akcie; pôvodný limit inferencie 8000 ms/512 tokenov. Bez bezpečného samostatného runnera ešte nemožno tvrdiť, že Trinity sama programuje a spúšťa aplikácie. GitHub Actions 7/7 neúspešných behov. Viac v [hlavnom README](../README.md).
+
+Sedemdňový tréning bol zrušený, pokračuje praktický vývoj s postupným [Coding School](../docs/antigravity/coding-school.md). Dokumentácia sa pri zmenách [rotuje](../docs/antigravity/documentation-retention.md) a po živom teste sa dopĺňa dôkaz.
 
 ## Lokálny vývoj
 
@@ -106,7 +112,7 @@ k Workspace, Drive ani Google Cloud; tie potrebujú samostatné oprávnenia.
 
 ## Nasadenie
 
-Použi [postup pre obe produkčné domény](docs/SINGLE_REPOSITORY.md). Pred novým kódom
+Použi [postup pre oddelené prostredia](docs/SINGLE_REPOSITORY.md) s aktuálnym smerovaním podľa hlavného README. Push na main môže automaticky nasadiť Cloudflare Worker; najprv musí byť schválený presný rozsah. Pred novým kódom
 aplikuj migrácie databázy `trinity-v03`. Nasadenie označ celým commit SHA a over
 cez `scripts/verify-deployment.mjs`; výsledok musí sedieť na doméne, verzii,
 prostredí, repozitári, vetve a commit tagu.

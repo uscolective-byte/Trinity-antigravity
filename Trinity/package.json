@@ -9,16 +9,16 @@
     "dev:rebuild": "wrangler dev --config wrangler.rebuild.jsonc --local",
     "dev": "wrangler dev --ip 127.0.0.1 --config wrangler.jsonc --env=\"\"",
     "build": "node scripts/build-mcp-app.mjs && wrangler deploy --dry-run --config wrangler.jsonc --env=\"\" --outdir dist",
-    "deploy": "node ../scripts/check-trinity-domain-ownership.mjs && node scripts/build-mcp-app.mjs && wrangler deploy --config wrangler.jsonc --env=\"\"",
+    "deploy": "node ../scripts/check-trinity-domain-ownership.mjs && node scripts/build-mcp-app.mjs && node scripts/deploy-with-tag.mjs",
     "types": "wrangler types",
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "test:truth-live": "node scripts/live-truth-test.mjs",
     "telegram:setup": "node scripts/setup-telegram-bot.mjs",
-    "deploy:prod": "node ../scripts/pre-deploy-check.mjs && node scripts/build-mcp-app.mjs && wrangler deploy --config wrangler.jsonc --env=\"\"",
+    "deploy:prod": "node ../scripts/pre-deploy-check.mjs && node scripts/build-mcp-app.mjs && node scripts/deploy-with-tag.mjs",
     "tail:prod": "wrangler tail --config wrangler.jsonc --env=\"\"",
     "migrate:prod": "wrangler d1 migrations apply DB --remote --config wrangler.jsonc --env=\"\"",
     "secrets:doctor": "node scripts/secrets-store-doctor.mjs",
-    "secrets:test": "node --test tests/secrets-store-doctor.test.mjs tests/trinity-master-secrets.test.mjs tests/trinity-master-wrangler.test.mjs tests/trinity-master-provider-resolution.test.mjs"
+    "secrets:test": "node --test tests/secrets-store-doctor.test.mjs tests/trinity-master-secrets.test.mjs tests/ollama-worker-secret.test.mjs tests/trinity-master-wrangler.test.mjs tests/trinity-master-provider-resolution.test.mjs"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^1.4.0",

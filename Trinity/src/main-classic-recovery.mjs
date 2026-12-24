@@ -1,8 +1,10 @@
 import { verifyRebuildAccess } from './rebuild-access.js';
 import { forwardProductionCore } from './main-core-routing.mjs';
+import { EMAIL_TRIAGE_PAGE, serveEmailTriageOwnerPage } from './email-triage-owner.mjs';
 
 const assets = new Set([
   '/auth-bootstrap.js', '/chat.js', '/ghost-crypto.js', '/mobile-device.js', '/spotify.js',
+  '/app.js', '/style.css',
   '/chat.css', '/builder.css', '/garage.css', '/mobile.css', '/theme.css',
   '/manifest.json', '/mobile-icon-192.png', '/tetrakis-logo.png',
 ]);
@@ -14,7 +16,7 @@ const classicChat = new Set(['/api/assistant/chat', '/api/assistant/chat/stream'
 const disabledLogin = new Set(['/api/ops/dev-login', '/api/ops/redeem', '/api/ops/login', '/api/auth/register', '/api/auth/login']);
 const maxChatBody = 16_384;
 const ownerReads = new Set([
-  '/api/auth/me', '/api/assistant/status', '/api/assistant/sessions', '/api/assistant/history',
+  EMAIL_TRIAGE_PAGE, '/api/auth/me', '/api/assistant/status', '/api/assistant/sessions', '/api/assistant/history',
   '/api/assistant/hustle/overview', '/api/assistant/domains', '/api/ghost/me',
 ]);
 const failure = (status, error) => Response.json({ error }, {
@@ -90,6 +92,22 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
       !edgeEmail || !ownerMatches(env, edgeEmail)) return failure(403, 'owner-required');
   } catch { return failure(403, 'owner-required'); }
 
+  // The workspace verifies Access independently. Never issue a legacy session here.
+  if (primary && path === '/' && env.TRINITY_UNIFIED_CORE === 'true' &&
+      !['pending','denied'].includes(url.searchParams.get('auth'))) {
+    let user;
+    try {
+      const cookie = request.headers.get('cookie') || '';
+      user = await authenticate(new Request(url, {headers:{cookie}}), env);
+    } catch { /* Expired or missing classic session. */ }
+    if (user?.role !== 'owner' || normalize(user.email) !== edgeEmail) {
+      return new Response(null, {status:303, headers:{
+        location:'https://auru.space/workspace', 'cache-control':'private, no-store',
+        'referrer-policy':'no-referrer',
+      }});
+    }
+  }
+
   if (isDisabledLogin) return failure(403, 'legacy-login-disabled');
   if (isLogout && request.headers.get('origin') !== 'https://auru.space') return failure(403,'origin-required');
   if (ownerReads.has(path) || isChat || isLogout) {
@@ -101,6 +119,7 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
     } catch { return failure(403, 'matching-owner-session-required'); }
   }
 
+  if (path === EMAIL_TRIAGE_PAGE) return serveEmailTriageOwnerPage(env);
   if (isChat) return serveClassicChat(request, dispatchWorkspace);
   if (path === '/api/auth/google/start') url.pathname = '/auth/google/start';
   if (home) {
@@ -124,7 +143,10 @@ export async function serveClassicRecovery(request, env, ctx, legacy, authentica
         .replace(/id="(?:auth-tab-register|credentials-form|toggle-legacy-key-btn)"/g,match=>match+' hidden');
       // Keep the original shell. Add a plain, accessible way back to the modern workspace.
       const link = '<nav aria-label="Trinity" style="position:fixed;right:12px;bottom:12px;z-index:500"><a href="/workspace" style="display:inline-block;padding:10px 14px;border:1px solid #625271;background:#211a2d;color:white;border-radius:8px">Nový pracovný priestor</a></nav>';
-      safe = new Response(markup.replace(/<\/body>/i,link+'</body>'),response);
+      const withEmail = env.EMAIL_TRIAGE_REPORTS?.fetch
+        ? markup.replace('<div class="sidebar-legal-links">', '<div class="sidebar-legal-links"><a href="/classic/email-triage">Pošta</a>')
+        : markup;
+      safe = new Response(withEmail.replace(/<\/body>/i,link+'</body>'),response);
       safe.headers.delete('content-length');
     } else if (primary && response.ok && (path === '/chat.js' || path === '/auth-bootstrap.js')) {
       let js = await response.text();

@@ -1,4 +1,5 @@
 import {runBackgroundCycle} from './background-cycle.mjs';
+import {agentRequest} from './agent-os.js';
 import {getPCBridgeV3Status} from './pc-bridge-v3-status.js';
 import {getTetrakisStatus} from './crypto-value-engine.js';
 import {beginWalletbotOAuth,finishWalletbotOAuth,clearMcpOAuthCookie} from './mcp-oauth.js';
@@ -1339,6 +1340,7 @@ async function route(request,env,ctx,authContext=null){
     }
   }
   const ownerId=(user.email||user.id).trim().toLowerCase();
+  if(path==='/api/agent-os'||path==='/api/agent-os/think'){requireOwner(user);return agentRequest(request,env,user,AGENTS);}
   if(path==='/api/assistant/pc-bridge/v3/status'&&request.method==='GET'){
     if(user.role!=='owner')throw new HttpError(403,'Owner access is required.');
     await rateLimit(env,`pc-v3-status:${user.id}`,10,300);
@@ -1706,10 +1708,6 @@ async function route(request,env,ctx,authContext=null){
   if(path==='/api/assistant/domains/subdomain'&&request.method==='POST'){requireAdmin(user);return json(await createSubdomain(env,await readJSON(request)));}
   if(path==='/api/assistant/domains'){
     if(request.method==='GET'){
-      if(url.searchParams.get('auto_seed')==='1'){
-        const existing=await listDomains(env,{});
-        if(existing.length<20)await seedTwentyCloudflareDomains(env,user.email||user.id);
-      }
       const filter={
         status:url.searchParams.get('status')||undefined,
         listing_type:url.searchParams.get('listing_type')||undefined,
@@ -1745,7 +1743,7 @@ async function route(request,env,ctx,authContext=null){
     return json(await getDomainMarketplace(env));
   }
   if(path==='/api/assistant/domains/environments'&&request.method==='GET'){
-    return json(await listDomainEnvironments(env,url.searchParams.get('domain')||'',{autoSeedIfEmpty:url.searchParams.get('auto_seed')==='1'}));
+    return json(await listDomainEnvironments(env,url.searchParams.get('domain')||''));
   }
   if(path==='/api/assistant/domains/environments/provision'&&request.method==='POST'){
     requireAdmin(user);

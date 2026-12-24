@@ -31,12 +31,12 @@ test('browser picker displays only bounded plain text and never uploads content'
   const elements = [];
   function element(tag) {
     const events = {};
-    return { tag, events, append(...values) { this.children = values; }, setAttribute() {},
+    return { tag, events, replaceChildren(...values){this.children=values;}, append(...values) { this.children = values; }, setAttribute() {},
       querySelector: () => element('button'), addEventListener(name, fn) { events[name] = fn; } };
   }
   const script = await (await request('/assets/chat.js')).text();
   vm.runInNewContext(script + '\nshowLocalFilePicker();', {
-    document: { querySelector: selector => selector === '#local-profile' ? null : element(selector), querySelectorAll: () => [], createElement(tag) {
+    document: { documentElement: {lang:'en'}, querySelector: selector => selector === '#local-profile' ? null : element(selector), querySelectorAll: () => [], createElement(tag) {
       const el = element(tag); elements.push(el); return el;
     }},
     fetch: () => assert.fail('local preview must not upload'),

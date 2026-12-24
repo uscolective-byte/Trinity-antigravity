@@ -37,6 +37,26 @@ export function trinityMasterBindingStatus(env){
   };
 }
 
+async function readBoundWorkerSecret(binding) {
+  if (typeof binding?.get !== 'function') return null;
+  try {
+    const value = await binding.get();
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  } catch {
+    // Binding errors may contain provider details. Do not log them.
+    return null;
+  }
+}
+
+/** Resolve only the Ollama credential, never an arbitrary binding name. */
+export async function readOllamaWorkerSecret(env) {
+  const explicit = env?.OLLAMA_API_KEY;
+  if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
+  const binding = env?.OLLAMA_SECRET;
+  if (typeof binding === 'string' && binding.trim()) return binding.trim();
+  return readBoundWorkerSecret(binding);
+}
+
 /**
  * Server-side only. Resolves an allowlisted Secrets Store binding for a
  * trusted provider adapter, never performs arbitrary binding-name lookups.
@@ -44,13 +64,5 @@ export function trinityMasterBindingStatus(env){
 export async function readTrinityMasterSecret(env,provider){
   const binding=Object.hasOwn(TRINITY_MASTER_BINDINGS,provider)
     ?TRINITY_MASTER_BINDINGS[provider]:null;
-  if(!binding||typeof env?.[binding]?.get!=='function')return null;
-  try{
-    const value=await env[binding].get();
-    return typeof value==='string'&&value.trim()?value.trim():null;
-  }catch{
-    // A binding may be absent, out of scope or unavailable. Never print an
-    // exception body, since some providers embed secrets into exceptions.
-    return null;
-  }
+  return binding ? readBoundWorkerSecret(env?.[binding]) : null;
 }

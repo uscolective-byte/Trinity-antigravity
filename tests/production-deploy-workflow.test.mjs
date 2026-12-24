@@ -79,3 +79,11 @@ test('Vercel missing credentials cause failure before production deploy', () => 
   assert.ok(vercelDeploy.includes('exit 1'));
 });
 
+test('reviewed bundle, dependencies and clean main gate precede any upload',()=>{
+ const first=deploy.indexOf('npm exec -- wrangler deploy');
+ for(const item of ['working-directory: packages/crypto-core','actions/download-artifact@v4','sha256sum dist/main-core-entry.js','node scripts/deploy-with-tag.mjs --check']){
+   const at=deploy.indexOf(item);
+   assert.ok(at>=0&&at<first,item);
+ }
+ assert.equal(deploy.match(/node scripts\/deploy-with-tag.mjs --check/g)?.length,2);
+});

@@ -1,3 +1,4 @@
+import { reasoningGuide } from './reasoning-guide.js';
 import { checkRequestedTrinityHealth } from './requested-health.js';
 // src/chat-agent.js - Durable Object ChatAgent
 // + Model fallback cascade + D1 system prompts + Trace logging + Tool-Calling Engine
@@ -257,7 +258,7 @@ export class ChatAgent {
     if (!systemPrompt) {
       systemPrompt = "You are Trinity, an advanced personal AI assistant. Always reply to the user in natural, idiomatic Slovak (using feminine grammatical gender for Trinity and informal 'tykanie' when addressing Ivan / Basterix), unless the user explicitly writes in or requests another language. Never reply in Czech. Be natural, warm, and helpful.";
     }
-    systemPrompt += "\n\n" + TOOL_CALLING_SYSTEM_PROMPT;
+    systemPrompt += "\n\n" + reasoningGuide + "\n\n" + TOOL_CALLING_SYSTEM_PROMPT;
 
     const messages = [{ role: "system", content: systemPrompt }];
     for (const m of history) {

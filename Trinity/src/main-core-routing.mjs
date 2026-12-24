@@ -1,10 +1,11 @@
 import { attachOwnerTools } from './owner-tools.mjs';
 
+import { connectionEvidence } from './rebuild-connection-status.mjs';
 const productionHost = 'auru.space';
 const existingCorePaths = new Set(['/health', '/ready', '/mcp', '/connect/meta']);
 
 const mainChatBindings = [
-  'CHAT_MEMORY', 'ACCESS_AUDIENCE', 'ACCESS_ISSUER', 'ACCESS_OWNER_EMAIL', 'ACCESS_ADDITIONAL_OWNERS',
+  'CHAT_MEMORY', 'ACCESS_AUDIENCE', 'ACCESS_ISSUER', 'ACCESS_OWNER_EMAIL', 'ACCESS_ADDITIONAL_OWNERS', 'ACCESS_OWNER_ALIASES',
   'ACCESS_JWKS_FALLBACK', 'ACCESS_JWKS_VALID_UNTIL', 'AI', 'CHAT_MODEL',
   'PC_BRIDGE_SIGNAL_PROFILE', 'PC_BRIDGE_V3_SUMMARY',
 ];
@@ -21,7 +22,7 @@ const unavailable = () => Response.json({ error: 'trinity-core-unavailable' }, {
 
 // The original shell and the workspace use this same gateway. The GitHub adapter
 // keeps its separately scoped credential and is not an alternate chat engine.
-export async function serveProductionWorkspace(request, env, ctx, workspace) {
+export async function serveProductionWorkspace(request, env, ctx, workspace, advisoryTeam) {
   const url = new URL(request.url);
   if (url.hostname !== productionHost || existingCorePaths.has(url.pathname)) return null;
   if (!isProduction(url)) return Response.json({ error: 'https-required' }, {
@@ -41,6 +42,13 @@ export async function serveProductionWorkspace(request, env, ctx, workspace) {
     // Do not hand legacy DB, execution bindings or credentials to workspace routes.
     for (const name of unifiedPortalBindings) if (env[name] !== undefined) scoped[name] = env[name];
     attachOwnerTools(scoped, env);
+    // Only an enumerated boolean manifest, never credentials or service bindings.
+    if (url.pathname === '/settings') scoped.CONNECTOR_READINESS = connectionEvidence(env);
+    if (url.pathname === '/api/workspace/chat') {
+      if (advisoryTeam) scoped.advisoryTeam = advisoryTeam;
+      // Only the explicit owner-verified workspace chat can reach the isolated preview bucket.
+      if (env.DEV_SITE_PREVIEWS !== undefined) scoped.DEV_SITE_PREVIEWS = env.DEV_SITE_PREVIEWS;
+    }
     const result = await workspace.fetch(request, scoped, ctx);
     const response = new Response(result.body, result);
     response.headers.set('x-trinity-workspace-runtime', 'main-worker');

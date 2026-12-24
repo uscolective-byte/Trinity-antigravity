@@ -4,6 +4,11 @@ export function resolveWebIntent(input) {
   if (typeof input !== 'string' || input.length > 700) return null;
   const text = input.trim();
   if (/[\r\n]/.test(text)) return null;
+  const normalized = text.normalize('NFD').replace(/[\u0300-\u036f]/gu, '')
+    .toLowerCase().replace(/^trinity[, ]+/, '').replace(/[.?!]+$/, '').trim();
+  if (/^(?:\/trinity-commit|co sa naposledy zmenilo (?:v|na) trinity(?: ai)?|aky je posledny commit (?:v|na) trinity(?: ai)?|ukaz(?: mi)? posledny commit (?:v|na) trinity(?: ai)?)$/.test(normalized)) {
+    return { kind: 'trinity-latest' };
+  }
   const command = /^\/(repo|precitaj)(?:[ \t]+(.*))?$/i.exec(text);
   if (command) return {kind:command[1].toLowerCase()==='repo'?'repo':'page',argument:command[2]||''};
   const page = /^(?:trinity[, ]+)?pre[čc][íi]taj(?: (?:t[uú]to |t[uú] |mi )?(?:str[aá]nku|dokument[aá]ciu))?[ \t]+(https:\/\/[^\s]+)$/iu.exec(text);

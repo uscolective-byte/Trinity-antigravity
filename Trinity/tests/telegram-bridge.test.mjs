@@ -412,3 +412,38 @@ test('Telegram crypto ignores reference prices and never prints an unverified tr
   assert.match(output,/Treasury adresa: neoverená/);
   assert.match(output,/nasadenie smart kontraktu nebolo.*overené/);
 });
+
+test('owner chat ignores callbacks and database-added IDs, and never executes slash commands', async () => {
+  const t = setup();
+  const options = { ownerChatOnly: true };
+  const ctx = t.context();
+  try {
+    const prepare = t.env.DB.prepare;
+    t.env.DB.prepare = function (sql) {
+      const stmt = prepare.call(this, sql);
+      if (sql.includes("key IN ('assistant:telegram:config'")) {
+        stmt.all = async () => ({results:[{value:'{"chat_id":"99999"}'}]});
+      }
+      return stmt;
+    };
+    const call = (update, token) => handleTelegramWebhook(t.createRequest(update, token), t.env, ctx.ctx, options);
+    assert.equal((await call(t.message('Hi'), 'wrong')).status, 401);
+    const broad = await handleTelegramWebhook(t.createRequest(t.message('Hi')),
+      {...t.env, TELEGRAM_ALLOWED_USER_IDS:'12345,99999'}, ctx.ctx, options);
+    assert.equal(broad.status, 503);
+    const cb = await call({update_id:90,callback_query:{id:'fixture',from:{id:12345},data:'hitl:approve:fe-ff'}});
+    assert.equal((await cb.json()).ignored, true);
+    assert.equal((await (await call(t.message('Hi', 99999))).json()).ignored, true);
+    assert.equal((await (await call(t.message('Hi', 12345, 'group'))).json()).ignored, true);
+    assert.equal(t.requests.length, 0);
+    assert.equal((await call(t.message('/wallet'))).status, 200);
+    await ctx.done();
+    assert.match(t.sent[0].text, /iba textový chat/);
+    assert.equal(t.requests.length, 1);
+    const text = {...t.message('Ahoj'), update_id:101};
+    assert.equal((await call(text)).status, 200);
+    await ctx.done();
+    assert.equal(t.sent.at(-1).text, 'Odpoveď z OpenAI');
+    assert.equal((await (await call(text)).json()).duplicate, true);
+  } finally { t.restore(); }
+});

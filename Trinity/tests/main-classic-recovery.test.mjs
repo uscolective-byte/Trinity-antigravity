@@ -105,3 +105,88 @@ test('classic chat invokes the same local workspace handler when unification is 
   assert.equal(event.type,'delta');
   assert.match(event.text,/42/);
 });
+
+test('classic shell assets include style.css and app.js and chat draft survives reload', async () => {
+  const config = {...env,TRINITY_CLASSIC_HOME:'true'};
+  for (const path of ['/style.css','/app.js','/chat.css','/chat.js']) {
+    assert.equal((await call(path,{config})).status,200,path);
+    assert.equal(requested.pathname,path);
+  }
+  const {readFile} = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/assistant/chat.html',import.meta.url),'utf8');
+  const js = await readFile(new URL('../public/assistant/chat.js.txt',import.meta.url),'utf8');
+  assert.match(html,/<form id="chat-form" method="dialog">/);
+  assert.match(js,/trinity-chat-message-draft/);
+  assert.match(js,/sessionStorage\.getItem\(chatDraftKey\)/);
+  assert.match(js,/sessionStorage\.removeItem\(chatDraftKey\)/);
+});
+
+test('classic draft survives a same-tab reload and storage restrictions do not block typing',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {runInNewContext}=await import('node:vm');
+  const source=await readFile(new URL('../public/assistant/chat.js.txt',import.meta.url),'utf8');
+  const start=source.indexOf('const chatDraftKey=');
+  const end=source.indexOf("\n$('message').onkeydown",start);
+  assert.ok(start>=0&&end>start);
+  const block=source.slice(start,end);
+  const data=new Map();
+  const storage={
+    getItem:key=>data.get(key),
+    setItem:(key,value)=>data.set(key,value),
+    removeItem:key=>data.delete(key),
+  };
+  function open(sessionStorage){
+    const message={value:''};
+    let resizes=0;
+    message.addEventListener=(_type,listener)=>{message.type=text=>{message.value=text;listener();};};
+    runInNewContext(block,{$:()=>message,sessionStorage,resizeChatInput:()=>{resizes++;}});
+    return {message,resizes:()=>resizes};
+  }
+  const first=open(storage);
+  first.message.type('Rozpísaná správa');
+  assert.equal(open(storage).message.value,'Rozpísaná správa');
+  assert.equal(open({getItem(){},setItem(){},removeItem(){}}).message.value,'');
+  const blocked=open({getItem(){throw Error('disabled');},setItem(){throw Error('disabled');}});
+  assert.doesNotThrow(()=>blocked.message.type('Správa v pamäti'));
+  assert.equal(blocked.resizes(),1);
+  first.message.type('');
+  assert.equal(open(storage).message.value,'');
+});
+
+test('email report page uses the matching owner gate and permits no writes', async () => {
+  let reads = 0;
+  const config = { ...env, EMAIL_TRIAGE_REPORTS: {
+    async fetch(input) {
+      reads++;
+      assert.equal(new URL(input.url).pathname, '/internal/email-triage/reports');
+      assert.equal(input.method, 'GET');
+      return Response.json({ items: [{ priority: 'today', category: 'refund',
+        report: 'Nič nebolo zaplatené.' }] });
+    }
+  } };
+  const path = '/classic/email-triage';
+  assert.equal((await call(path, { config, verifier: noEdge })).status, 403);
+  assert.equal((await call(path, { config, auth: async () => ({ role: 'owner', email: 'alias@example.test' }) })).status, 403);
+  assert.equal((await call(path, { config, auth: async () => ({ role: 'admin', email: env.ACCESS_OWNER_EMAIL }) })).status, 403);
+  assert.equal((await call(path, { config, method: 'POST' })).status, 405);
+  assert.equal((await call(path)).status, 503);
+  assert.equal(reads, 0);
+  const allowed = await call(path, { config });
+  assert.equal(allowed.status, 200);
+  assert.match(await allowed.text(), /Nič nebolo zaplatené/);
+  assert.equal(reads, 1);
+});
+
+test('Access owner without matching classic cookie enters verified workspace once',async()=>{
+  const config={...env,TRINITY_CLASSIC_HOME:'true',TRINITY_UNIFIED_CORE:'true'};
+  for(const auth of [async()=>null,async()=>{throw Error()},async()=>({role:'owner',email:'other@example.test'})]){
+    const r=await call('/?next=https://example.test',{config,auth});
+    assert.equal(r.status,303);
+    assert.equal(r.headers.get('location'),'https://auru.space/workspace');
+    assert.equal(r.headers.get('set-cookie'),null);
+    assert.equal(await call('/workspace',{config,auth}),null);
+    assert.equal((await call('/',{config,auth,verifier:noEdge})).status,403);
+    assert.equal((await call('/api/auth/me',{config,auth})).status,403);
+  }
+  assert.equal((await call('/',{config})).status,200);
+});

@@ -4,7 +4,7 @@
 
 **Tvorca, zakladateľ a výlučný vlastník (Ring 0 · Root Authority):** Ivan Sabo (Basterix)
 **Overovací a správcovské účty (Owner / Admin):** `primary-owner`, `admin-one`, `admin-two`
-**Prostredia:** `https://auru.dev` (Staging) · `https://auru.space` (Production)
+**Prostredia:** `https://auru.space` (chránený vývoj a riadenie) · `https://auru.dev` (vytvárané weby na schválených trasách). Technické označenia production/staging nie sú zárukou funkčnosti. [Aktuálny stav](../README.md).
 
 ---
 
