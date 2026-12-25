@@ -33,6 +33,7 @@ import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { codingCommand } from '../../packages/trinity-v2/src/lib/chat-bounds.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
+import { omegaReply } from '../../packages/trinity-v2/src/lib/academy-omega.mjs';
 import { getHandbook, handbookTopic, canonicalOath, academyReply } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
@@ -820,7 +821,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
     if (scope && env.REBUILD_MODE === 'access-portal') {
-      const lesson = academyReply(command);
+      const lesson = await omegaReply(command) ?? academyReply(command);
       if (lesson) return json({status:'handbook-text',...lesson});
     }
   }
