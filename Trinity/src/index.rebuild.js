@@ -11,7 +11,7 @@ import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
 import { uscRetestCommand, publishUSCRetest, serveUSCRetest } from './rebuild-usc-retest.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
-import { conversationsRequest, durableMessage } from './rebuild-durable-chat.mjs';
+import { conversationsRequest, durableMessage, searchConversationHistory, eraseDurableTextMemory } from './rebuild-durable-chat.mjs';
 import { accountProfileScope, accountProfileSummary, handleAccountProfile } from './rebuild-account-profile.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
@@ -1299,6 +1299,10 @@ export default {
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'repo') : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
+      case '/api/workspace/conversations/search':
+      case '/api/workspace/conversations/erase':
+        if (env.TRINITY_DURABLE_CHAT_ENABLED !== 'true' || env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
+        return (path.endsWith('/search') ? searchConversationHistory : eraseDurableTextMemory)(request,url,env.OPS_TICKETS,opsScope(env,verifiedEmail));
       case '/api/workspace/conversations':
         if (env.TRINITY_DURABLE_CHAT_ENABLED !== 'true' || env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
         return conversationsRequest(request,url,env.OPS_TICKETS,opsScope(env,verifiedEmail));

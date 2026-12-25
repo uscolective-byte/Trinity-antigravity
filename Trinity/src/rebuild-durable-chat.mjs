@@ -20,17 +20,21 @@ function validConvo(row,id,now) {
 
 // Exact persisted turns stay separate from the model's bounded working context.
 // Never partially truncate a turn or silently rewrite/summarize the raw ledger.
-export function selectWorkingHistory(turns) {
+function selectWorkingTurns(turns) {
   let bytes=0;
   const output=[];
   for (const turn of turns.slice(-10).reverse()) {
     const next=encoder.encode(JSON.stringify({user:turn.user,assistant:turn.assistant})).length;
     if (bytes+next>12000) break;
     bytes+=next;
-    output.unshift({user:turn.user,assistant:turn.assistant});
+    output.unshift(turn);
   }
   return output;
 }
+export function selectWorkingHistory(turns) {
+  return selectWorkingTurns(turns).map(({user,assistant})=>({user,assistant}));
+}
+const sourceRef = turn => ({seq:turn.seq,digest:turn.digest,recordedAt:turn.recordedAt});
 async function readLedger(db,key,id,now) {
   // D1 batch returns a single transaction snapshot. Reject gaps and altered rows.
   const snapshot = await db.batch([queryConvo(db,key,id,now),
@@ -52,7 +56,7 @@ async function readLedger(db,key,id,now) {
   return {id,createdAt:row.created_at,expiresAt:row.expires_at,nextSeq:row.next_seq,turns};
 }
 
-async function consentBody(request) {
+async function readBoundedObject(request,maxBytes=128) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json' || !request.body) return false;
   const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
   let text='',size=0;
@@ -60,20 +64,33 @@ async function consentBody(request) {
     for (;;) {
       const {done,value}=await reader.read();
       if(done)break;
-      size+=value.byteLength;if(size>128){await reader.cancel();return false;}
+      size+=value.byteLength;if(size>maxBytes){await reader.cancel();return false;}
       text+=decoder.decode(value,{stream:true});
     }
     const value=JSON.parse(text+decoder.decode());
-    return value && Object.getPrototypeOf(value)===Object.prototype && Object.keys(value).length===1 && value.consent===true;
+    return value && Object.getPrototypeOf(value)===Object.prototype ? value : null;
   } catch {return false;} finally {reader.releaseLock();}
 }
+
+async function consentBody(request) {
+  const value=await readBoundedObject(request);
+  return value && Object.keys(value).length===1 && value.consent===true;
+}
+const integerParam = (text,min,max) => typeof text==='string' && /^(?:0|[1-9][0-9]*)$/.test(text) &&
+  Number.isSafeInteger(Number(text)) && Number(text)>=min && Number(text)<=max ? Number(text) : null;
 
 export async function conversationsRequest(request,url,db,scope) {
   if (!validScope(scope)) return err('verified-account-required',403);
   if (!ready(db)) return err('conversation-storage-unavailable',503);
   const keys=[...url.searchParams.keys()];
   const id=url.searchParams.get('id');
-  if (keys.length>1 || keys.some(k=>k!=='id') || (keys.length===1 && !uuid(id))) return err('invalid-conversation-id',400);
+  const paged=keys.some(k=>k!=='id');
+  if (new Set(keys).size!==keys.length || keys.some(k=>!['id','after','limit','through'].includes(k)) ||
+      (keys.includes('id') && !uuid(id)) || (paged && (!id || request.method!=='GET'))) return err('invalid-conversation-query',400);
+  const after=url.searchParams.has('after')?integerParam(url.searchParams.get('after'),0,maxTurns):0;
+  const limit=url.searchParams.has('limit')?integerParam(url.searchParams.get('limit'),1,50):20;
+  const throughParam=url.searchParams.has('through')?integerParam(url.searchParams.get('through'),0,maxTurns):undefined;
+  if(after===null||limit===null||throughParam===null)return err('invalid-conversation-query',400);
   const now=Date.now();
   if (['POST','DELETE'].includes(request.method) && request.headers.get('origin')!==url.origin) return err('origin-not-allowed',403);
   try {
@@ -81,7 +98,14 @@ export async function conversationsRequest(request,url,db,scope) {
     if(request.method==='GET'){
       if(id){
         const record=await readLedger(db,key,id,now);
-        return record ? reply({status:'verified-history',...record}) : err('conversation-not-found',404);
+        if(!record)return err('conversation-not-found',404);
+        if(!paged)return reply({status:'verified-history',...record});
+        const through=throughParam??record.nextSeq-1;
+        if(through>record.nextSeq-1||after>through)return err('invalid-conversation-query',400);
+        const turns=record.turns.filter(t=>t.seq>after&&t.seq<=through).slice(0,limit);
+        const last=turns.at(-1)?.seq??after;
+        return reply({status:'verified-history-page',id,createdAt:record.createdAt,expiresAt:record.expiresAt,
+          turns,through,nextAfter:last<through?last:null});
       }
       const result=await db.prepare(`SELECT id,created_at AS createdAt,expires_at AS expiresAt,next_seq-1 AS turnCount
         FROM rebuild_conversations WHERE scope_hash=? AND expires_at>? ORDER BY created_at DESC,id DESC LIMIT 50`).bind(key,now).all();
@@ -123,6 +147,83 @@ export async function conversationsRequest(request,url,db,scope) {
   } catch {return err('conversation-storage-unverified',503);}
 }
 
+// Deterministic literal search; never call inference or allow a caller to
+// provide a login scope. The body (not a URL query) carries search text.
+export async function searchConversationHistory(request,url,db,scope) {
+  if(!validScope(scope))return err('verified-account-required',403);
+  if(request.method!=='POST')return new Response(null,{status:405,headers:{...noStore,allow:'POST'}});
+  if(request.headers.get('origin')!==url.origin)return err('origin-not-allowed',403);
+  if(url.search||!ready(db))return err(url.search?'invalid-recall-request':'conversation-storage-unavailable',url.search?400:503);
+  const input=await readBoundedObject(request,2048);
+  if(!input||Object.keys(input).some(k=>!['query','conversationId','limit','cursor'].includes(k))||
+     !validText(input.query,128)||(Object.hasOwn(input,'conversationId')&&!uuid(input.conversationId))||
+     (Object.hasOwn(input,'limit')&&(!Number.isSafeInteger(input.limit)||input.limit<1||input.limit>20)))
+    return err('invalid-or-sensitive-recall-request',400);
+  const cursor=input.cursor;
+  if(Object.hasOwn(input,'cursor')&&(!cursor||Object.getPrototypeOf(cursor)!==Object.prototype||Object.keys(cursor).length!==2||
+    !uuid(cursor.conversationId)||!Number.isSafeInteger(cursor.seq)||cursor.seq<1||cursor.seq>maxTurns||
+    (input.conversationId&&cursor.conversationId!==input.conversationId)))return err('invalid-recall-cursor',400);
+  try{
+    const key=await keyFor(scope), now=Date.now(), limit=input.limit??10, q=input.query.trim();
+    const result=await db.prepare(`SELECT c.id,c.created_at,c.expires_at,c.next_seq,
+      t.seq,t.user_text,t.assistant_text,t.recorded_at,t.digest
+      FROM rebuild_conversation_turns AS t JOIN rebuild_conversations AS c
+      ON c.scope_hash=t.scope_hash AND c.id=t.conversation_id
+      WHERE t.scope_hash=? AND c.expires_at>? AND (? IS NULL OR c.id=?)
+      AND (c.id>? OR (c.id=? AND t.seq>?))
+      AND (instr(lower(t.user_text),lower(?))>0 OR instr(lower(t.assistant_text),lower(?))>0)
+      ORDER BY c.id,t.seq LIMIT ?`)
+      .bind(key,now,input.conversationId??null,input.conversationId??null,cursor?.conversationId??'',
+        cursor?.conversationId??'',cursor?.seq??0,q,q,limit+1).all();
+    if(!result.success||!Array.isArray(result.results)||result.results.length>limit+1)throw Error('read');
+    const hits=[];
+    for(const t of result.results){
+      if(!uuid(t.id)||!validConvo(t,t.id,now)||!Number.isSafeInteger(t.seq)||t.seq<1||t.seq>=t.next_seq||
+         !validText(t.user_text,4000)||!validText(t.assistant_text,8000)||!Number.isSafeInteger(t.recorded_at)||
+         t.recorded_at<t.created_at||t.recorded_at>=t.expires_at||
+         t.digest!==await checksum(key,t.id,t.seq,t.user_text,t.assistant_text,t.recorded_at))throw Error('integrity');
+      hits.push({conversationId:t.id,seq:t.seq,user:t.user_text,assistant:t.assistant_text,
+        recordedAt:t.recorded_at,digest:t.digest});
+    }
+    const more=hits.length>limit, page=hits.slice(0,limit), last=page.at(-1);
+    return reply({status:'verified-recall',results:page,nextCursor:more?{conversationId:last.conversationId,seq:last.seq}:null,
+      evidence:'matching-stored-turns-only',actionReceipts:[]});
+  }catch{return err('conversation-storage-unverified',503);}
+}
+
+// Intentionally limited to this opt-in D1 transcript feature, NOT an account-wide
+// GDPR promise. Raw credentials, login hashes and counts never enter the receipt.
+export async function eraseDurableTextMemory(request,url,db,scope) {
+  if(!validScope(scope))return err('verified-account-required',403);
+  if(request.method!=='POST')return new Response(null,{status:405,headers:{...noStore,allow:'POST'}});
+  if(request.headers.get('origin')!==url.origin)return err('origin-not-allowed',403);
+  if(url.search)return err('invalid-erasure-request',400);
+  const value=await readBoundedObject(request);
+  if(!value||Object.keys(value).length!==1||value.confirm!=='ERASE_SAVED_TEXT_MEMORY')
+    return err('explicit-erasure-confirmation-required',400);
+  if(!ready(db))return err('conversation-storage-unavailable',503);
+  try{
+    const key=await keyFor(scope), id=crypto.randomUUID(), recordedAt=Date.now();
+    const batch=await db.batch([
+      db.prepare('DELETE FROM rebuild_conversation_turns WHERE scope_hash=?').bind(key),
+      db.prepare('DELETE FROM rebuild_conversations WHERE scope_hash=?').bind(key),
+      db.prepare('SELECT seq FROM rebuild_conversation_turns WHERE scope_hash=? LIMIT 1').bind(key),
+      db.prepare('SELECT id FROM rebuild_conversations WHERE scope_hash=? LIMIT 1').bind(key),
+      db.prepare(`INSERT INTO rebuild_durable_erasure_receipts(id,recorded_at,category)
+        SELECT ?,?,'durable-text' WHERE NOT EXISTS(SELECT 1 FROM rebuild_conversation_turns WHERE scope_hash=?)
+        AND NOT EXISTS(SELECT 1 FROM rebuild_conversations WHERE scope_hash=?)`).bind(id,recordedAt,key,key),
+      db.prepare('SELECT id,recorded_at,category FROM rebuild_durable_erasure_receipts WHERE id=?').bind(id)
+    ]);
+    if(!batch.every(r=>r.success)||batch[2].results.length||batch[3].results.length||
+       batch[4].meta?.changes!==1||batch[5].results?.[0]?.id!==id||
+       batch[5].results[0].recorded_at!==recordedAt||batch[5].results[0].category!=='durable-text')
+      throw Error('unverified');
+    return reply({status:'verified-saved-text-erasure',receipt:{id,recordedAt,category:'durable-text'},
+      scope:'this-verified-login-saved-text-transcripts',remainingCoverage:'not-account-wide-erasure',
+      notErased:['separate-profile-and-note-storage','tool-artifacts-and-r2','vector-indexes','provider-logs-and-backups']});
+  }catch{return err('conversation-storage-unverified',503);}
+}
+
 export async function durableMessage({db,scope,id,message,generate}) {
   if(!validScope(scope))return err('verified-account-required',403);
   if(!uuid(id))return err('invalid-conversation-id',400);
@@ -133,7 +234,8 @@ export async function durableMessage({db,scope,id,message,generate}) {
     const key=await keyFor(scope), record=await readLedger(db,key,id,Date.now());
     if(!record)return err('conversation-not-found',404);
     if(record.turns.length>=maxTurns)return err('conversation-limit-reached',409);
-    const working=selectWorkingHistory(record.turns);
+    const selected=selectWorkingTurns(record.turns);
+    const working=selected.map(({user,assistant})=>({user,assistant}));
     const generated=await generate(message,working);
     if(!generated.ok)return generated;
     const outcome=await generated.json();
@@ -158,6 +260,6 @@ export async function durableMessage({db,scope,id,message,generate}) {
     if(batch[0].meta?.changes!==1||batch[1].meta?.changes!==1||saved?.digest!==digest||
        saved?.user_text!==message||saved?.assistant_text!==outcome.text||after?.next_seq!==seq+1)
       return err('conversation-changed-retry-after-read',409);
-    return reply({...outcome,conversation:{id,seq,digest,stored:true,workingTurns:working.length,expiresAt:record.expiresAt}});
+    return reply({...outcome,conversation:{id,seq,digest,stored:true,workingTurns:working.length,workingSourceTurns:selected.map(sourceRef),expiresAt:record.expiresAt}});
   } catch {return err('conversation-storage-unverified',503);}
 }

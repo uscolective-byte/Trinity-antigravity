@@ -77,3 +77,84 @@ on-disk database, independently reads raw ten-turn evidence, verifies supplied
 working context, and checks users/scopes, secret rejection, tampering,
 concurrency and deletion. This is proof of persistence and context transmission,
 not proof of live-model recall or a deployed tenant.
+
+## P0 reference v2.0 increment (review only, 25 December 2026)
+
+This additive increment is based on integrated local commit
+49c7d447f0850702298313ee83370e0b4afce8f3 and the owner-provided
+Brain/Synergy/Memory v2.0 and GDPR P0 reference documents. It adapts them
+to the existing disabled D1 design rather than copying insecure sample code
+or creating a second competing memory engine.
+
+- `TRINITY_DURABLE_CHAT_ENABLED` must be exactly the string `true`; it
+  remains **off**. Both new routes follow the existing verified Access-login
+  check, same-origin POST gate and scope hashing. Never accept user scope from
+  request JSON, prompt, owner alias or an unverified header.
+- `POST /api/workspace/conversations/search` with
+  `{"query":"literal text","limit":10}` searches the verified user's
+  unexpired transcripts using literal SQLite substring matching (ASCII
+  case-insensitive, not semantic/vector search; wildcard characters are
+  literal). Optional `conversationId` limits the owner's conversation;
+  optional `cursor` contains the exact `conversationId` and `seq`
+  from the returned `nextCursor`. Max 20 results/page. No model or tools
+  are called. Only matching source rows are integrity-checked; zero matches
+  do not prove global history completeness. Search uses the body instead
+  of placing sensitive terms in URLs and rejects recognized secret patterns.
+  Cross-conversation pages are ordered by UUID then sequence and are not
+  a cross-request transaction snapshot; concurrent additions can be missed
+  before the cursor. Use the per-conversation raw export below for a pinned
+  archive window.
+- `GET /api/workspace/conversations?id=ID&limit=20` returns the first
+  chronological page and `through` watermark. Follow with
+  `?id=ID&limit=20&after=NEXT&through=ORIGINAL`. Maximum 50 turns/page.
+  Rechecks the entire bounded conversation before returning a page. An append
+  after the first page cannot change the pinned export window. Old full GET
+  remains compatible. Erasure invalidates access to the conversation.
+- Each successful saved-text response now exposes `workingSourceTurns`
+  (sequence, digest, recorded time) from the exact selected prior turns
+  transmitted to the deterministic inference interface. This is source
+  provenance, NOT evidence that a live model correctly understood or used
+  those turns. No model-generated goal/fact is silently promoted to
+  confirmed working memory. Structured preferences, persisted goals,
+  multi-agent working memory and procedural/audit memory integration remain
+  separate future work requiring consent, source evidence and concurrency
+  review. The previous last-ten/12KB context bound and 200-turn/30-day
+  candidate policy remain unchanged.
+- `POST /api/workspace/conversations/erase` requires exactly
+  `{"confirm":"ERASE_SAVED_TEXT_MEMORY"}` from the verified login.
+  A D1 transaction deletes all current and expired saved-text turns and
+  conversations in that login's scope, reads both tables back and inserts
+  a random, minimized receipt with timestamp and fixed category.
+  The candidate-only receipt table contains neither user identifier, subject
+  hash, raw message, reason text nor count. This is minimized evidence, not
+  a legal guarantee of anonymization: timestamp and receipt possession may
+  still be correlatable. The receipt is append-only via this endpoint; no
+  tamper-proof hash-chain/operator immutability is claimed. Missing receipt
+  schema causes failure; test fixture verifies atomic rollback.
+  A stale inference cannot recreate an erased conversation. Data already
+  transmitted to a model or read by a caller cannot be recalled remotely.
+  New conversations require new explicit consent; erasure is point-in-time.
+
+**Not account-wide GDPR erasure.** This implementation has no mapping of
+separate R2 objects, Vectorize IDs, third-party/provider records, legacy
+profiles, manual notes, logs or backups to the verified subject. It
+expressly excludes those surfaces. A separate verified inventory, complete
+paginated deletion and receipt checks for each actual binding would be
+required; the reference JavaScript's single R2 list call and empty vector
+deletion branch are not copied. The receipt is not a legal compliance
+attestation. No real data erasure was performed.
+
+The extended SQL remains in `docs/repair/durable-memory/0005_durable_conversations.candidate.sql`,
+outside auto migration directories. It does not activate the feature or
+change production configuration. All original rollout gates remain:
+actual deployed D1 binding/schema, backup/retention/purge review,
+separate data-rights path even when chat storage is disabled, UI explicit
+consent/read/export/erase controls, authorization test, signed-in mobile
+and real-model checks. No live model or D1 operation was performed.
+
+Synthetic integration tests use a D1-shaped SQLite adapter through the
+canonical gateway: ten complete exchanges after process restart,
+cross-login/missing scope, no model invocation during literal recall,
+tampered source rejection, pinned pagination despite concurrent append,
+working-source digest evidence, explicit scope erasure, receipt minimization,
+rollback on missing receipt table, in-flight inference and default-off gate.

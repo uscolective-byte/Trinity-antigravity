@@ -21,3 +21,11 @@ CREATE TABLE IF NOT EXISTS rebuild_conversation_turns (
   PRIMARY KEY(scope_hash,conversation_id,seq),
   FOREIGN KEY(scope_hash,conversation_id) REFERENCES rebuild_conversations(scope_hash,id) ON DELETE CASCADE
 );
+
+-- Candidate-only receipt store: no login, subject hash, content or counts.
+-- These rows are minimized audit evidence, not proof of global GDPR deletion.
+CREATE TABLE IF NOT EXISTS rebuild_durable_erasure_receipts (
+  id TEXT PRIMARY KEY NOT NULL,
+  recorded_at INTEGER NOT NULL,
+  category TEXT NOT NULL CHECK(category='durable-text')
+);

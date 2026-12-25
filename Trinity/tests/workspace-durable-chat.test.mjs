@@ -157,3 +157,97 @@ test('integration activation gate defaults off, rejects durable operations and p
   const ordinary=pass(db,simple,owner,{TRINITY_DURABLE_CHAT_ENABLED:undefined});
   assert.equal((await ordinary(chatPath,'POST',{message:'Ordinary fixture question'})).status,200);
 });
+
+const searchPath=listPath+'/search', erasePath=listPath+'/erase';
+const search=(r,input)=>r(searchPath,'POST',input);
+const erase=(r,body={confirm:'ERASE_SAVED_TEXT_MEMORY'})=>r(erasePath,'POST',body);
+
+test('literal read-only recall across own conversations, paginated exact sources, no model and no cross-login',async t=>{
+  const {db,request,local}=fixture(t), first=await create(request), second=await create(request);
+  await post(request,first,'literal %_ token fixture');
+  await post(request,first,'ordinary phrase');
+  await post(request,second,'literal %_ duplicate fixture');
+  const secondLogin=pass(db,simple,other), otherId=await create(secondLogin);
+  await post(secondLogin,otherId,'literal %_ private second login');
+  let calls=0;
+  const reader=pass(db,async()=>{calls++;throw Error('recall must not infer');});
+  const one=await (await search(reader,{query:'%_',limit:1})).json();
+  assert.equal(one.status,'verified-recall');assert.equal(one.results.length,1);assert.ok(one.nextCursor);
+  const two=await (await search(reader,{query:'%_',limit:1,cursor:one.nextCursor})).json();
+  assert.equal(two.results.length,1);assert.equal(two.nextCursor,null);
+  const found=[...one.results,...two.results];
+  assert.deepEqual(new Set(found.map(r=>r.conversationId)),new Set([first,second]));
+  for(const record of found){
+    const row=local.prepare('SELECT digest,user_text,assistant_text FROM rebuild_conversation_turns WHERE conversation_id=? AND seq=?').get(record.conversationId,record.seq);
+    assert.deepEqual([record.digest,record.user,record.assistant],[row.digest,row.user_text,row.assistant_text]);
+  }
+  assert.equal(calls,0);
+  assert.deepEqual((await (await search(reader,{query:"%' OR 1=1 --"})).json()).results,[]);
+  assert.deepEqual((await (await search(reader,{query:'literal',conversationId:otherId})).json()).results,[]);
+  assert.equal((await search(reader,{query:'literal',user_id:other})).status,400);
+  assert.equal((await search(reader,{query:'literal',cursor:{conversationId:first,seq:-1}})).status,400);
+  assert.equal((await search(reader,{query:'password=fictional-private'})).status,400);
+  assert.equal((await reader(searchPath,'POST',{query:'literal'},{origin:'https://other.invalid'})).status,403);
+  assert.equal((await pass(db,simple,'')(searchPath,'POST',{query:'literal'})).status,403);
+  local.prepare('UPDATE rebuild_conversation_turns SET assistant_text=? WHERE conversation_id=? AND seq=1').run('tampered matching row',first);
+  assert.equal((await search(reader,{query:'literal',conversationId:first})).status,503);
+});
+
+test('pinned full archive pagination remains gap-free despite append; working provenance matches raw source',async t=>{
+  const {request}=fixture(t);const id=await create(request);
+  for(let n=1;n<=4;n++)assert.equal((await post(request,id,'Fixture '+n)).status,200);
+  const start=await (await request(listPath+'?id='+id+'&limit=2')).json();
+  assert.equal(start.status,'verified-history-page');assert.deepEqual(start.turns.map(t=>t.seq),[1,2]);
+  assert.equal(start.through,4);assert.equal(start.nextAfter,2);
+  const next=await (await post(request,id,'new append')).json();
+  assert.deepEqual(next.conversation.workingSourceTurns.map(t=>t.seq),[1,2,3,4]);
+  const final=await (await request(listPath+'?id='+id+'&limit=2&after=2&through=4')).json();
+  assert.deepEqual(final.turns.map(t=>t.seq),[3,4]);assert.equal(final.nextAfter,null);
+  const source=[...start.turns,...final.turns].map(({seq,digest,recordedAt})=>({seq,digest,recordedAt}));
+  assert.deepEqual(next.conversation.workingSourceTurns,source);
+  assert.equal((await request(listPath+'?id='+id+'&limit=1&through=199')).status,400);
+  assert.equal((await request(listPath+'?id='+id+'&after=0&after=1')).status,400);
+  assert.equal((await request(listPath+'?id='+id+'&limit=0')).status,400);
+  const all=await (await request(listPath+'?id='+id)).json();
+  assert.equal(all.turns.length,5);
+});
+
+test('explicit scoped erase verifies every saved transcript gone, keeps other records, receipt not linked to account',async t=>{
+  const {db,request,local}=fixture(t), first=await create(request), second=await create(request);
+  await post(request,first,'owner saved');
+  await post(request,second,'owner saved second');
+  const otherRequest=pass(db,simple,other), outsider=await create(otherRequest);
+  await post(otherRequest,outsider,'other saved');
+  assert.equal((await erase(request,{})).status,400);
+  assert.equal((await erase(request,{confirm:'ERASE_SAVED_TEXT_MEMORY',user_id:other})).status,400);
+  assert.equal((await request(erasePath,'POST',{confirm:'ERASE_SAVED_TEXT_MEMORY'},{origin:'https://other.invalid'})).status,403);
+  assert.equal((await pass(db,simple,'')(erasePath,'POST',{confirm:'ERASE_SAVED_TEXT_MEMORY'})).status,403);
+  const response=await erase(request);assert.equal(response.status,200,await response.clone().text());
+  const j=await response.json();assert.equal(j.status,'verified-saved-text-erasure');
+  assert.equal(j.remainingCoverage,'not-account-wide-erasure');assert.ok(j.notErased.includes('provider-logs-and-backups'));
+  assert.deepEqual(Object.keys(j.receipt).sort(),['category','id','recordedAt']);
+  const receipt=local.prepare('SELECT * FROM rebuild_durable_erasure_receipts WHERE id=?').get(j.receipt.id);
+  assert.deepEqual({...receipt},{id:j.receipt.id,recorded_at:j.receipt.recordedAt,category:'durable-text'});
+  assert.equal(local.prepare('SELECT COUNT(*) AS n FROM rebuild_conversations').get().n,1);
+  assert.equal(local.prepare('SELECT COUNT(*) AS n FROM rebuild_conversation_turns').get().n,1);
+  assert.equal((await request(listPath+'?id='+first)).status,404);
+  assert.equal((await request(listPath+'?id='+second)).status,404);
+  assert.deepEqual((await (await search(request,{query:'owner saved'})).json()).results,[]);
+  assert.equal((await otherRequest(listPath+'?id='+outsider)).status,200);
+  // A missing candidate receipt table prevents a false success or partial purge.
+  const newer=await create(request);await post(request,newer,'must survive failed atomically');
+  local.exec('DROP TABLE rebuild_durable_erasure_receipts');
+  assert.equal((await erase(request)).status,503);
+  assert.equal((await request(listPath+'?id='+newer)).status,200);
+});
+
+test('erase during inference rejects stale write; flag off blocks recall/erase before queries',async t=>{
+  const {db,request,local}=fixture(t);const id=await create(request);
+  let entered,release;const started=new Promise(resolve=>{entered=resolve;}),hold=new Promise(resolve=>{release=resolve;});
+  const delayed=pass(db,async()=>{entered();await hold;return {response:'No resurrection fixture'};});
+  const job=post(delayed,id,'in-flight');
+  await started;assert.equal((await erase(request)).status,200);release();assert.equal((await job).status,409);
+  assert.equal(local.prepare('SELECT COUNT(*) AS n FROM rebuild_conversation_turns').get().n,0);
+  const disabled=pass({prepare:()=>assert.fail('read while disabled'),batch:()=>assert.fail('write while disabled')},simple,owner,{TRINITY_DURABLE_CHAT_ENABLED:'false'});
+  assert.equal((await search(disabled,{query:'hello'})).status,404);assert.equal((await erase(disabled)).status,404);
+});
