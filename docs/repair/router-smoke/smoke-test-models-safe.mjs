@@ -4,6 +4,8 @@
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const EXPECTED=['neo','oracle','trinity_anderson','jericho','muse','switch','tank','agent_smith','niobe','morpheus','basterix'];
+const HUMAN='basterix';
+const EXPECTED_AI=EXPECTED.filter(id=>id!==HUMAN);
 const stages=['live_test_a_chat','live_test_b_tool','live_test_c_handoff'];
 const aliases={anderson:'trinity_anderson',smith:'agent_smith',naobi:'niobe',orfeus:'morpheus',orpheus:'morpheus'};
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
@@ -30,7 +32,7 @@ export function normalizeRouter(raw){
  if(hasOld===hasNew)fail('unknown, empty or ambiguous router shape');
  const format=hasOld?'legacy-models-registry-v1':'normalized-roles-models-v1';
  const models=new Map(),agents=new Map();
- function addAgent(id,refs){const k=canonical(id);if(!EXPECTED.includes(k)||agents.has(k))fail('unexpected or duplicate agent ID');if(!Array.isArray(refs)||!refs.length||refs.some(x=>!label(x)||!models.has(x)))fail('empty or unknown route model reference');agents.set(k,[...new Set(refs)]);}
+ function addAgent(id,refs,authority){const k=canonical(id);if(!EXPECTED.includes(k)||agents.has(k))fail('unexpected or duplicate role ID');if(!Array.isArray(refs))fail('invalid route references');if(k===HUMAN){if(authority!=='HUMAN_ONLY'||refs.length)fail('Ring 0 must be human only with no model references');agents.set(k,[]);return;}if(authority==='HUMAN_ONLY'||!refs.length||refs.some(x=>!label(x)||!models.has(x)))fail('empty or unknown AI route model reference');agents.set(k,[...new Set(refs)]);}
  if(hasOld){
   if(oldKeys.some(k=>!nonempty(raw[k])))fail('legacy router requires four nonempty sections');
   for(const [k,v] of Object.entries(raw.providers))validateLegacyProvider(k,v);
@@ -45,10 +47,11 @@ export function normalizeRouter(raw){
    for(const ref of [v.primary,...(v.fallbacks||[])])if(!models.has(ref)||deprecated.has(ref)||deprecated.has(models.get(ref)?.slug))fail('unknown or deprecated legacy route target');
   }
   for(const [k,v] of Object.entries(raw.agents)){
+   if(canonical(k)===HUMAN){if(!record(v)||v.authority!=='HUMAN_ONLY'||Object.hasOwn(v,'route')||Object.hasOwn(v,'override_primary'))fail('Ring 0 must be human only without a legacy model route');addAgent(k,[],v.authority);continue;}
    if(!record(v)||!label(v.route)||!Object.hasOwn(raw.routes,v.route))fail('legacy agent route missing');
    const route=raw.routes[v.route],refs=[route.primary,...(route.fallbacks||[])];
    if(v.override_primary!==undefined){if(!label(v.override_primary)||deprecated.has(v.override_primary)||deprecated.has(models.get(v.override_primary)?.slug))fail('invalid legacy override');refs.push(v.override_primary)}
-   addAgent(k,refs);
+   addAgent(k,refs,v.authority);
   }
  }else{
   if(newKeys.some(k=>!nonempty(raw[k]))||typeof raw.version!=='string'||!record(raw.policy))fail('normalized router requires version, policy and nonempty models/roles');
@@ -63,10 +66,10 @@ export function normalizeRouter(raw){
    if(!record(v)||!Array.isArray(v.requested)||!Array.isArray(v.pilot_candidate))fail('invalid normalized role');
    const refs=[...v.requested,...v.pilot_candidate];
    if(refs.some(ref=>denied.has(ref)||denied.has(models.get(ref)?.slug)))fail('deprecated normalized route target');
-   addAgent(k,refs);
+   addAgent(k,refs,v.authority);
   }
  }
- if(agents.size!==EXPECTED.length||EXPECTED.some(k=>!agents.has(k)))fail('exactly 11 expected agent IDs required, no empty gate');
+ if(agents.size!==EXPECTED.length||EXPECTED.some(k=>!agents.has(k)))fail('exactly 11 reviewed role IDs required, including human Ring 0');
  return {format,models,agents};
 }
 function receiptRows(raw){if(Array.isArray(raw)){if(raw.length>0&&raw.every(x=>record(x)&&Array.isArray(x.results)))return raw.flatMap(x=>x.results);return raw}if(record(raw)&&Array.isArray(raw.receipts))return raw.receipts;if(record(raw)&&Array.isArray(raw.results))return raw.results;fail('receipt export shape invalid')}
@@ -82,13 +85,13 @@ export function reviewReceipts(router,raw){
  const rows=receiptRows(raw);if(rows.length>10000)fail('too many receipt rows');
  const eventCounts=new Map(),receiptCounts=new Map();
  for(const r of rows)if(record(r)){if(typeof r.event_id==='string')eventCounts.set(r.event_id,(eventCounts.get(r.event_id)||0)+1);if(typeof r.receipt_id==='string')receiptCounts.set(r.receipt_id,(receiptCounts.get(r.receipt_id)||0)+1)}
- const matrix=EXPECTED.map(agent=>{
+ const matrix=EXPECTED_AI.map(agent=>{
   const accepted=rows.filter(r=>structurallyComplete(r)&&canonical(r.agent_id)===agent&&eventCounts.get(r.event_id)===1&&receiptCounts.get(r.receipt_id)===1);
   const gates=stages.filter(s=>accepted.some(r=>r.check_type===s)),missing=stages.filter(s=>!gates.includes(s));
   return {agent_id:agent,structural_gates:gates,missing_gates:missing,activation_status:missing.length?'BLOCKED_MISSING_OR_INVALID_RECEIPTS':'BLOCKED_EXTERNAL_EVIDENCE_VERIFICATION_REQUIRED'};
  });
  // A local JSON export can be edited. Structural completeness is NEVER proof of actual events.
- return {expectedAgents:EXPECTED.length,structurallyCompleteAgents:matrix.filter(x=>x.missing_gates.length===0).length,
+ return {expectedRoles:EXPECTED.length,expectedAgents:EXPECTED_AI.length,humanAuthority:{role_id:HUMAN,authority:'HUMAN_ONLY',ai_activation_applicable:false},structurallyCompleteAgents:matrix.filter(x=>x.missing_gates.length===0).length,
   independentLiveVerification:false,readyToActivate:0,status:'BLOCKED',matrix};
 }
 function parseArgs(argv){const args={router:'models.router.json',mode:'offline',env:'staging',strict:false,help:false};
@@ -99,7 +102,7 @@ export function run(argv){
  if(a.mode!=='offline'||a.env!=='staging')fail('live/catalog/production unavailable: zero-cost entitlement not verified');
  const router=normalizeRouter(readJSON(a.router));
  const review=a.receipts?reviewReceipts(router,readJSON(a.receipts)):null;
- const report={status:'BLOCKED',scope:'static-router-validation-only',format:router.format,models:router.models.size,agents:router.agents.size,catalogCalls:0,modelCalls:0,activation:review||null,liveVerified:false,readyToActivate:0};
+ const report={status:'BLOCKED',scope:'static-router-validation-only',format:router.format,models:router.models.size,roles:router.agents.size,agents:EXPECTED_AI.length,humanAuthority:'HUMAN_ONLY',catalogCalls:0,modelCalls:0,activation:review||null,liveVerified:false,readyToActivate:0};
  if(a.out)fs.writeFileSync(a.out,JSON.stringify(report,null,2)+'\n',{encoding:'utf8',flag:'wx'});
  console.log(JSON.stringify(report,null,2));return a.strict||a.receipts?2:0;
 }
