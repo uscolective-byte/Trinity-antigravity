@@ -1,3 +1,4 @@
+import { eduReply } from './rebuild-academy-catalog.mjs';
 import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { formatSchoolReply } from './curriculum/self-improvement.mjs';
 import { renderSchoolPage, schoolClientJs } from './rebuild-school-ui.mjs';
@@ -11,6 +12,7 @@ import { publishUSC, serveUSC } from './rebuild-usc-preview.mjs';
 import { uscRetestCommand, publishUSCRetest, serveUSCRetest } from './rebuild-usc-retest.mjs';
 import { calculationReply, clockReply, toolReply } from './rebuild-tools.mjs';
 import { memoryRequest } from './rebuild-memory.mjs';
+import { conversationsRequest, durableMessage, searchConversationHistory, eraseDurableTextMemory } from './rebuild-durable-chat.mjs';
 import { accountProfileScope, accountProfileSummary, handleAccountProfile } from './rebuild-account-profile.mjs';
 import { createOpsTicket, listOpsTickets, decideOpsTicket } from './rebuild-ops-tickets.mjs';
 import { renderOps } from './rebuild-ops-ui.mjs';
@@ -32,6 +34,7 @@ import core from '../../packages/trinity-v2/src/workers/core-v2-candidate.mjs';
 import { codingCommand } from '../../packages/trinity-v2/src/lib/chat-bounds.mjs';
 import { foundation, getLesson, lessonIds, normalizeTrainingHistory, trainingCases } from '../../packages/trinity-v2/src/lib/foundation.mjs';
 
+import { omegaReply } from '../../packages/trinity-v2/src/lib/academy-omega.mjs';
 import { getHandbook, handbookTopic, canonicalOath, academyReply } from '../../packages/trinity-v2/src/lib/rebuild-knowledge.mjs';
 
 const stagingHost = 'auru.dev';
@@ -763,11 +766,21 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     return json({ error: 'invalid-message' }, 400);
   } finally { reader.releaseLock(); }
   if (!input || typeof input !== 'object' || Object.keys(input).some((key) =>
-    !['message', 'history', 'webDraft'].includes(key)) || typeof input.message !== 'string') {
+    !['message', 'history', 'webDraft', 'conversationId'].includes(key)) || typeof input.message !== 'string') {
     return json({ error: 'invalid-message' }, 400);
   }
   if (input.message.length > 4000 || normalizeTrainingHistory(input.history) === null) {
     return json({ error: 'invalid-message' }, 400);
+  }
+  if (Object.hasOwn(input,'conversationId')) {
+    if (env.TRINITY_DURABLE_CHAT_ENABLED !== 'true') return json({error:'durable-chat-disabled'},404);
+    if (env.REBUILD_MODE !== 'access-portal' || url.pathname !== '/api/workspace/chat' ||
+        diagnosticsOnly || legacyOnly || lookupOnly || Object.hasOwn(input,'history') || Object.hasOwn(input,'webDraft')) {
+      return json({error:'invalid-durable-chat-request'},400);
+    }
+    return durableMessage({db:env.OPS_TICKETS,scope,id:input.conversationId,message:input.message,
+      generate:(message,history)=>coreRequest({kind:'chat',message},
+        {...env,VERIFIED_FOUNDING_OWNER:foundingOwnerSession(env,scope),VERIFIED_OWNER_ALIAS:portalOwnerSessionKind(env,scope)==='alias',DURABLE_HISTORY_WORKING:history})});
   }
   const command = input.message.trim();
   if (codingCommand.test(command)) {
@@ -809,7 +822,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
     if (scope && env.REBUILD_MODE === 'access-portal') {
-      const lesson = academyReply(command);
+      const lesson = await omegaReply(command) ?? eduReply(command) ?? academyReply(command);
       if (lesson) return json({status:'handbook-text',...lesson});
     }
   }
@@ -1288,6 +1301,13 @@ export default {
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), false, false, 'repo') : method('POST');
       case '/api/tools/check':
         return request.method === 'POST' ? chat(request, url, env, opsScope(env, verifiedEmail), true) : method('POST');
+      case '/api/workspace/conversations/search':
+      case '/api/workspace/conversations/erase':
+        if (env.TRINITY_DURABLE_CHAT_ENABLED !== 'true' || env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
+        return (path.endsWith('/search') ? searchConversationHistory : eraseDurableTextMemory)(request,url,env.OPS_TICKETS,opsScope(env,verifiedEmail));
+      case '/api/workspace/conversations':
+        if (env.TRINITY_DURABLE_CHAT_ENABLED !== 'true' || env.REBUILD_MODE !== 'access-portal') return json({error:'not-found'},404);
+        return conversationsRequest(request,url,env.OPS_TICKETS,opsScope(env,verifiedEmail));
       case '/api/workspace/chat':
       case '/api/chat':
         if (path === '/api/workspace/chat' && env.REBUILD_MODE !== 'access-portal') {

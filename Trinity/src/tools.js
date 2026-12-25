@@ -1,3 +1,4 @@
+import {requireMediaEnabled,assertJpeg,writeVerifiedMedia} from './media-guard.js';
 import {createJob,dispatcherStepSchema} from './jobs.js';
 import {pcRunPayload} from './pc-run-payload.js';
 import {verifyDriveFile} from './google-drive-reader.js';
@@ -802,6 +803,7 @@ export async function runTool(env, agent, name, input, executionContext={}) {
         _evidence:{effect:'plan',actions:['generate_image_preview'],receipt_id:previewId}
       };
     }
+    requireMediaEnabled(env);
     const imageInput={prompt:args.prompt};if(args.seed!==undefined)imageInput.seed=args.seed;
     const generated=await env.AI.run(model,imageInput);
     let bytes;
@@ -809,9 +811,9 @@ export async function runTool(env, agent, name, input, executionContext={}) {
     else if(generated instanceof Uint8Array)bytes=generated;
     else if(generated instanceof ArrayBuffer)bytes=new Uint8Array(generated);
     else throw new Error('Model obrázka vrátil neznámy formát.');
-    if(!bytes.length||bytes.length>12_000_000)throw new Error('Obrázok má neplatnú veľkosť.');
+    assertJpeg(bytes);
     const id=crypto.randomUUID(),key=`media/images/${id}.jpg`;
-    await env.ARTIFACTS.put(key,bytes,{httpMetadata:{contentType:'image/jpeg'},customMetadata:{model,prompt:args.prompt.slice(0,500)}});
+    await writeVerifiedMedia(env,key,bytes,'image/jpeg',{model,prompt:args.prompt.slice(0,500)});
     return {id,type:'image',model,url:`/api/assistant/media/images/${id}`,prompt:args.prompt,_evidence:{effect:'create',actions:['generate_image'],receipt_id:id}};
   }
   if(name==='analyze_text'){const words=args.text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[];return {characters:[...args.text].length,words:words.length,sentences:args.text.trim()?args.text.split(/[.!?]+/).filter(x=>x.trim()).length:0,reading_minutes:Math.ceil(words.length/200)};}
@@ -1879,8 +1881,8 @@ export const TOOL_HELP={
   commodity_desk:'Zobrazí komoditné dáta, simulované pozície, hotovosť a PnL. Argumenty: {strategy?:conservative|balanced|growth|aggressive}',
   commodity_trade:'Zapíše nákup alebo predaj do simulovaného portfólia a môže pripraviť SEPA podklady. Príkaz brokerovi neposiela. Argumenty: {symbol:string, side:buy|sell, quantity?:number, amount_eur?:number, sell_all?:boolean, price?:number, thesis?:string}',
   commodity_auto_invest:'Vyhodnotí komodity a zapíše simulované nákupy a predaje do portfólia. Argumenty: {strategy?:conservative|balanced|growth|aggressive, budget_eur?:number, sector?:string, auto_take_profit?:boolean, max_trades?:number}',
-  generate_music:'Vytvorí a skomponuje skutočnú prehrávateľnú hudobnú skladbu (.wav 16-bit PCM s akordmi, basou, melódiou a bicími) v R2 archíve: {prompt:string, title?:string, genre?:synthwave|ambient|cinematic|lofi|techno|orchestral, bpm?:60..160, duration_sec?:4..24}',
-  generate_video:'Vygeneruje skutočné prehrávateľné 16:9 WebM video (VP8 stream + sprievodný storyboard a kino v R2): {prompt:string, title?:string, style?:cyberpunk|cinematic|business|space|nature|abstract, duration_sec?:8..60, scenes_count?:3..8}',
+  generate_music:'Nedostupné: vyžaduje napojený Sound plugin; bez lokálnej syntézy',
+  generate_video:'Vygeneruje iba dokončený výstup video providera po schválení nákladov (WebM, overenie uloženia; bez simulovaného fallbacku): {prompt:string, title?:string, style?:cyberpunk|cinematic|business|space|nature|abstract, duration_sec?:8..60, scenes_count?:3..8}',
   generate_presentation:'Vytvorí profesionálnu 16:9 interaktívnu prezentáciu (HTML5 Slide Deck s ovládaním šípkami) + tlačový PDF dokument v R2 archíve: {topic:string, title?:string, subtitle?:string, audience?:string, theme?:midnight-tech|cyber-gold|emerald-growth|clean-light|royal-violet, slides_count?:4..10, key_points?:string[]}',
   generate_creative_pack:'Vytvorí kreatívny vizuálny balík (infografiku, kampaň pre sociálne siete, storyboard alebo brand kit) v R2 archíve: {prompt:string, title?:string, pack_type?:infographic|social_pack|storyboard|brand_kit, theme?:midnight-tech|cyber-gold|emerald-growth|clean-light|royal-violet}',
   cloudflare_manage:'Spravuje a riadi Cloudflare Edge infraštruktúru (Read & Write: Workers, D1, KV, R2, DNS zóny, vytváranie a úprava DNS záznamov, premazanie cache): {action:status|list_dns_zones|create_dns_record|update_dns_record|delete_dns_record|purge_cache|list_workers, zoneId?:string, accountId?:string, type?:string, name?:string, content?:string, ttl?:number, proxied?:boolean, recordId?:string}',

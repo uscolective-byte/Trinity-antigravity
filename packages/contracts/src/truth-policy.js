@@ -5,6 +5,7 @@
  * @license Sovereign Irrevocable Covenant
  */
 import { TapSovereignSigner } from './tap-signer.js';
+import { inspectEvidence } from './evidence-safety.js';
 
 export class TruthPolicyViolation extends Error {
   constructor(code, details) {
@@ -26,11 +27,14 @@ export class TruthAssertionEngine {
     }
     const { toolName, exitCode, stdout = '', stderr = '', rawOutput = '' } = executionResult;
 
+    const unsafe = inspectEvidence({toolName, exitCode, stdout, stderr, rawOutput});
+    if (unsafe) throw new TruthPolicyViolation(unsafe, 'Execution report omitted for security.');
+
     // 1. Invariant: Nulový návratový kód
     if (exitCode !== 0) {
       throw new TruthPolicyViolation(
         'NON_ZERO_EXIT_CODE',
-        `Nástroj ${toolName} zlyhal s kódom ${exitCode}. Chybový výstup: ${stderr || 'Neznáma chyba'}`
+        'Execution reported a nonzero exit code.'
       );
     }
 
@@ -48,7 +52,7 @@ export class TruthAssertionEngine {
       if (pattern.test(contentToCheck)) {
         throw new TruthPolicyViolation(
           'PLACEHOLDER_DETECTED',
-          `Výstup nástroja ${toolName} obsahuje zakázaný neúplný kód alebo placeholdery: ${pattern}`
+          'Execution contained a prohibited placeholder.'
         );
       }
     }
@@ -99,7 +103,7 @@ export class TruthAssertionEngine {
       return result.results;
     } catch (err) {
       if (err instanceof TruthPolicyViolation) throw err;
-      throw new TruthPolicyViolation('D1_QUERY_FAILED', err.message);
+      throw new TruthPolicyViolation('D1_QUERY_FAILED', 'Database state could not be verified.');
     }
   }
 }

@@ -6,12 +6,14 @@
  * @description Module practical-skills.js (Trinity/src/practical-skills.js) in the TRINITY OMNI-CORE ecosystem.
  */
 import {z} from 'zod';
+import {convertNumberBase,convertNumberBaseSchema} from './number-base.js';
 
 const isoDate=z.string().regex(/^\d{4}-\d{2}-\d{2}$/,'Use date format YYYY-MM-DD.');
 const shortText=z.string().max(100000);
 const delimiter=z.enum([',',';',"\t",'|']).default(',');
 
 export const PRACTICAL_TOOL_SCHEMAS={
+  convert_number_base:convertNumberBaseSchema,
   date_math:z.object({operation:z.enum(['add_days','difference_days','business_days']),start:isoDate,end:isoDate.optional(),days:z.number().int().min(-36500).max(36500).optional()}).strict(),
   timezone_convert:z.object({datetime:z.string().min(10).max(80),from_timezone:z.string().min(1).max(80).default('UTC'),to_timezone:z.string().min(1).max(80)}).strict(),
   statistics:z.object({values:z.array(z.number().finite()).min(1).max(10000),percentile:z.number().min(0).max(100).optional()}).strict(),
@@ -42,6 +44,7 @@ export const PRACTICAL_TOOL_SCHEMAS={
 export const PRACTICAL_TOOL_NAMES=Object.freeze(Object.keys(PRACTICAL_TOOL_SCHEMAS));
 
 export const PRACTICAL_TOOL_HELP={
+  convert_number_base:'Exact BigInt integer conversion bases 2–36: {value:string,from_base:integer,to_base:integer,bit_width?:integer|null,twos_complement?:boolean,uppercase?:boolean}. Optional matching 0b/0o/0x prefix and underscores between digits. Plain bit_width is output digit width, excludes sign; twos_complement encodes signed input into fixed-width binary only. Returns exact decimal and result strings.',
   date_math:'Computes dates, day differences, and business days: {operation:add_days|difference_days|business_days,start:YYYY-MM-DD,end?,days?}',
   timezone_convert:'Converts timestamps between IANA timezones: {datetime,from_timezone?,to_timezone}',
   statistics:'Computes min, max, mean, median, standard deviation, and percentile: {values:number[],percentile?:0-100}',
@@ -125,6 +128,7 @@ const safeField=field=>{if(!field||['__proto__','prototype','constructor'].inclu
 
 export function runPracticalTool(name,args){
   if(!PRACTICAL_TOOL_NAMES.includes(name))return undefined;
+  if(name==='convert_number_base')return convertNumberBase(args);
   if(name==='date_math'){
     const start=parseDate(args.start);
     if(args.operation==='add_days'){if(args.days===undefined)throw new Error('add_days requires days.');start.setUTCDate(start.getUTCDate()+args.days);return {date:start.toISOString().slice(0,10),days:args.days};}

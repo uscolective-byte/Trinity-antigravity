@@ -1,3 +1,6 @@
+import { rebuildAcademyCatalog } from './rebuild-academy-catalog.mjs';
+import { OMEGA_CATALOG } from '../../packages/trinity-v2/src/lib/academy-omega-catalog.mjs';
+import { OMEGA_MODULES } from '../../packages/trinity-v2/src/lib/academy-omega.mjs';
 import {
   SCHOOL_DOMAINS,
   SELF_IMPROVEMENT_RULES,
@@ -194,6 +197,14 @@ export function renderSchoolPage(prefix = '') {
     <a href="${esc(prefix)}/ops">Prevádzka a schvaľovanie</a>
   </nav>
   <h1>Škola &amp; Tréning Trinity</h1>
+  <section class="switch-card"><h2>EDU · 48 lessons</h2><p>Four existing educational tracks · 480 planned minutes. No verified completions.</p>
+  ${[...new Set(rebuildAcademyCatalog().lessons.map(l=>l.track))].map(track=>`<details><summary>${esc(track)}</summary><ul>${rebuildAcademyCatalog().lessons.filter(l=>l.track===track).map(l=>`<li><code>/academy edu ${esc(l.id)}</code> · ${esc(l.title)}</li>`).join('')}</ul></details>`).join('')}
+  </section>
+  <section class="switch-card"><h2>Academy Ω · 50 advanced exercises</h2>
+  <p>Choose an exercise by copying its command into Workspace chat. Selection only; no automatic inference, schedule, or score.</p>
+  <p><code>/academy omega daily</code> · Five proposed exercises, existing quotas unchanged.</p>
+  ${Object.entries(OMEGA_MODULES).map(([m,title])=>`<details><summary>${esc(title)}</summary><ul>${OMEGA_CATALOG.filter(x=>x.id.startsWith(m)).map(x=>`<li><code>/academy omega ${esc(x.id)}</code> · ${esc(x.task)}</li>`).join('')}</ul></details>`).join('')}
+  </section>
   <p>Centrálne miesto pre všetky dáta školy, pravidlá uvažovania (metafyzika, kódovanie, robotika, psychológia) a tvoje vlastné témy, ktoré sa má Trinity učiť.</p>
 
   <section class="switch-card">

@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import {handleUSWLogoUpload,serveUSWLogo,INTAKE_PATH,READ_PATH} from '../../../Trinity/src/rebuild-usw-assets.mjs';
+const asset=new Uint8Array(await readFile(process.env.TRINITY_TEST_LOGO_PATH||new URL('./10075.png',import.meta.url)));
+const now=Date.now(),proof={provider:'cloudflare',account:'Basterix31',checkedAt:now,products:{r2:{hardZeroIncrementalCost:true},workers:{hardZeroIncrementalCost:true}}};
+const approved={ownerVerified:true,zeroCostProof:proof};
+function bucket(){let content=null;return {calls:[],async put(key,bytes,opts){this.calls.push('put');assert.equal(opts.onlyIf.get('If-None-Match'),'*');if(content)return null;content=bytes.slice();return{}},async get(){this.calls.push('get');if(!content)return null;return {size:content.length,arrayBuffer:async()=>content.slice().buffer}},tamper(){content[500]^=1}}}
+const request=(body=asset,{origin='https://auru.space',path=INTAKE_PATH,method='POST',type='image/png'}={})=>new Request('https://auru.space'+path,{method,headers:{origin,'content-type':type},...(method==='POST'?{body}: {})});
+const get=()=>new Request('https://auru.dev'+READ_PATH);
+test('default deny before R2 calls',async()=>{const b=bucket();assert.equal((await handleUSWLogoUpload(request(),b)).status,403);assert.deepEqual(b.calls,[])});
+test('Standard or insufficient proof rejected before R2',async()=>{const b=bucket();const r=await handleUSWLogoUpload(request(),b,{ownerVerified:true,zeroCostProof:{...proof,products:{r2:{hardZeroIncrementalCost:false},workers:{hardZeroIncrementalCost:true}}}});assert.equal(r.status,503);assert.deepEqual(b.calls,[])});
+test('expired proof rejected',async()=>{const b=bucket();assert.equal((await handleUSWLogoUpload(request(),b,{...approved,zeroCostProof:{...proof,checkedAt:now-600000}})).status,503);assert.deepEqual(b.calls,[])});
+test('cross origin denied',async()=>{const b=bucket();assert.equal((await handleUSWLogoUpload(request(asset,{origin:'https://example.com'}),b,approved)).status,403);assert.deepEqual(b.calls,[])});
+test('incorrect mime type rejected',async()=>{const b=bucket();assert.equal((await handleUSWLogoUpload(request(asset,{type:'image/jpeg'}),b,approved)).status,415);assert.deepEqual(b.calls,[])});
+test('same-sized tampered PNG rejected',async()=>{const b=bucket();const changed=asset.slice();changed[500]^=1;assert.equal((await handleUSWLogoUpload(request(changed),b,approved)).status,400);assert.deepEqual(b.calls,[])});
+test('incorrect size rejected',async()=>{const b=bucket();assert.equal((await handleUSWLogoUpload(request(asset.slice(0,100)),b,approved)).status,400);assert.deepEqual(b.calls,[])});
+test('owner-approved fixture writes and reads byte-identical logo',async()=>{const b=bucket();const r=await handleUSWLogoUpload(request(),b,approved);assert.equal(r.status,200);assert.equal((await r.json()).receipt.readbackVerified,true);assert.deepEqual(b.calls,['put','get']);const served=await serveUSWLogo(get(),b,approved);assert.equal(served.status,200);assert.deepEqual(new Uint8Array(await served.arrayBuffer()),asset)});
+test('conditional replay verifies without overwrite',async()=>{const b=bucket();await handleUSWLogoUpload(request(),b,approved);const r=await handleUSWLogoUpload(request(),b,approved);assert.equal((await r.json()).state,'existing-asset-verified')});
+test('read route denies unauthenticated owner',async()=>{const b=bucket();assert.equal((await serveUSWLogo(get(),b,{zeroCostProof:proof})).status,403);assert.deepEqual(b.calls,[])});
+test('stored corruption blocks serving',async()=>{const b=bucket();await handleUSWLogoUpload(request(),b,approved);b.tamper();assert.equal((await serveUSWLogo(get(),b,approved)).status,404)});
+test('no URL on readback failure',async()=>{const b=bucket();b.get=async()=>null;const r=await handleUSWLogoUpload(request(),b,approved);assert.equal(r.status,503);assert.equal((await r.json()).previewAssetUrl,undefined)});

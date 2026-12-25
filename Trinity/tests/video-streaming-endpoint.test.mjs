@@ -73,58 +73,7 @@ function createMockEnv() {
   return { ARTIFACTS, DB };
 }
 
-test('video streaming: generates real WebM binary and serves with correct video headers and range support', async () => {
-  const env = createMockEnv();
-  const actor = { email: 'basterix@auru.space' };
-
-  // 1. Generate video
-  const creation = await generateVideoCreation(env, actor, {
-    prompt: 'Generovanie autonómneho videa pre Trinity Cloud',
-    title: 'Trinity Native Video',
-    style: 'cyberpunk',
-    duration_sec: 12,
-    scenes_count: 3
-  });
-
-  assert.equal(creation.ok, true);
-  assert.equal(creation.mime_type, 'video/webm');
-  assert.ok(creation.size_bytes > 0);
-  assert.equal(creation.video_url, `/api/assistant/media/video/${creation.id}`);
-
-  // 2. Verify stored in R2
-  const r2Obj = await env.ARTIFACTS.get(`media/video/${creation.id}.webm`);
-  assert.ok(r2Obj, 'Video stored in R2 under media/video/${id}.webm');
-  assert.equal(r2Obj.httpMetadata?.contentType, 'video/webm');
-
-  // Verify EBML Header: 0x1A 0x45 0xDF 0xA3
-  const bytes = r2Obj.body;
-  assert.equal(bytes[0], 0x1a);
-  assert.equal(bytes[1], 0x45);
-  assert.equal(bytes[2], 0xdf);
-  assert.equal(bytes[3], 0xa3);
-
-  // 3. Test Range request simulation
-  const rangeObj = await env.ARTIFACTS.get(`media/video/${creation.id}.webm`, {
-    range: new Headers({ Range: 'bytes=0-100' })
-  });
-  assert.ok(rangeObj.range, 'Range is properly detected and processed');
-});
-
-test('tools.js: generate_video produces ready-to-stream WebM with Truth Policy receipt', async () => {
-  const env = createMockEnv();
-  const agent = { id: 'sentinel', name: 'AURA_SENTINEL' };
-
-  const res = await runTool(env, agent, 'generate_video', {
-    prompt: 'Kinematografická vizualizácia Tetrakis ekosystému',
-    title: 'Tetrakis Sovereign Video',
-    style: 'cinematic',
-    duration_sec: 16
-  });
-
-  assert.equal(res.ok, true);
-  assert.equal(res.mime_type, 'video/webm');
-  assert.equal(res._evidence?.action, 'create_file');
-  assert.ok(res.video_url.includes('/api/assistant/media/video/'));
-  assert.ok(res.download_url.includes('download=1'));
-  assert.ok(res.size_bytes > 0);
+test('video provider absent: no native placeholder or success receipt',async()=>{
+  const env={...createMockEnv(),MEDIA_GENERATION_ENABLED:'true'};
+  await assert.rejects(generateVideoCreation(env,{email:'basterix@auru.space'},{prompt:'Unavailable provider check',style:'cyberpunk'}),/MEDIA_BLOCKED/);
 });

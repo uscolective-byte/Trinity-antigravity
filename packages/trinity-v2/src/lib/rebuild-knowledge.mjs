@@ -135,7 +135,7 @@ function labReply(args){
 export function academyReply(command) {
   const clean=command.trim().toLowerCase();
   if (clean === '/academy' || clean === '/skola') return {
-    text:'Trinity Academy · Štúdium, praktické skúšky a meranie výsledkov.\n'+academyTopics.map(k=>'/academy '+k+' — '+academy[k].title).join('\n')+'\nPokročilé úlohy: /academy lab\nSkúška: /academy quiz quantum; odpoveď: /academy answer quantum B.\nNejde o pretrénovanie váh modelu ani o potvrdené zvládnutie učiva.',
+    text:'Trinity Academy · Štúdium, praktické skúšky a meranie výsledkov.\n'+academyTopics.map(k=>'/academy '+k+' — '+academy[k].title).join('\n')+'\nPokročilé úlohy: /academy lab; Ω: /academy omega\nSkúška: /academy quiz quantum; odpoveď: /academy answer quantum B.\nNejde o pretrénovanie váh modelu ani o potvrdené zvládnutie učiva.',
     source:{kind:'academy-curriculum',revision:'academy-v1'},actionReceipts:[],
   };
   const theta=/^\/quantum-angle\s+([-+]?(?:\d{1,3}(?:\.\d{1,6})?|\.\d{1,6}))$/u.exec(clean);

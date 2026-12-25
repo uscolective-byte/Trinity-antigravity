@@ -11,7 +11,7 @@ const mainChatBindings = [
 ];
 
 const unifiedPortalBindings = [...mainChatBindings.filter(name => name !== 'CHAT_MEMORY'),
-  'OPS_TICKETS', 'REVIEWED_KNOWLEDGE',
+  'OPS_TICKETS', 'REVIEWED_KNOWLEDGE', 'TRINITY_DURABLE_CHAT_ENABLED',
 ];
 
 const isProduction = url => url.origin === 'https://' + productionHost;

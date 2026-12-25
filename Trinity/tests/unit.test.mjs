@@ -20,9 +20,10 @@ import {PLUGINS} from '../src/plugins.js';
 import {PRACTICAL_TOOL_NAMES,PRACTICAL_TOOL_SCHEMAS,runPracticalTool} from '../src/practical-skills.js';
 import {studioGenerationPlan} from '../src/studio.js';
 test('46 unique agents including Gemini GEM in nine departments',()=>{assert.equal(AGENTS.length,46);assert.equal(new Set(AGENTS.map(a=>a.id)).size,46);assert.equal(new Set(AGENTS.map(a=>a.cluster)).size,9);});
-test('25 practical skills are installed as real tools for every Trinity role',()=>{assert.equal(PRACTICAL_TOOL_NAMES.length,25);assert.equal(new Set(PRACTICAL_TOOL_NAMES).size,25);assert.ok(PRACTICAL_TOOL_NAMES.every(name=>PLUGINS.some(plugin=>plugin.tools.includes(name))));assert.ok(AGENTS.every(agent=>PRACTICAL_TOOL_NAMES.every(name=>agent.tools.includes(name))));});
-test('all 25 practical skill implementations execute real bounded work',()=>{
+test('26 practical skills are installed as real tools for every Trinity role',()=>{assert.equal(PRACTICAL_TOOL_NAMES.length,26);assert.equal(new Set(PRACTICAL_TOOL_NAMES).size,26);assert.ok(PRACTICAL_TOOL_NAMES.every(name=>PLUGINS.some(plugin=>plugin.tools.includes(name))));assert.ok(AGENTS.every(agent=>PRACTICAL_TOOL_NAMES.every(name=>agent.tools.includes(name))));});
+test('all 26 practical skill implementations execute real bounded work',()=>{
   const cases=[
+    ['convert_number_base',{value:'-21',from_base:10,to_base:2,bit_width:8,twos_complement:true},result=>assert.deepEqual([result.decimal_exact,result.result],['-21','11101011'])],
     ['date_math',{operation:'add_days',start:'2026-01-01',days:2},result=>assert.equal(result.date,'2026-01-03')],
     ['timezone_convert',{datetime:'2026-01-01T12:00:00Z',to_timezone:'Europe/Bratislava'},result=>assert.equal(result.utc,'2026-01-01T12:00:00.000Z')],
     ['statistics',{values:[1,2,3,4]},result=>assert.equal(result.median,2.5)],
@@ -49,7 +50,8 @@ test('all 25 practical skill implementations execute real bounded work',()=>{
     ['improvement_plan',{goal:'Zlepšiť obchodný postup',evidence:['Test ukázal chýbajúci krok'],tests:['npm test'],production_change:true},result=>assert.equal(result.production_approval_required,true)],
     ['geometry',{shape:'circle',radius:2},result=>assert.equal(result.area,Math.PI*4)]
   ];
-  assert.equal(cases.length,25);
+  assert.equal(cases.length,26);
+  assert.deepEqual(new Set(cases.map(([name])=>name)),new Set(PRACTICAL_TOOL_NAMES));
   for(const [name,input,verify] of cases)verify(runPracticalTool(name,PRACTICAL_TOOL_SCHEMAS[name].parse(input)));
 });
 test('AI Studio settings create real provider fallback and quality plans',()=>{assert.deepEqual(studioGenerationPlan('gemini','fast',{}),{maxTokens:3600,directive:'Uprednostni čistú menšiu stránku a rýchle vytvorenie.',providers:['gemini','workers-ai']});const high=studioGenerationPlan('auto','high',{OLLAMA_SECRET:{}});assert.equal(high.maxTokens,8000);assert.deepEqual(high.providers,['ollama','workers-ai']);});
@@ -74,8 +76,15 @@ test('admin system action waits for a completed receipt instead of claiming succ
 test('device keys cannot masquerade as Ollama API keys',async()=>assert.rejects(getOllamaKey({OLLAMA_API_KEY:'ssh-ed25519 public'})));
 test('tool allowlist rejects arbitrary execution',async()=>assert.rejects(runTool({},AGENTS[0],'shell',{command:'whoami'})));
 test('PC operator tools require server-verified admin context',async()=>assert.rejects(runTool({},AGENTS.find(a=>a.id==='orchestrator'),'pc_system_info',{}),/admin režime/));
-test('image generation stores a real artifact and returns a private media URL',async()=>{let stored;const env={AI:{run:async()=>({image:Buffer.from('jpeg-bytes').toString('base64')})},ARTIFACTS:{put:async(key,value,options)=>{stored={key,value,options};}},DB:{prepare:()=>({bind(){return this;},first:async()=>({installed:1,enabled:1})})}};const result=await runTool(env,AGENTS.find(a=>a.id==='orchestrator'),'generate_image',{prompt:'hviezdna hmlovina'});assert.match(result.url,/^\/api\/assistant\/media\/images\/[0-9a-f-]{36}$/);assert.match(stored.key,/^media\/images\//);assert.equal(stored.options.httpMetadata.contentType,'image/jpeg');});
-test('clear image request bypasses text inference and returns a real image',async()=>{let calls=0;const rows=[{id:'images',version:'1.0.0',installed:1,enabled:1}];const env={AI:{run:async()=>{calls++;return {image:Buffer.from('jpeg-bytes').toString('base64')};}},ARTIFACTS:{put:async()=>{}},DB:{prepare:()=>({bind(){return this;},all:async()=>({results:rows}),first:async()=>({installed:1,enabled:1})})}};const result=await runAgent(env,'orchestrator','Trinity, vygeneruj mi fotku teba');assert.equal(calls,1);assert.match(result.text,/!\[Vytvorený obrázok\]\(\/api\/assistant\/media\/images\//);assert.equal(result.tool_log[0].tool,'generate_image');});
+// Synthetic marker-only bytes; not an actual decoded photograph or live provider claim.
+const mediaFixture = Uint8Array.from([255,216,255,192,0,8,8,0,1,0,1,1,255,218,0,0,255,217]);
+function mediaFixtureEnv(){
+  let calls=0,stored;
+  const rows=[{id:'images',version:'1.0.0',installed:1,enabled:1}];
+  return {env:{AI:{run:async()=>{calls++;return mediaFixture;}},ARTIFACTS:{put:async(key,value,options)=>{stored={key,value,options};},get:async key=>key===stored?.key?{httpMetadata:stored.options.httpMetadata,arrayBuffer:async()=>stored.value.buffer}:null},DB:{prepare:()=>({bind(){return this;},all:async()=>({results:rows}),first:async()=>({installed:1,enabled:1})})}},calls:()=>calls,stored:()=>stored};
+}
+test('image generation denies by default and stores an opted-in structural fixture with readback',async()=>{const f=mediaFixtureEnv(),agent=AGENTS.find(a=>a.id==='orchestrator');const input={prompt:'hviezdna hmlovina'};await assert.rejects(runTool(f.env,agent,'generate_image',input),/MEDIA_BLOCKED/);assert.equal(f.calls(),0);assert.equal(f.stored(),undefined);f.env.MEDIA_GENERATION_ENABLED='true';const result=await runTool(f.env,agent,'generate_image',input);assert.match(result.url,/^\/api\/assistant\/media\/images\/[0-9a-f-]{36}$/);assert.match(f.stored().key,/^media\/images\//);assert.equal(f.stored().options.httpMetadata.contentType,'image/jpeg');assert.equal(f.calls(),1);});
+test('clear image request denies by default; opted-in fixture bypasses text inference',async()=>{const f=mediaFixtureEnv();const task='Trinity, vygeneruj mi fotku teba';await assert.rejects(runAgent(f.env,'orchestrator',task),/MEDIA_BLOCKED/);assert.equal(f.calls(),0);f.env.MEDIA_GENERATION_ENABLED='true';const result=await runAgent(f.env,'orchestrator',task);assert.equal(f.calls(),1);assert.match(result.text,/!\[Vytvorený obrázok\]\(\/api\/assistant\/media\/images\//);assert.equal(result.tool_log[0].tool,'generate_image');});
 test('actual inference result, not placeholder',async()=>{const result=await runAgent({AI:{run:async()=>({response:'Overená skúšobná odpoveď'})}},'writer','Napíš vetu');assert.equal(result.text,'Overená skúšobná odpoveď');assert.equal(result.agent_id,'writer');});
 test('structured Workers AI response is normalized',async()=>{const result=await runAgent({AI:{run:async()=>({response:{answer:'Štruktúrovaná odpoveď'}})}},'writer','Napíš vetu');assert.equal(result.text,'Štruktúrovaná odpoveď');});
 test('Workers AI Responses API output is normalized',()=>{assert.equal(extractModelText({output_text:'Trinity odpovedá.'}),'Trinity odpovedá.');assert.equal(extractModelText({output:[{content:[{type:'output_text',text:'Hotovo.'}]}]}),'Hotovo.');});

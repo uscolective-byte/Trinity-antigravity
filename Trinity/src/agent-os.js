@@ -1,5 +1,6 @@
 import {services} from './agent-services.js';
 import {HttpError,readJSON} from './security.js';
+import {NEO_SENSEI} from './neo-sensei.mjs';
 
 export const AGENT_OS_VERSION=2;
 export const AGENT_OS_EXPANDED_VERSION=3;
@@ -32,7 +33,7 @@ function allocation(index,version=AGENT_OS_VERSION){
   return {count:coloniesPerService*slotsPerColony,colonies};
 }
 const blocked={approve:false,send_external:false,pay:false,deploy:false,execute:false};
-const neo={id:'neo',name:'Neo',cluster:'development',role:'Coding master. Vedie zasadnutia, navrhuje a aplikuje zlepšenia v schválenom rozsahu.'};
+const neo=NEO_SENSEI;
 
 export function withCoordinator(registry){
   return registry.some(a=>a.id==='neo') ? registry : [...registry,neo];

@@ -30,18 +30,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          node --test tests/rotate-documentation.test.mjs
+          node --test tests/rotate-documentation.test.mjs tests/check-documentation-retention.test.mjs
           node scripts/sync-release-docs.mjs --check
-          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && ! "$BASE_SHA" =~ ^0{40}$ ]]; then
-            node scripts/rotate-documentation.mjs --base "$BASE_SHA" --check
-            # Every product-code change must carry a maintained documentation change.
-            if git diff --name-only --diff-filter=ACMRT "$BASE_SHA" -- Trinity/src packages/trinity-v2/src | grep -q .; then
-              if ! git diff --name-only --diff-filter=ACMRT "$BASE_SHA" -- '*.md' | grep -Ev '^(\.|Archive/)|(^|/)AGENTS\.md$' | grep -q .; then
-                echo 'Product code changed without an active documentation update.' >&2
-                exit 1
-              fi
-            fi
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0{40}$ ]]; then
+            BASE_SHA="$(git rev-parse --verify HEAD^ 2>/dev/null || git rev-parse HEAD)"
           fi
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          node scripts/check-documentation-retention.mjs --base "$BASE_SHA"
 
       - name: Install dependencies
         run: |

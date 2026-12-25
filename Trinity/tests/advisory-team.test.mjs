@@ -37,5 +37,6 @@ test('Anderson uses local campaign arithmetic and never dispatches a payment',as
  assert.deepEqual(result.actionReceipts,[]);
  assert.match((await run('0 0 0')).text,/neurčené/);
  assert.match((await run('1 -1 3')).text,/Použi/);
- assert.match(await advisoryTeam('/agent anderson Navrhni robot',m=>m),/Trinity Anderson/);
+ const draft=await advisoryTeam('/agent anderson Navrhni robot',m=>{assert.match(m,/Trinity Anderson/);return Response.json({status:'generated-text',text:'Advisory design.',verifiedAction:false,actionReceipts:[]});});
+ assert.equal((await draft.json()).source.state,'draft');
 });

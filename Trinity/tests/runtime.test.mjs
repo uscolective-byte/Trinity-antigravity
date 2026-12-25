@@ -211,7 +211,17 @@ test('Gemini project control trusts the authenticated admin request without dupl
 test('provider diagnostics persist a safe last-check receipt for Settings',async()=>{const tested=await req('/api/ops/providers/test',{provider:'workers-ai'});assert.equal(tested.status,200,await tested.clone().text());const receipt=await tested.json();assert.equal(receipt.status,'verified');assert.equal(receipt.provider,'workers-ai');assert.ok(receipt.latency_ms>=0);const providers=await(await req('/api/assistant/ai-providers')).json();const workers=providers.items.find(item=>item.id==='workers-ai');assert.equal(workers.last_check.status,'verified');assert.equal(workers.last_check.error,null);assert.equal(JSON.stringify(workers).includes(key),false);});
 test('admin wallet simulates deposits and payments without real money',async()=>{let wallet=await(await req('/api/assistant/wallet',{type:'deposit',amount:20,note:'runtime'})).json();assert.equal(wallet.balance,20);assert.equal(wallet.real_money,false);wallet=await(await req('/api/assistant/wallet',{type:'send',amount:5,recipient:'Test recipient'})).json();assert.equal(wallet.balance,15);assert.equal(wallet.transactions[0].status,'simulated');assert.equal((await req('/api/assistant/wallet',{type:'withdrawal',amount:100})).status,409);});
 test('paper portfolio records simulated trades and rejects overselling',async()=>{const createdResponse=await req('/api/assistant/trading/portfolios',{name:'Runtime paper',base_currency:'EUR',starting_cash:10000,max_position_pct:20,max_drawdown_pct:15});assert.equal(createdResponse.status,201,await createdResponse.clone().text());const portfolio=await createdResponse.json();const bought=await req(`/api/assistant/trading/portfolios/${portfolio.id}/trades`,{symbol:'TEST',asset_type:'stock',side:'buy',quantity:10,price:100,fee:5,executed_at:'2026-10-06T10:00:00Z',thesis:'runtime',source:'test'});assert.equal(bought.status,201,await bought.clone().text());assert.equal((await bought.json()).summary.equity,9995);const quote=await req('/api/assistant/trading/quotes',{symbol:'TEST',currency:'EUR',price:110,as_of:'2026-10-06T11:00:00Z',source:'test'});assert.equal(quote.status,200);const read=await(await req('/api/assistant/trading/portfolios/'+portfolio.id)).json();assert.equal(read.summary.equity,10095);assert.equal(read.summary.paper_only,true);const oversell=await req(`/api/assistant/trading/portfolios/${portfolio.id}/trades`,{symbol:'TEST',asset_type:'stock',side:'sell',quantity:11,price:110,fee:0,executed_at:'2026-10-06T12:00:00Z',thesis:'runtime',source:'test'});assert.equal(oversell.status,409);});
-test('image plugin creates and serves a private image artifact',async()=>{const result=await(await req('/api/ops/plugins/images/test',{})).json();assert.equal(result.status,'verified');assert.match(result.details.url,/\/api\/assistant\/media\/images\//);const image=await req(result.details.url);assert.equal(image.status,200);assert.match(image.headers.get('content-type'),/image\/jpeg/);});
+test('image plugin fails closed without opt-in; existing private fixture is served only to authorized user',async()=>{
+ const denied=await req('/api/ops/plugins/images/test',{});const result=await denied.json();
+ assert.ok(denied.status>=400);assert.notEqual(result.status,'verified');assert.equal(result.details?.url,undefined);
+ const id=crypto.randomUUID(),path='/api/assistant/media/images/'+id;
+ // Marker-only synthetic bytes test storage and authorization; not a generated photograph.
+ const bytes=Uint8Array.from([255,216,255,192,0,8,8,0,1,0,1,1,255,218,0,0,255,217]);
+ const bucket=await mf.getR2Bucket('ARTIFACTS','trinity');
+ await bucket.put('media/images/'+id+'.jpg',bytes,{httpMetadata:{contentType:'image/jpeg'}});
+ assert.equal((await req(path,undefined,false)).status,401);
+ const image=await req(path);assert.equal(image.status,200);assert.match(image.headers.get('content-type'),/image\/jpeg/);assert.deepEqual(new Uint8Array(await image.arrayBuffer()),bytes);
+});
 test('Trinity 2 multimodal and voice APIs return verified results',async()=>{
   const vision=await req('/api/assistant/media/analyze-image',{image:'data:image/png;base64,aGVsbG8=',prompt:'Čo je na obrázku?'});assert.equal(vision.status,200,await vision.clone().text());assert.equal((await vision.json()).text,'TEST_MODEL_RESULT');
   const transcript=await req('/api/assistant/media/transcribe',{audio:'data:audio/webm;base64,aGVsbG8=',language:'sk'});assert.equal(transcript.status,200,await transcript.clone().text());assert.equal((await transcript.json()).text,'test voice transcript');
@@ -269,11 +279,13 @@ test('MCP status checks real readiness without claiming PC access or admin ident
 });
 
 test('memory search masks credential-like text without deleting the stored note',async()=>{
-  const value='Documentation example: Bearer abcdefghijklmnopqrstuvwxyz and api_key=private-test-value';
+  // Generate a synthetic redaction fixture, never a stored literal bearer credential.
+  const fixtureBearer=Array.from({length:26},(_,index)=>String.fromCharCode(97+index)).join('');
+  const value=`Documentation example: Bearer ${fixtureBearer} and api_key=private-test-value`;
   const created=await req('/api/ops/memory',{key:'unit-memory-redaction',value});assert.equal(created.status,200);
   const answer=await(await req('/api/ops/memory?q=unit-memory-redaction')).json();
   const record=answer.records.find(r=>r.key==='unit-memory-redaction');assert.ok(record);
-  assert.ok(record.value.includes('[redacted]'));assert.ok(!record.value.includes('private-test-value'));assert.ok(!record.value.includes('abcdefghijklmnopqrstuvwxyz'));
+  assert.ok(record.value.includes('[redacted]'));assert.ok(!record.value.includes('private-test-value'));assert.ok(!record.value.includes(fixtureBearer));
   assert.equal((await db.prepare("SELECT value FROM ops_memory WHERE key='unit-memory-redaction'").first()).value,value);
 });
 

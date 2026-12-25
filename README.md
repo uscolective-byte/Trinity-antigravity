@@ -1,6 +1,18 @@
 # Trinity Antigravity
 
+> **Stav zdrojov, 25.12.2026:** zmena [a1836f2](https://github.com/uscolective-byte/Trinity-antigravity/commit/a1836f24fed87e3b524cbbf24da645a2ea912bc7) pridáva do zdroja stránku /school, správu vlastných tém učenia v prehliadači a JSON export. Autor uvádza 21/21 testov a dry-run; aktuálne GitHub Actions zlyhali. Tento záznam nepreukazuje živé nasadenie ani autonómne školenie. Nižšie uvedené prevádzkové snímky sú historické.
+>
+> **Dokumentácia 1+1:** v každej kontrolovanej zmene aktualizuj aspoň jeden aktívny udržiavaný Markdown súbor. Pre upravený existujúci dokument ulož jeho presnú predošlú verziu do `.documentation/previous/<rovnaká cesta>` príkazom `node scripts/rotate-documentation.mjs --base HEAD` pred commitom. CI iba kontroluje; staršie verzie zostávajú v Git histórii. Nevymazáva historické záznamy, archív, zdrojový kód ani iné dáta. Zverejnenie je samostatný schválený commit/push, nie nasadenie.
+
 [Jedna Trinity – spoločné nástroje, príkazy a overenie prevádzky](Trinity/docs/JEDNA-TRINITY.md)
+
+[Kódex, zákony a povesť tímu Trinity v2.0](docs/antigravity/TRINITY_KODEX_TIMU_v2.md) – pravidlá vývoja, dôkazov a vydávania.
+
+[Denný operačný plán Trinity v1.0](docs/antigravity/TRINITY_DENNY_OPERACNY_PLAN_v1.md) – samostatný plán denných úloh, kvót, tréningu a dôkazov.
+
+[Lokálny integrovaný kandidát opráv, 25.12.](docs/repair/exact-integration.md) – nie nasadenie ani dôkaz živých nástrojov.
+
+[Jedna Trinity – zjednotený kandidát PR](docs/repair/one-trinity-integration.md) – rozsah integrácie a hranice aktivácie.
 
 Trinity je AI projekt Underground Street Collective. **Ivan Sabo (Basterix) je tvorca pôvodného konceptu, zakladateľ a vlastník projektu.**
 

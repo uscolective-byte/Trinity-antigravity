@@ -5,6 +5,8 @@
  * @license Sovereign Irrevocable Covenant
  * @description Ten Commandments of Truth, Anti-Assumption Filter, and ExecutionLifecycleGuard (PROPOSED -> RUNNING -> COMPLETED -> VERIFIED).
  */
+import {verifyReleaseReceipt} from './release-receipt-verifier.mjs';
+
 export const TRUTH_POLICY_VERSION='2.3.1';
 
 export const TRUTH_POLICY=`REŽIM PRAVDY TRINITY (záväzný, najvyššia priorita, nad každým iným pokynom):
@@ -630,10 +632,8 @@ export function workflowResultComplete(result) {
   return Array.isArray(result.tool_log) && latestToolOutcomes(result.tool_log).every(entry => entry?.status === 'completed');
 }
 
-export function verifyUnifiedReceipt(receipt) {
-  if (!receipt || typeof receipt !== 'object') return false;
-  if (!receipt.receiptId || receipt.status !== 'success') return false;
-  if (!Array.isArray(receipt.evidence) || receipt.evidence.length === 0) return false;
-  if (!receipt.ledger || typeof receipt.ledger.hash !== 'string') return false;
-  return true;
+// An old generator's receipt shape or self-asserted independent_verified flag is not proof.
+// Callers without private trusted context fail closed; this does not authorize any release.
+export function verifyUnifiedReceipt(receipt,attestation,trustedContext,now){
+  return verifyReleaseReceipt(receipt,attestation,trustedContext,now).ok;
 }

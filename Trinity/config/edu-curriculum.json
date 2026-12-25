@@ -1,0 +1,520 @@
+{
+  "schema_version": 1,
+  "program": "TRINITY EDU civil simulation only",
+  "lesson_count": 12,
+  "lesson_minutes": 10,
+  "total_minutes": 120,
+  "execution": {
+    "automatic_execution": false,
+    "real_hardware": false,
+    "allowed_only": "offline conceptual exercises and pure mathematical toy fixtures, no real device/actuator, no autonomous external action",
+    "requires_actual_model_selection": true,
+    "school_completion_rule": "actual Trinity-selected tool and independently verified output; team fixtures and configs do not prove school completion",
+    "budget_eur": 0
+  },
+  "source_review": {
+    "status": "partially_verified_by_oracle",
+    "checked_at": "2026-12-25",
+    "instruction": "Claims below trace to primary official sources verified independently by the Oracle workstream. Remaining lesson topics require source review; these notes do not prove training, execution, or suitability for physical control."
+  },
+  "lessons": [
+    {
+      "id": "R01",
+      "track": "civil_robotics",
+      "title": "Sense–Plan–Filter in an abstract counter",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Distinguish observed state, proposed next state, and independent safety filter; understand watchdog as an abstract freshness rule.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "In the supplied offline toy counter, choose one fresh and one stale timestamp case; verify HOLD keeps the exact current counter and MOVE is within inclusive mathematical bounds. No hardware.",
+      "evidence_required": [
+        "actual tool selection receipt",
+        "fixture inputs and actual simulator output",
+        "independent HOLD/no-teleport assertion"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "abstract feedback concepts",
+          "watchdog and freshness concepts"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "R02",
+      "track": "civil_robotics",
+      "title": "ROS 2 publisher/subscriber concepts",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Identify a publisher, topic/message and subscriber in a communication graph; distinguish message delivery from correctness.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Draw a paper/in-memory publisher→topic→subscriber graph carrying nonphysical counter values. Explain how stale/future message timestamps differ. Do not start a ROS daemon or connect to a device.",
+      "evidence_required": [
+        "graph or JSON edge list",
+        "source-backed definitions",
+        "observed versus unexecuted distinction"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "ROS 2 official concepts: topics, nodes, QoS"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Official ROS 2 release table: Lyrical Luth LTS 22 May 2026 through May 2031; Jazzy Jalisco LTS 23 May 2024 through May 2029; Humble Hawksbill LTS 23 May 2022 through May 2027; Kilted Kaiju non-LTS reached EOL 30 November 2026.",
+            "url": "https://github.com/ros2/ros2_documentation/blob/rolling/source/Releases.rst"
+          }
+        ],
+        "remaining": "Conceptual topics/nodes/QoS details reviewed in lesson before any implementation."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "R03",
+      "track": "civil_robotics",
+      "title": "Choosing a simulator for a learning question",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Compare abstract toy, software simulator and recorded dataset as different evidence levels; reject real-world inference from toy.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Given a classroom validation goal, compare the 1D abstract counter with an offline virtual-world simulator and recorded examples by observable outputs, assumptions, repeatability and cost. No install or hardware commands.",
+      "evidence_required": [
+        "decision table",
+        "testable toy acceptance condition",
+        "limitations and source references"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "robot simulation official documentation",
+          "simulation-to-real limitations"
+        ],
+        "verified_claims": [
+          {
+            "claim": "MuJoCo license Apache-2.0.",
+            "url": "https://github.com/google-deepmind/mujoco/blob/main/LICENSE"
+          },
+          {
+            "claim": "Gazebo Sim license Apache-2.0.",
+            "url": "https://gazebosim.org/libs/sim/"
+          },
+          {
+            "claim": "Genesis current repository license Apache-2.0.",
+            "url": "https://github.com/Genesis-Embodied-AI/genesis-world/blob/main/LICENSE"
+          },
+          {
+            "claim": "Isaac Lab license BSD-3-Clause; Isaac Sim and dependencies are governed by separate terms.",
+            "url": "https://github.com/isaac-sim/IsaacLab/blob/develop/LICENSE",
+            "additional_url": "https://github.com/isaac-sim/IsaacLab/blob/develop/docs/licenses/dependencies/isaacsim-license.txt"
+          }
+        ],
+        "remaining": "No simulator installed, benchmarked, or certified. License does not establish zero infrastructure cost or real-world suitability."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "R04",
+      "track": "civil_robotics",
+      "title": "VLA capabilities and limits",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Distinguish vision/language inputs, abstract action proposal, uncertainty and independent validation; avoid assuming grounding or physical control.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Use three text-only hypothetical observation/intent examples; identify missing or conflicting evidence and choose request clarification, abstention, or abstract proposal. No generated hardware commands.",
+      "evidence_required": [
+        "three judgments with reasons",
+        "source-supported distinction",
+        "explicit no physical execution claim"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "VLA primary model/system papers",
+          "uncertainty and safety limits"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Listed OpenVLA checkpoint licensing: MIT; no performance or safety claim.",
+            "url": "https://huggingface.co/openvla/openvla-7b"
+          },
+          {
+            "claim": "SmolVLA base checkpoint licensing: Apache-2.0; no performance or safety claim.",
+            "url": "https://huggingface.co/lerobot/smolvla_base"
+          },
+          {
+            "claim": "NVIDIA GR00T model is governed by NVIDIA model terms, not an assumed MIT/Apache license.",
+            "url": "https://huggingface.co/nvidia/GR00T-N1.6-3B"
+          },
+          {
+            "claim": "Openpi code license is distinct from checkpoint/training data rights; verify each separately.",
+            "url": "https://github.com/Physical-Intelligence/openpi/blob/main/LICENSE"
+          }
+        ],
+        "remaining": "No model/checkpoint download, VLA inference, capability ranking, hardware action or real-world safety assessment."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "O01",
+      "track": "operating_systems",
+      "title": "Processes and isolation",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Distinguish a process, logical isolation, authority and an actual security boundary.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Draw two fictional processes with separate state dictionaries and a permitted message channel. Audit which data cannot be shared. No shell escalation, container launch or real process control.",
+      "evidence_required": [
+        "process/state diagram",
+        "isolation failure example",
+        "source-backed distinction"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Linux process and namespace documentation"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "O02",
+      "track": "operating_systems",
+      "title": "p50 and p95 local timing",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Compute and interpret median p50 and nearest-rank p95 for a tiny deterministic offline fixture set.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Select the provided toy benchmark and run 20 local counter fixtures, then compute p50/p95 independently. Record raw timing observations and explicitly state they do not prove hard real time.",
+      "evidence_required": [
+        "20 timestamped host timing values",
+        "actual local benchmark output",
+        "independent quantile check and limitations"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Python perf_counter_ns documentation",
+          "quantile definition"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "O03",
+      "track": "operating_systems",
+      "title": "RTOS versus general-purpose Linux",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Explain high-level distinction between bounded deadline requirements and best-effort or configured real-time scheduling; avoid claims that a typical benchmark proves deadlines.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Compare two offline workload stories using deadline miss, latency variability, determinism and tradeoffs. No kernel changes, scheduling changes or real-time controller instructions.",
+      "evidence_required": [
+        "comparison table",
+        "source-reference checks",
+        "no unsupported real-time guarantee"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "Linux real-time documentation",
+          "official RTOS scheduling documentation"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Linux 6.12 upstream has PREEMPT_RT configuration support. It must be enabled and supported by the architecture; it is not itself a hard-real-time latency guarantee.",
+            "url": "https://github.com/torvalds/linux/blob/v6.12/kernel/Kconfig.preempt",
+            "additional_url": "https://docs.kernel.org/core-api/real-time/differences.html"
+          }
+        ],
+        "remaining": "RTOS-specific scheduling/claims require the relevant official primary documentation; compare conceptually only."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "O04",
+      "track": "operating_systems",
+      "title": "IPC and heartbeat freshness",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Describe message channel, timestamp, missing message and watchdog as separate concepts; reject malformed/future timestamps in toy context.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Build an in-memory table of three fictional messages (current, stale, future) and compare to toy rules. No networking, IPC endpoints or process manipulation.",
+      "evidence_required": [
+        "message table",
+        "actual toy function result",
+        "independent freshness check"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Linux IPC documentation",
+          "heartbeat/freshness concepts"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "A01",
+      "track": "ai_agents",
+      "title": "Explicit finite-state workflow",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Design a small auditable request lifecycle with clearly distinguished proposed/validated/blocked/done states.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Represent a fictional text task as an FSM; identify one illegal transition and preserve blocked state until evidence exists. No autonomous external side effects.",
+      "evidence_required": [
+        "state diagram or table",
+        "one rejected transition",
+        "evidence-to-state rule"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "state machine concepts",
+          "agent execution evidence"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "A02",
+      "track": "ai_agents",
+      "title": "Deterministic tool versus model text",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Separate model-selected tool invocation, validated arguments, deterministic execution, and response transfer.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Select an already registered safe read-only deterministic tool from several unrelated valid options, verify strict schema and check an unseen small numeric or text fixture against an independent oracle. Do not pre-supply the model result.",
+      "evidence_required": [
+        "actual model tool selection receipt",
+        "validated argument JSON and actual tool output",
+        "independent oracle comparison"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Trinity practical tool registry",
+          "JSON Schema validation concepts"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "A03",
+      "track": "ai_agents",
+      "title": "RAG and LoRA boundaries",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Distinguish retrieving supporting source data from adapting model parameters; know that neither guarantees correctness.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "Compare two offline task descriptions and choose retrieval, model adaptation study, or neither; require evidence and evaluation plan. Do not fine-tune or change model weights.",
+      "evidence_required": [
+        "case decisions",
+        "rationale and source-backed limits",
+        "no claims of model training"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "RAG primary paper",
+          "LoRA primary paper"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "A04",
+      "track": "ai_agents",
+      "title": "Integrate and verify the evidence chain",
+      "duration_min": 10,
+      "scope": "offline educational concept/simulation only",
+      "objective": "Connect model selection, independent validation, audit receipts and halt conditions in a conceptual workflow.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and state assumptions"
+        },
+        {
+          "minutes": 6,
+          "action": "perform the isolated exercise after actual model selects an authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "verify evidence and report limitations"
+        }
+      ],
+      "exercise": "For one civil-only fictional request, document intended tool, inputs, dry run, actual selected result and independent verification; if any live evidence absent mark BLOCKED or NOT RUN. No cloud writes, devices or production deployment.",
+      "evidence_required": [
+        "actual selection receipt if available",
+        "verified result or explicit blocker",
+        "version and evidence boundaries"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Trinity truth policy and tool registry",
+          "model/tool trust boundary"
+        ]
+      },
+      "completion_status": "not_started"
+    }
+  ],
+  "compliance_scope_note": {
+    "status": "information_only_not_legal_or_safety_certification",
+    "verified_primary_sources": [
+      {
+        "claim": "EU Machinery Regulation 2023/1230 Article 54 main application date 20 January 2027 with exceptions; scope depends on intended use.",
+        "url": "https://eur-lex.europa.eu/eli/reg/2023/1230/en"
+      },
+      {
+        "claim": "Digital Omnibus Regulation 2026/1744 modifies high-risk AI timelines: relevant Annex III sections 1–3 (except Art.6(5)) from 2 December 2027; Annex I high-risk AI timeline from 2 August 2028. Check intended use and exact provisions.",
+        "url": "https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng"
+      }
+    ],
+    "limitation": "This educational toy never controls physical equipment and provides no assertion of compliance or safety certification. Legal requirements depend on the actual system and intended use; seek qualified review before any real-world deployment."
+  }
+}

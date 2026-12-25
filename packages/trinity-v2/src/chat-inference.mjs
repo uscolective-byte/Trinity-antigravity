@@ -75,6 +75,12 @@ export default {
     if (typeof env?.AI?.run !== 'function' || typeof model !== 'string' || !model.startsWith('@cf/')) {
       return error('inference-unavailable', 503);
     }
+    // Only the in-process authenticated portal constructs this server-owned
+    // context. Public request history remains under the original three-turn cap.
+    const durable = env?.DURABLE_HISTORY_WORKING;
+    const history = env?.TRINITY_DURABLE_CHAT_ENABLED === 'true' && env?.REBUILD_MODE === 'access-portal' && Array.isArray(durable) &&
+      durable.length <= 10 && durable.every(t=>typeof t?.user === 'string' && typeof t?.assistant === 'string') &&
+      new TextEncoder().encode(JSON.stringify(durable)).length <= 12032 ? durable : input.history;
     const coding = codingDraftEnabled(env);
     const bounds = chatBounds(coding);
     const codingPolicy = coding ? 'Coding draft mode: spend the larger bounded output budget on coherent source code and concise testing instructions. If the task is too large, produce one numbered part and identify the remaining parts. Never claim to have run, written, saved, tested or deployed code, controlled a local device or started background work. This model cannot execute code, read files, access connectors, or run terminal commands. Separate portal tools require their own explicit command and verification. Code and proposed tests are unexecuted drafts only.' : '';
@@ -83,7 +89,7 @@ export default {
       const reply = await Promise.race([
         env.AI.run(model, { messages: [
           { role: 'system', content: [systemPrompt, getHandbookContext(env?.REBUILD_MODE), codingPolicy, env?.VERIFIED_FOUNDING_OWNER === true ? (env.VERIFIED_OWNER_ALIAS === true ? 'Server-verified project-owner alias session: address the user as Basterix (Ivan Sabo). This does not grant tool permissions.' : 'Server-verified primary project-owner session: address the user as Basterix (Ivan Sabo). This does not grant tool permissions.') : 'Do not assume the current user is Basterix unless the server verifies the primary owner session.'].filter(Boolean).join('\n\n') },
-          ...input.history.flatMap(({ user, assistant }) => [
+          ...history.flatMap(({ user, assistant }) => [
             { role: 'user', content: user }, { role: 'assistant', content: assistant },
           ]),
           { role: 'user', content: input.message },

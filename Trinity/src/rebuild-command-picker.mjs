@@ -1,3 +1,13 @@
+import { TOOL_CATALOG } from '../../packages/trinity-v2/src/lib/tool-catalog.mjs';
+
+// The only executable option here is inserting existing command text.
+// Read-only catalog rows become /katalog queries, NEVER tool calls.
+const readOnlyToolOptions = TOOL_CATALOG.filter(tool => !tool.mutating && !tool.requiresApproval).map(tool => [
+  '/katalog ' + tool.id, '/katalog ' + tool.id,
+  'Opis nástroja (bez spustenia): ' + tool.id + ' · ' + tool.requiredScopes.join(', '),
+  'Tool description (not invoked): ' + tool.id + ' · ' + tool.requiredScopes.join(', '),
+]);
+
 // Raw browser source matches the voice client pattern. Do not serialize bundled functions:
 // Wrangler/esbuild keepNames can inject Worker-only helpers into Function.toString().
 // No network or tool execution is available here.
@@ -8,6 +18,8 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
   const triggers = Array.from(document.querySelectorAll('[data-command-prefix]'));
   if (!field || !panel || !list || !status || !triggers.length) return { close() {} };
   const production = panel.dataset.commandMode === 'access-portal';
+  const ownerCoding = production && panel.dataset.commandOwner === 'true';
+  const catalogEntries = ${JSON.stringify(readOnlyToolOptions)};
   const common = [
     ['/tool-status', '/tool-status', 'Stav implementácie nástrojov', 'Tool implementation status'],
     ['/over-nastroje', '/over-nastroje', 'Overiť nástroje', 'Check tools'],
@@ -26,7 +38,7 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
     ['/open', '/open ', 'Pripraviť HTTPS odkaz (otvoríš ho ty)', 'Prepare HTTPS link (you open it)'],
     ['/tim', '/tim', 'Prehľad poradných rolí', 'Advisory team overview'],
   ];
-  if (production && panel.dataset.commandOwner === 'true') portal.push(['/coding', '/coding ', 'Návrh kódu (bez spustenia)', 'Code draft (not executed)']);
+  if (ownerCoding) portal.unshift(['/coding', '/coding ', 'Návrh kódu (bez spustenia)', 'Code draft (not executed)']);
   const agents = [
     ['@neo', '/agent neo ', 'Neo – poradné zadanie vývoja', 'Neo – development advice'],
     ['@planner', '/agent planner ', 'Planner – poradný plán', 'Planner – task planning advice'],
@@ -34,7 +46,7 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
     ['@qa', '/agent qa ', 'QA – poradná kontrola', 'QA – review advice'],
     ['@architect', '/agent architect ', 'Architekt – poradný návrh', 'Architect – design advice'],
     ['@anderson', '/agent anderson ', 'Anderson – poradný rozhovor', 'Anderson – advisory chat'],
-    ...specialistOptions,
+    ...specialistOptions.filter(option=>option[0]!=='@anderson'),
   ];
   let activePrefix = '';
   let buttons = [];
@@ -54,14 +66,31 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
     field.focus();
     field.setSelectionRange(field.value.length,field.value.length);
     announce('Príkaz vložený, ešte neodoslaný.','Command inserted, not sent.');
+    if (field.value === '/katalog ') refresh();
+  }
+  if (ownerCoding && triggers[0].parentElement) {
+    const coding = document.createElement('button');
+    coding.type = 'button'; coding.className = 'btn';
+    coding.textContent = uiCopy('Kódovanie – návrh', 'Coding – draft');
+    coding.setAttribute('aria-label', uiCopy('Vložiť návrh kódu, bez vykonania', 'Insert coding draft, not executed'));
+    coding.addEventListener('click', () => {
+      if (isBusy()) return;
+      if (field.value.trim()) {
+        announce('Rozpísaná správa zostala nezmenená.','Your existing draft was not changed.');
+        field.focus(); return;
+      }
+      choose(portal[0]);
+    });
+    triggers[0].parentElement.append(coding);
   }
   function refresh() {
     // Commands are whole-message intents, not arbitrary mentions inside a sentence or an URL.
+    const catalogMatch = /^\s*\/katalog +([a-z0-9._-]*)$/iu.exec(field.value);
     const match = /^\s*([/@])([a-z0-9-]*)$/iu.exec(field.value);
-    if (!match || isBusy()) { close(); return; }
-    activePrefix = match[1];
-    const query = activePrefix + match[2].toLowerCase();
-    const entries = (activePrefix === '@' ? (production ? agents : []) : [...common,...(production ? portal : [])])
+    if ((!match && !catalogMatch) || isBusy()) { close(); return; }
+    activePrefix = catalogMatch ? '/' : match[1];
+    const query = catalogMatch ? '/katalog ' + catalogMatch[1].toLowerCase() : activePrefix + match[2].toLowerCase();
+    const entries = (catalogMatch ? catalogEntries : activePrefix === '@' ? (production ? agents : []) : [...(production ? portal : []),...common])
       .filter(entry => entry[0].startsWith(query));
     list.replaceChildren();
     buttons = entries.map(entry => {
@@ -110,6 +139,9 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
   field.addEventListener('keydown',event => {
     if (panel.hidden || event.isComposing) return;
     if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+    if (buttons.length === 1 && event.key === 'Enter') {
+      event.preventDefault(); buttons[0].click(); return;
+    }
     if (buttons.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       buttons[event.key === 'ArrowDown' ? 0 : buttons.length-1].focus();

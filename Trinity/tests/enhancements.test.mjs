@@ -90,11 +90,37 @@ test('enhancement 3: generate_image preview returns plan without writing to ARTI
   assert.equal(r2PutCalled, false, 'Do R2 by sa nemalo zapísať pri preview');
   assert.equal(aiRunCalled, false, 'Plné AI generovanie by sa nemalo spustiť pri preview');
 
-  // Bez preview (alebo preview: false) - klasické generovanie
+  // Without a reviewed deployment opt-in, final generation cannot call AI/storage.
+  await assert.rejects(runTool(env, agent, 'generate_image', {
+    prompt: 'Krásna vesmírna hmlovina'
+  }), /MEDIA_BLOCKED/);
+  assert.equal(aiRunCalled, false);
+  assert.equal(r2PutCalled, false);
+
+  // The explicitly enabled fixture still rejects non-JPEG provider bytes.
+  env.MEDIA_GENERATION_ENABLED = 'true';
+  env.ARTIFACTS.get = async () => null;
+  await assert.rejects(runTool(env, agent, 'generate_image', {
+    prompt: 'Krásna vesmírna hmlovina'
+  }), /MEDIA_INVALID/);
+  assert.equal(aiRunCalled, true);
+  assert.equal(r2PutCalled, false);
+
+  // Structural marker-only fixture exercises validation/readback, not a decoded photo.
+  const jpeg = Uint8Array.from([255,216,255,192,0,8,8,0,1,0,1,1,255,218,0,0,255,217]);
+  let stored;
+  env.AI.run = async () => { aiRunCalled = true; return jpeg; };
+  env.ARTIFACTS.put = async (key, bytes, opts) => { r2PutCalled = true; stored = {key,bytes,opts}; };
+  env.ARTIFACTS.get = async key => {
+    assert.equal(key,stored.key);
+    return {httpMetadata:stored.opts.httpMetadata,arrayBuffer:async()=>stored.bytes.buffer};
+  };
   const fullRes = await runTool(env, agent, 'generate_image', {
     prompt: 'Krásna vesmírna hmlovina'
   });
   assert.equal(fullRes.type, 'image');
-  assert.equal(r2PutCalled, true, 'Pri plnom generovaní sa uloží do R2');
+  assert.equal(stored.key, 'media/images/'+fullRes.id+'.jpg');
+  assert.equal(fullRes.url, '/api/assistant/media/images/'+fullRes.id);
+  assert.equal(r2PutCalled, true);
   assert.equal(aiRunCalled, true);
 });

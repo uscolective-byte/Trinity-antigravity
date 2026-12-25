@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "policy": "QNF-LOGIC",
+  "mode": "fixture-only-disabled",
+  "stages": ["SUPERPOSE", "INTERFERE", "CONTAIN", "SCRAM", "IGNITE", "COLLAPSE"],
+  "limits": {"currency":"EUR","budget":0,"maxCandidates":8,"maxLoops":5,"maxRecursion":2,"maxWallMs":180000,"maxReceiptAgeMs":300000,"minimumProviderFamilies":2,"maxNormalizedRisk":0.2,"minQEff":0.6,"adapterTimeoutMs":1000},
+  "weights": {"evidence":0.45,"agreement":0.35,"risk":0.2},
+  "providerAliases": {"workers-ai":"cloudflare-workers-ai","cloudflare":"cloudflare-workers-ai","openai":"openai","codex":"openai","gemini":"google","google_ai_studio":"google","anthropic":"anthropic","claude":"anthropic","groq":"groq","mistral":"mistral","ollama":"ollama-cloud","ollama-local":"ollama-local"},
+  "actionAuthorization": false
+}

@@ -1,0 +1,852 @@
+{
+  "version": "2026-12-25-offline-v1",
+  "account": "Basterix31",
+  "state": "BLOCKED_DAY1_NO_ZERO_COST_PROOF",
+  "active": false,
+  "meta": {
+    "staging": {
+      "domain": "auru.dev",
+      "repository": "saboivan2008-png/Trinity",
+      "desired_only": true
+    },
+    "production": {
+      "domain": "auru.space",
+      "repository": "uscolective-byte/Trinity-antigravity",
+      "desired_only": true
+    },
+    "provider_bindings": {
+      "workers-ai": "env.AI",
+      "openai": "OPENAI_API_KEY",
+      "anthropic": "ANTHROPIC_API_KEY",
+      "google-gemini": "GEMINI_API_KEY"
+    },
+    "provider_binding_presence_is_not_entitlement": true
+  },
+  "policy": {
+    "new_cost_eur": 0,
+    "require_exact_role_route": true,
+    "require_verified_account_model_entitlement": true,
+    "require_provider_hard_stop_no_overage": true,
+    "require_account_atomic_reservation": true,
+    "require_server_verified_privacy_scope": true,
+    "no_auto_fallback": true,
+    "always_end_with_cloudflare_native_fallback": false,
+    "retry_on_429": false,
+    "no_paid_fallback": true,
+    "no_external_model_for_secret": true,
+    "google_free_public_only": true,
+    "google_free_grounding": false,
+    "all_model_calls_authorized": false,
+    "max_hops": 2,
+    "max_output_tokens_normal": 220,
+    "max_output_tokens_reduced": 120,
+    "reset_utc": "00:00",
+    "level1_first": true
+  },
+  "deny_requested_deprecated": [
+    "gemini-4-argon",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
+    "music_v1"
+  ],
+  "models": {
+    "claude-opus-5-6": {
+      "provider": "anthropic",
+      "api_slug": "claude-opus-5-6",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.claude.com/docs/en/models/overview",
+      "note": "Text+image input, text output; API entitlement not observed."
+    },
+    "claude-sonnet-5-6": {
+      "provider": "anthropic",
+      "api_slug": "claude-sonnet-5-6",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.claude.com/docs/en/models/overview",
+      "note": "Text+image input, text output; API entitlement not observed."
+    },
+    "claude-fable-5-2": {
+      "provider": "anthropic",
+      "api_slug": "claude-fable-5-2",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.claude.com/docs/en/models/overview",
+      "note": "Text+image input, text output; API entitlement not observed."
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "api_slug": "claude-haiku-5-5",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.claude.com/docs/en/models/overview",
+      "note": "Text+image input, text output; API entitlement not observed."
+    },
+    "gpt-6.3-astra": {
+      "provider": "openai",
+      "api_slug": "gpt-6.3-astra",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.openai.com/api/docs/models",
+      "note": "Text+image input, text output; API billing distinct from ChatGPT plan."
+    },
+    "gpt-6.2-sol": {
+      "provider": "openai",
+      "api_slug": "gpt-6.2-sol",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.openai.com/api/docs/models",
+      "note": "Text+image input, text output; API billing distinct from ChatGPT plan."
+    },
+    "gpt-6-luna": {
+      "provider": "openai",
+      "api_slug": "gpt-6-luna",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.openai.com/api/docs/models",
+      "note": "Text+image input, text output; API billing distinct from ChatGPT plan."
+    },
+    "gpt-image-2.6-sunburst": {
+      "provider": "openai",
+      "api_slug": "gpt-image-2.6-sunburst",
+      "modality": "image",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.6",
+      "note": "Image generation/edit; no pricing authorization."
+    },
+    "gpt-image-2.6-flare": {
+      "provider": "openai",
+      "api_slug": "gpt-image-2.6-flare",
+      "modality": "image",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.6",
+      "note": "Image generation/edit; no pricing authorization."
+    },
+    "gemini-4-carbon": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-4-carbon",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#gemini-4-carbon",
+      "note": "Multimodal input/text output; no Free tier."
+    },
+    "gemini-helium": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-helium",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ELIGIBLE_PROJECT_UNVERIFIED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#gemini-helium",
+      "note": "Standard Free tier text input/output; free-tier prompts used to improve products. Only PUBLIC, no grounding, no assumption of existing project entitlement."
+    },
+    "gemini-helium-grounding": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-helium",
+      "modality": "grounded_text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#gemini-helium",
+      "note": "Google Search/Maps grounding unavailable in Free. Paid monthly search quota not unrestricted."
+    },
+    "gemini-nano-banana-3": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-nano-banana-3",
+      "modality": "image",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+      "note": "Exact model confirmed, generation entitlement unverified."
+    },
+    "granite-4.0-h-micro": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/ibm-granite/granite-4.0-h-micro",
+      "modality": "text",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "1542 input and 10158 output neurons/M tokens; $0.017/M input, $0.112/M output. Existing hard-stop proof required."
+    },
+    "clef-2": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/cloudflare/clef-2",
+      "modality": "decision",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "21818 neurons/M input; $0.24/M input. Typed questions/state and probability answers; not ordinary chat."
+    },
+    "deepseek-v4.1-flash-1214": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+      "modality": "text",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "Requires Workers Paid or prepaid AI Gateway credits. No zero-cost fallback."
+    },
+    "deepseek-v4.1-flash-1017": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+      "modality": "text",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY_ALIAS_REROUTED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "Provider now serves 1214 for this ID; cannot assume pinned 1017."
+    },
+    "minimax-m3.1-flash-cloudflare": {
+      "provider": "workers-ai",
+      "api_slug": null,
+      "modality": "text",
+      "catalog_evidence": "NOT_IN_ACCOUNT_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "UNRESOLVED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "Exact account catalog search minimax yielded 0."
+    },
+    "minimax-m3.1-flash-direct": {
+      "provider": "minimax",
+      "api_slug": "MiniMax-M3.1-Flash",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.minimax.io/docs/guides/text-generation",
+      "note": "Direct provider, not CF Worker catalog. Do not silently substitute provider."
+    },
+    "flux-2-klein-4b": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/black-forest-labs/flux-2-klein-4b",
+      "modality": "image",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "104.20 neurons/first MP, same/additional MP; 21.48 neurons/input MP. Existing allowance proof required."
+    },
+    "flux-2-klein-9b": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/black-forest-labs/flux-2-klein-9b",
+      "modality": "image",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "1363.64 neurons/first MP; 181.82 neurons/subsequent or input MP. Existing allowance proof required."
+    },
+    "aura-2-en": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/deepgram/aura-2-en",
+      "modality": "tts",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "2727.27 neurons per 1k text chars. English TTS, not music."
+    },
+    "flux-3.1-image": {
+      "provider": "black-forest-labs",
+      "api_slug": null,
+      "modality": "image",
+      "catalog_evidence": "OFFICIAL_PRODUCT_EXACT_SLUG_UNRESOLVED",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://bfl.ai/blog/flux-3-1/",
+      "note": "Official product confirmed, precise provider endpoint not verified here; CF search flux-3.1 returned zero."
+    },
+    "recraft-v4.1-vector": {
+      "provider": "recraft",
+      "api_slug": "recraftv4_1_vector",
+      "modality": "vector",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://www.recraft.ai/docs",
+      "note": "Raster/vector model, SVG output; API per-image."
+    },
+    "veo3.1-runway": {
+      "provider": "runway",
+      "api_slug": "veo3.1",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.dev.runwayml.com/guides/models/",
+      "note": "Confirmed on Runway API; no Runway entitlement observed. Not direct vendor proof."
+    },
+    "veo3.1-fast-runway": {
+      "provider": "runway",
+      "api_slug": "veo3.1_fast",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.dev.runwayml.com/guides/models/",
+      "note": "Confirmed on Runway API; no Runway entitlement observed. Not direct vendor proof."
+    },
+    "kling-4.0": {
+      "provider": "runway",
+      "api_slug": "kling_4",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.dev.runwayml.com/guides/models/",
+      "note": "Confirmed on Runway API; no Runway entitlement observed. Not direct vendor proof."
+    },
+    "seedance-2.5": {
+      "provider": "runway",
+      "api_slug": "seedance2_5",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.dev.runwayml.com/guides/models/",
+      "note": "Confirmed on Runway API; no Runway entitlement observed. Not direct vendor proof."
+    },
+    "runway-gen-4.5": {
+      "provider": "runway",
+      "api_slug": "gen4.5",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.dev.runwayml.com/guides/models/",
+      "note": "Confirmed on Runway API; no Runway entitlement observed. Not direct vendor proof."
+    },
+    "veo3.1-google": {
+      "provider": "google-cloud",
+      "api_slug": "veo-3.1-generate-001",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.cloud.google.com/gemini/platform/models/veo/3-1-generate",
+      "note": "Enterprise GA; Gemini Developer API previews shut down 22 Oct 2026. Cloud project entitlement distinct."
+    },
+    "veo3.1-fast-google": {
+      "provider": "google-cloud",
+      "api_slug": "veo-3.1-fast-generate-001",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.cloud.google.com/gemini/platform/models/veo/3-1-generate",
+      "note": "Enterprise GA; Gemini Developer API previews shut down 22 Oct 2026. Cloud project entitlement distinct."
+    },
+    "ltx-2.3-pro": {
+      "provider": "ltx",
+      "api_slug": "ltx-2-3-pro",
+      "modality": "video",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.ltx.io/models/ltx-2-3/",
+      "note": "No account entitlement observed."
+    },
+    "lyria-3.5": {
+      "provider": "google-gemini",
+      "api_slug": "lyria-3.5",
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#lyria-3",
+      "note": "Free tier unavailable. google/ prefix is not the direct Gemini API model ID; exact third-party gateway route not verified."
+    },
+    "lyria-3-pro-preview": {
+      "provider": "google-gemini",
+      "api_slug": "lyria-3-pro-preview",
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#lyria-3",
+      "note": "Free tier unavailable. google/ prefix is not the direct Gemini API model ID; exact third-party gateway route not verified."
+    },
+    "lyria-3-clip-preview": {
+      "provider": "google-gemini",
+      "api_slug": "lyria-3-clip-preview",
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/pricing#lyria-3",
+      "note": "Free tier unavailable. google/ prefix is not the direct Gemini API model ID; exact third-party gateway route not verified."
+    },
+    "music_v2_5": {
+      "provider": "elevenlabs",
+      "api_slug": "music_v2_5",
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://elevenlabs.io/docs/eleven-creative/products/music",
+      "note": "No existing entitlement observed."
+    },
+    "eleven-text-to-sound-v3": {
+      "provider": "elevenlabs",
+      "api_slug": "eleven_text_to_sound_v3",
+      "modality": "sound_effect",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://elevenlabs.io/docs/overview/capabilities/sound-effects",
+      "note": "Provider uses underscores. SFX, not full-song model."
+    },
+    "minimax/music-3": {
+      "provider": "minimax",
+      "api_slug": null,
+      "modality": "music",
+      "catalog_evidence": "PRODUCT_CONFIRMED_ROUTE_UNRESOLVED",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "UNRESOLVED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.minimax.io/docs/api-reference/api-overview",
+      "note": "Free music APIs discontinued; new paid music API users unavailable; official model card exists MiniMaxAI/MiniMax-Music3, not exact requested gateway slug. No model download or execution."
+    },
+    "stable-audio-3.0": {
+      "provider": "stability",
+      "api_slug": null,
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PRODUCT_EXACT_SLUG_UNRESOLVED",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "UNRESOLVED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://docs.stability.ai/guides/signature-models/api",
+      "note": "Stable Audio 3 family confirmed, exact API identifier not verified."
+    },
+    "suno-v6.1-mcp": {
+      "provider": "suno",
+      "api_slug": null,
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PRODUCT_MCP_BETA_UNVERIFIED",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://suno.com/v6.1",
+      "note": "Premium model requires paid plan; beta MCP listed separately and user entitlement/model selection not proven."
+    },
+    "speech-2.6-hd": {
+      "provider": "minimax",
+      "api_slug": "speech-2.6-hd",
+      "modality": "tts",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.minimax.io/docs/api-reference/api-overview",
+      "note": "No existing entitlement observed."
+    },
+    "speech-2.6-turbo": {
+      "provider": "minimax",
+      "api_slug": "speech-2.6-turbo",
+      "modality": "tts",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://platform.minimax.io/docs/api-reference/api-overview",
+      "note": "No existing entitlement observed."
+    },
+    "gemini-4-neon": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-4-neon",
+      "modality": "text",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/models",
+      "note": "Multimodal input/text output. Existing project entitlement unverified."
+    },
+    "gemini-decision-2": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-decision-2",
+      "modality": "decision",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/models",
+      "note": "Typed yes/no, choice and score, not chat."
+    },
+    "deep-research-preview-04-2026": {
+      "provider": "google-gemini",
+      "api_slug": "deep-research-preview-04-2026",
+      "modality": "research",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/models",
+      "note": "Agentic research product; cost/entitlement unverified."
+    },
+    "gemini-nano-banana-2.1": {
+      "provider": "google-gemini",
+      "api_slug": "gemini-nano-banana-2.1",
+      "modality": "image",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "METERED_OR_ENTITLEMENT_UNKNOWN",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/models",
+      "note": "Image generation and editing. No implicit substitution."
+    },
+    "lyria-4": {
+      "provider": "google-gemini",
+      "api_slug": "lyria-4",
+      "modality": "music",
+      "catalog_evidence": "OFFICIAL_PROVIDER_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "PAID_ONLY",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://aistudio.google.com/docs/music-generation",
+      "note": "Paid tier only."
+    },
+    "cf-clef-flash": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/cloudflare/clef-flash",
+      "modality": "decision",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "3455 neurons/M input; typed decision model not chat."
+    },
+    "cf-llama3.3-fp8": {
+      "provider": "workers-ai",
+      "api_slug": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "modality": "text",
+      "catalog_evidence": "ACCOUNT_CATALOG_GET_SUCCEEDED",
+      "cloudflare_account_catalog": true,
+      "public_free_allocation_eligible": true,
+      "cost_policy": "FREE_ALLOCATION_ELIGIBLE",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "26668 and 204805 neurons/M input and output, respectively."
+    },
+    "cf-ltx-2-3-fast": {
+      "provider": "workers-ai",
+      "api_slug": null,
+      "modality": "video",
+      "catalog_evidence": "NOT_IN_ACCOUNT_CATALOG",
+      "cloudflare_account_catalog": false,
+      "public_free_allocation_eligible": false,
+      "cost_policy": "UNRESOLVED",
+      "current_entitlement_verified": false,
+      "enabled": false,
+      "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "note": "No matching Worker catalog model. LTX direct provider exact slug ltx-2-3-fast, not a CF substitute."
+    }
+  },
+  "roles": {
+    "neo": {
+      "requested": [
+        "claude-opus-5-6",
+        "gpt-6.3-astra",
+        "gemini-4-carbon"
+      ],
+      "pilot_candidate": [
+        "granite-4.0-h-micro"
+      ]
+    },
+    "oracle": {
+      "requested": [
+        "gemini-4-carbon",
+        "gemini-helium-grounding"
+      ],
+      "pilot_candidate": []
+    },
+    "trinity_anderson": {
+      "requested": [
+        "claude-sonnet-5-6",
+        "gpt-6-luna",
+        "claude-haiku-5-5"
+      ],
+      "pilot_candidate": []
+    },
+    "jericho": {
+      "requested": [
+        "claude-fable-5-2",
+        "gpt-6.3-astra"
+      ],
+      "pilot_candidate": []
+    },
+    "muse": {
+      "requested": [
+        "gpt-image-2.6-sunburst",
+        "gemini-nano-banana-3",
+        "veo3.1-google",
+        "veo3.1-runway",
+        "lyria-3.5"
+      ],
+      "pilot_candidate": []
+    },
+    "switch": {
+      "requested": [
+        "gemini-helium",
+        "gpt-6.2-sol",
+        "clef-2",
+        "deepseek-v4.1-flash-1214"
+      ],
+      "pilot_candidate": []
+    },
+    "tank": {
+      "requested": [
+        "gemini-helium",
+        "gpt-6.2-sol",
+        "clef-2",
+        "deepseek-v4.1-flash-1214"
+      ],
+      "pilot_candidate": []
+    },
+    "agent_smith": {
+      "requested": [
+        "gemini-helium",
+        "gpt-6.2-sol",
+        "clef-2",
+        "deepseek-v4.1-flash-1214"
+      ],
+      "pilot_candidate": []
+    },
+    "niobe": {
+      "requested": [
+        "gemini-helium",
+        "gpt-6.2-sol",
+        "clef-2",
+        "deepseek-v4.1-flash-1214"
+      ],
+      "pilot_candidate": []
+    },
+    "morpheus": {
+      "requested": [
+        "gemini-helium",
+        "gpt-6.2-sol",
+        "clef-2",
+        "deepseek-v4.1-flash-1214"
+      ],
+      "pilot_candidate": []
+    },
+    "basterix": {
+      "authority": "HUMAN_ONLY",
+      "requested": [],
+      "pilot_candidate": []
+    }
+  },
+  "requested_global_media": {
+    "image": [
+      "gpt-image-2.6-flare",
+      "flux-3.1-image",
+      "flux-2-klein-4b",
+      "flux-2-klein-9b",
+      "recraft-v4.1-vector"
+    ],
+    "video": [
+      "veo3.1-runway",
+      "veo3.1-fast-runway",
+      "veo3.1-google",
+      "veo3.1-fast-google",
+      "kling-4.0",
+      "seedance-2.5",
+      "runway-gen-4.5",
+      "ltx-2.3-pro"
+    ],
+    "music": [
+      "lyria-3.5",
+      "lyria-3-pro-preview",
+      "lyria-3-clip-preview",
+      "music_v2_5",
+      "minimax/music-3",
+      "stable-audio-3.0",
+      "suno-v6.1-mcp"
+    ],
+    "sound_effect": [
+      "eleven-text-to-sound-v3"
+    ],
+    "tts": [
+      "speech-2.6-hd",
+      "speech-2.6-turbo",
+      "aura-2-en"
+    ]
+  },
+  "requested_cloudflare_fallback": [
+    "deepseek-v4.1-flash-1214",
+    "minimax-m3.1-flash-cloudflare"
+  ],
+  "additional_requested_registry": [
+    "gemini-4-neon",
+    "gemini-decision-2",
+    "deep-research-preview-04-2026",
+    "gemini-nano-banana-2.1",
+    "lyria-4",
+    "cf-clef-flash",
+    "cf-llama3.3-fp8",
+    "cf-ltx-2-3-fast"
+  ],
+  "approved_previous_pilot_candidate": [
+    "granite-4.0-h-micro"
+  ],
+  "all_routes_blocked": true
+}

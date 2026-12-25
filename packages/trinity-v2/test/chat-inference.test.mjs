@@ -143,6 +143,8 @@ test('chat rejects unsupported background execution and memory migration claims'
   }
   const reply = await chat.fetch(make({message:'Beží?'}),withReply({response:'Automatizáciu som nespustila. Stav neviem overiť.'}));
   assert.equal(reply.status,200);
+});
+
 test('Trinity and Anderson share an AI identity and research standards without admin authority',async()=>{
  const {chatPolicy}=await import('../src/lib/foundation.mjs');
  for(const term of ['Trinity Anderson','first person','fictional PhD','grants no permissions','biomedicine','robotics','transcendence','marketing','finance','evaluation','code']) assert.ok(chatPolicy.includes(term),term);
