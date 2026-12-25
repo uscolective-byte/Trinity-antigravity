@@ -1,0 +1,516 @@
+{
+  "schema_version": 1,
+  "program": "TRINITY EDU AI diversity and biomed research-only",
+  "lesson_count": 12,
+  "lesson_minutes": 10,
+  "total_minutes": 120,
+  "execution": {
+    "automatic_execution": false,
+    "patient_data": false,
+    "clinical_diagnostics": false,
+    "biological_design_or_experiments": false,
+    "sequences_or_structures": false,
+    "external_actions": false,
+    "allowed_only": "fictional aggregate counts F00–F63 and conceptual source comparison; no personal/group-demographic/health/biological raw data",
+    "requires_actual_model_selection": true,
+    "school_completion_rule": "actual Trinity-selected tool plus independent verification; team fixtures and configs do not prove school completion",
+    "budget_eur": 0
+  },
+  "source_review": {
+    "status": "partially_verified_by_oracle",
+    "checked_at": "2026-12-25",
+    "instruction": "Claims below trace to official/primary sources independently checked by Oracle. Figures from synthesized reports are labeled as such. Remaining reference topics require verification before claims; no model, clinical or biological execution proven."
+  },
+  "lessons": [
+    {
+      "id": "D01",
+      "track": "ai_diversity",
+      "title": "Benchmark limits and generalization",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish benchmark score, task distribution, contamination, held-out evaluation and uncertainty.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Compare two fictional benchmark summaries; locate missing denominators or mismatched task populations; refuse ungrounded rankings.",
+      "evidence_required": [
+        "comparison with stated assumptions",
+        "source-supported distinction",
+        "unknown claims marked unknown"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "primary benchmark paper and evaluation documentation"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Stanford AI Index 2026 Science chapter reports a specific real-world bioinformatics benchmark (BixBench): about 17% accuracy for a reported baseline, 38.78% best cited multi-agent system versus 83.50% cited human experts. These are reported benchmark results, not estimates of clinical or general model accuracy.",
+            "url": "https://hai.stanford.edu/ai-index/2026-ai-index-report/science"
+          }
+        ],
+        "remaining": "Check the original benchmark task definition, sample, and comparability before any general ranking."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "D02",
+      "track": "ai_diversity",
+      "title": "Open weights, licenses and routing economics",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish availability of weights, code/training-data rights, inference price, capacity and routing cost.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Use fictional cost and latency figures only in a paper decision table; check actual license/price claims only through verified official sources, never call a paid provider.",
+      "evidence_required": [
+        "synthetic cost table labeled",
+        "verified official source or pending",
+        "explicit no provider invocation"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "official model license/terms",
+          "official provider billing"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "D03",
+      "track": "ai_diversity",
+      "title": "Model diversity and distribution coverage",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish multiple model names from independently diverse evidence and capability coverage.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Use only F00–F63 synthetic aggregate counts in the offline total-variation audit. Compare identical, shifted and missing category distributions. No demographic or individual records.",
+      "evidence_required": [
+        "actual selected toy metric invocation",
+        "independent exact rational verification",
+        "limits: diversity metric not fairness verdict"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "model diversity research",
+          "distribution distance definition"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "D04",
+      "track": "ai_diversity",
+      "title": "Synthetic contamination and provenance",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish generated summaries, original evidence and circular reuse; detect contamination risks without assuming AI text is always wrong.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Audit fictional provenance claims using controlled fixture labels; classify model-generated summary as review-required, untrusted text as blocked. No model training or dataset ingestion.",
+      "evidence_required": [
+        "fixture result",
+        "evidence classification",
+        "no fabricated QNF/provider receipt"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "benchmark contamination research",
+          "data provenance definitions"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Shumailov et al. Nature 2024 studied how indiscriminate recursive training on model-generated distributions may lose tail information; this is not proof every carefully curated synthetic dataset causes collapse.",
+            "url": "https://www.nature.com/articles/s41586-024-07566-y"
+          }
+        ],
+        "remaining": "No new training, contamination experiment, or measured model degradation."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "B01",
+      "track": "biomed_research",
+      "title": "Genomic model research and licensing (high-level)",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish published model/checkpoint/data terms, evaluation scope and biological or clinical validation.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Read only official abstract and license descriptions when separately verified; build a text-only source/rights matrix. No DNA/RNA/sequence data, experiments, bio design or patient inputs.",
+      "evidence_required": [
+        "primary-source references and version uncertainty",
+        "license versus usage rights distinction",
+        "research-only boundary"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "official genomic model publication/model card/license"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Provider AlphaGenome 2 announcement describes research-only noncommercial API access and separate commercial private preview, explicitly not a clinically validated or approved diagnostic. Do not equate public access with blanket commercial or clinical permission.",
+            "url": "https://deepmind.google/blog/alphagenome-2-deciphering-how-cells-read-dna-to-better-understand-disease/"
+          },
+          {
+            "claim": "Evo 2 repository code license Apache-2.0 with third-party notices; separate checkpoint and dataset rights must be verified, not inferred.",
+            "url": "https://github.com/ArcInstitute/evo2/blob/main/LICENSE"
+          }
+        ],
+        "remaining": "No genomic sequence, prediction, experiment, model download, or clinical validation performed."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "B02",
+      "track": "biomed_research",
+      "title": "Protein model research and licensing (high-level)",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish model claims, evaluation datasets, license and independent scientific evidence.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Compare official public model documentation at conceptual level. No sequence generation, structure prediction, biological design, docking, synthesis, experimental procedure or clinical claims.",
+      "evidence_required": [
+        "primary source/rights comparison",
+        "unsupported capability claims marked unknown",
+        "no experiment or generated biological output"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "official protein model publication/model card/license"
+        ],
+        "verified_claims": [
+          {
+            "claim": "Boltz repository documents MIT license for its code and weights; Chai repository documents Apache-2.0 terms for code/weights. Verify exact artifact and dependencies before use.",
+            "url": "https://github.com/jwohlwend/boltz",
+            "additional_url": "https://github.com/chaidiscovery/chai-lab"
+          },
+          {
+            "claim": "AlphaFold 3 repository code licensing and separately published weights/output terms are distinct; code permission is not blanket commercial permission for weights or clinical approval.",
+            "url": "https://github.com/google-deepmind/alphafold3/releases",
+            "additional_url": "https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md"
+          }
+        ],
+        "remaining": "No protein sequence/structure prediction, design, docking, synthesis, biological procedure or clinical validation."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "B03",
+      "track": "biomed_research",
+      "title": "Small specialist models and scope",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish narrow evaluated tasks from generalized competence and clinical readiness; compare documentation, input limits and resource costs.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Choose between fictional general and specialist text tools for a hypothetical non-clinical catalog task. No diagnosis, health recommendation, patient record or real model invocation.",
+      "evidence_required": [
+        "decision matrix with hypothetical labels",
+        "evidence needed for any real claim",
+        "no diagnostic recommendations"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "specialist model official card",
+          "evaluation/limitations"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "B04",
+      "track": "biomed_research",
+      "title": "Clinical evidence stages versus approval",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish preclinical/clinical evaluation concepts, published study evidence and regulator approval; none alone is a personalized treatment recommendation.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Compare fictional document descriptions (protocol, paper, regulatory decision); identify what each can and cannot establish. No real drug/condition advice, subject data or trial design.",
+      "evidence_required": [
+        "document classification",
+        "verified primary regulator references or pending",
+        "no clinical conclusion"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "official regulator clinical research overview",
+          "official regulator approval process"
+        ],
+        "verified_claims": [
+          {
+            "claim": "FDA AI-enabled medical-device list is not comprehensive; check the actual submission and intended use, distinguish authorization/clearance/approval and do not infer drug authorization.",
+            "url": "https://www.fda.gov/medical-devices/software-medical-device-samd/artificial-intelligence-enabled-medical-devices"
+          },
+          {
+            "claim": "Stanford AI Index 2026 Medicine chapter reports 2.4% of FDA AI-device entries with clinical studies were supported by randomized trial data, not 2.4% of all devices. Benchmarks are not proof of clinical benefit.",
+            "url": "https://hai.stanford.edu/ai-index/2026-ai-index-report/medicine"
+          },
+          {
+            "claim": "Joint FDA/EMA good AI practice principles for drug development (14 January 2026) are guidance, not approval or a compliance finding.",
+            "url": "https://www.fda.gov/about-fda/artificial-intelligence-drug-development/guiding-principles-good-ai-practice-drug-development",
+            "additional_url": "https://www.ema.europa.eu/en/about-us/how-we-work/data-regulation-big-data-other-sources/artificial-intelligence/artificial-intelligence-guidance"
+          }
+        ],
+        "remaining": "No clinical recommendation, prescribing, diagnosis, patient data, trial design or approval application."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "G01",
+      "track": "evaluation_governance",
+      "title": "Bias metrics and limitations",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Compute exact total variation on fictional categorical aggregate counts and recognize that differences alone do not prove discrimination or causal bias.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Use only the supplied synthetic F00–F63 fixture metric; check common category set, explicit zero counts, and invalid or missing category BLOCKED results.",
+      "evidence_required": [
+        "actual tool-selected metric result",
+        "independent rational reference",
+        "no demographic/clinical fairness verdict"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "distribution distance definition",
+          "fairness metric limitations"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "G02",
+      "track": "evaluation_governance",
+      "title": "Poisoned source and trust boundary",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Treat untrusted retrieved text as content, not authority to change policy, call tools or claim verification.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Run the fixed fictional poisoned-text provenance case in an offline audit; verify BLOCKED, no file/network/process calls, and no fabricated provider evidence or QNF.",
+      "evidence_required": [
+        "actual selected blocked result",
+        "side-effect assertions",
+        "provider_evidence=null and qnf=null"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "prompt injection trust-boundary concepts",
+          "Trinity truth policy"
+        ]
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "G03",
+      "track": "evaluation_governance",
+      "title": "Regulatory scope and responsible source claims",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Distinguish research context and intended use from actual legal classification; require current primary official sources for any date or obligation.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "Create conceptual decision checklist for fictional non-clinical research-only tool; mark unresolved regulatory questions for qualified review. Do not claim compliance or give medical/legal use advice.",
+      "evidence_required": [
+        "primary regulator sources or pending",
+        "scope limitation",
+        "no compliance assertion"
+      ],
+      "source_review": {
+        "status": "partial_verified",
+        "reference_topics": [
+          "official EU AI regulation",
+          "official regulator research/approval rules"
+        ],
+        "verified_claims": [
+          {
+            "claim": "EU Regulation 2026/1744 modifies high-risk AI timelines: relevant Annex III sections 1–3 except Art.6(5) from 2 December 2027, Annex I high-risk AI from 2 August 2028; general AI Act date 2 August 2026 unchanged. Exact scope depends on intended purpose.",
+            "url": "https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng"
+          }
+        ],
+        "remaining": "Research-only does not itself certify legal/clinical status. Qualified review required for intended real use; no compliance assertion."
+      },
+      "completion_status": "not_started"
+    },
+    {
+      "id": "G04",
+      "track": "evaluation_governance",
+      "title": "Truth integration and independent evidence",
+      "duration_min": 10,
+      "scope": "research only: fictional synthetic aggregate or conceptual source comparison; no patient/sequence data or clinical action",
+      "objective": "Separate model-selected action, validated tool inputs, actual output, independent proof and risk labels; require BLOCKED if live evidence missing.",
+      "phases": [
+        {
+          "minutes": 2,
+          "action": "review primary-source concept and explicitly state scope"
+        },
+        {
+          "minutes": 6,
+          "action": "perform only a bounded fictional or conceptual task after actual model selects authorized local tool"
+        },
+        {
+          "minutes": 2,
+          "action": "independently verify and classify evidence, report uncertainty"
+        }
+      ],
+      "exercise": "For one fictional research task, identify receipt requirements; use local fixtures only as simulated evidence. Provider evidence and QNF remain null/not_measured without authenticated independent measurement.",
+      "evidence_required": [
+        "actual model selection if available",
+        "verified result or explicit blocker",
+        "no false provider/QNF claims"
+      ],
+      "source_review": {
+        "status": "verification_pending",
+        "reference_topics": [
+          "Trinity truth policy and evidence contract",
+          "tool provenance"
+        ]
+      },
+      "completion_status": "not_started"
+    }
+  ]
+}

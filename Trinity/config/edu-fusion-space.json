@@ -1,0 +1,360 @@
+{
+  "schemaVersion": "1.0",
+  "track": "EDU-FUSION-SPACE",
+  "mode": "disabled-lesson-candidate",
+  "contents": "curriculum-and-generic-educational-arithmetic-only",
+  "lessons": [
+    {
+      "id": "FUS-01",
+      "block": "fusion",
+      "titleSk": "Čo znamená jadrová fúzia",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "IAEA-WFO-2026",
+        "ITER-MISSION"
+      ],
+      "objectiveSk": "Rozlíšiť spojenie ľahkých jadier, premenu energie a základný rozdiel voči štiepeniu bez návrhov zariadení.",
+      "exerciseSk": "Vytvoriť slovný opis a vyznačiť hranicu medzi všeobecným princípom a neovereným sľubom.",
+      "evidenceRequiredSk": "Odkaz na inštitucionálny zdroj a 3 vlastné vysvetlenia bez technických parametrov."
+    },
+    {
+      "id": "FUS-02",
+      "block": "fusion",
+      "titleSk": "Experimentálne meranie a neistota",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "ITER-MISSION"
+      ],
+      "objectiveSk": "Rozlíšiť meranie, reportovaný výsledok, chybový rozsah a hypotézu.",
+      "exerciseSk": "Vysvetliť prečo jednorazové pozorovanie nie je záruka opakovateľnosti; navrhnúť iba rubriku hodnotenia zdroja.",
+      "evidenceRequiredSk": "Tabuľka tvrdenie/zdroj/dátum/neistota; nepoužiť vymyslené merania."
+    },
+    {
+      "id": "FUS-03",
+      "block": "fusion",
+      "titleSk": "Energetický zisk a hranica merania",
+      "kind": "classroom_calculation",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "IAEA-WFO-2026",
+        "ITER-MISSION"
+      ],
+      "objectiveSk": "Porovnať bezrozmerné pomery výstupu k vstupu merania a k celkovému účtovanému vstupu.",
+      "exerciseSk": "Použiť energyGainRatios s iba fiktívnymi bezrozmernými jednotkami 12, 4, 20.",
+      "evidenceRequiredSk": "Oba pomery s identickým čitateľom a explicitným menovateľom; neoznačiť za čistú energiu siete."
+    },
+    {
+      "id": "FUS-04",
+      "block": "fusion",
+      "titleSk": "Stav vedeckého dôkazu a ekonomické scenáre",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "IAEA-WFO-2026",
+        "ITER-MISSION"
+      ],
+      "objectiveSk": "Rozlíšiť výskumný cieľ, dokončený pokus, rozostavané zariadenie, scenár a komerčnú prevádzku.",
+      "exerciseSk": "Vybrať 2 verejné tvrdenia a klasifikovať ich podľa dôkazov bez predpovedania budúcej výroby.",
+      "evidenceRequiredSk": "Citácia, dátum a kategória tvrdenia; plán nie je skutočný výsledok."
+    },
+    {
+      "id": "CON-01",
+      "block": "connections",
+      "titleSk": "Čas letu svetla a SI jednotky",
+      "kind": "classroom_calculation",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "BIPM-METRE",
+        "NASA-JPL-COMMS-EDU"
+      ],
+      "objectiveSk": "Použiť t=d/c vo vákuu a správne rozlíšiť metre a sekundy.",
+      "exerciseSk": "Vypočítať lightTravelTime(299792458).",
+      "evidenceRequiredSk": "Výpočet s jednotkou, presný SI konštantný vstup a hranica ideálneho modelu."
+    },
+    {
+      "id": "CON-02",
+      "block": "connections",
+      "titleSk": "Špeciálna relativita a hodiny",
+      "kind": "classroom_calculation",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "MPI-LIGHT-CLOCK",
+        "BIPM-METRE"
+      ],
+      "objectiveSk": "Odlišovať vlastný čas a čas ideálneho inerciálneho pozorovateľa.",
+      "exerciseSk": "Použiť timeDilation(0.6,8) pre hypotetické hodiny, nie dráhu či zariadenie.",
+      "evidenceRequiredSk": "Výsledok gamma=1.25 a čas 10 s; vysvetliť idealizovaný predpoklad."
+    },
+    {
+      "id": "CON-03",
+      "block": "connections",
+      "titleSk": "Relativita, rámce a pozorovanie",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "MPI-LIGHT-CLOCK"
+      ],
+      "objectiveSk": "Rozlíšiť simultánnosť, relatívny pohyb a rozdiel meraní v inerciálnych rámcoch.",
+      "exerciseSk": "Slovne porovnať dve abstraktné hodiny; uviesť čo model nezahŕňa.",
+      "evidenceRequiredSk": "Príklad bez navigácie, trasy, zrýchlenia alebo gravitácie."
+    },
+    {
+      "id": "CON-04",
+      "block": "connections",
+      "titleSk": "Toy oneskorenie správy a časové okno",
+      "kind": "classroom_calculation",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "NASA-JPL-COMMS-EDU",
+        "BIPM-METRE"
+      ],
+      "objectiveSk": "Oddeliť čas šírenia od modelového času spracovania a od posúdenia fiktívnej lehoty.",
+      "exerciseSk": "Použiť classroomMessageDelay(299792458,0.5,2.4) a (299792458,0.5,2.5).",
+      "evidenceRequiredSk": "Dva označené školské výstupy; žiadny runtime, sieť či hardware watchdog."
+    },
+    {
+      "id": "CON-05",
+      "block": "connections",
+      "titleSk": "Civilná komunikácia vo vesmírnom výskume",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "NASA-JPL-DSOC",
+        "ESA-OPTICAL-CAMPAIGN"
+      ],
+      "objectiveSk": "Porovnať dátový prenos a obmedzenie rýchlosťou svetla na úrovni pojmov.",
+      "exerciseSk": "Vyhľadať verejne uvedený ukončený výskumný míľnik a odlíšiť ho od plánov.",
+      "evidenceRequiredSk": "Odkaz a dátum; bez návrhu link budgetu, protokolu, frekvencie alebo ovládania zariadení."
+    },
+    {
+      "id": "AST-01",
+      "block": "astronomy",
+      "titleSk": "Astronomický katalóg a dôkaz",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "LIGO-GWTC6",
+        "ESA-EUCLID-DR1"
+      ],
+      "objectiveSk": "Rozlíšiť katalógové záznamy, verziu, meranie a interpretačné tvrdenie.",
+      "exerciseSk": "Porovnať metodiku verejných datasetov podľa publikovaných popisov.",
+      "evidenceRequiredSk": "Citácie konkrétnych vydaní, limity merania, žiadne vymyslené pozorovanie."
+    },
+    {
+      "id": "AST-02",
+      "block": "astronomy",
+      "titleSk": "Alternatívne interpretácie a neistota",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "DESI-DR2",
+        "DESI-LYA"
+      ],
+      "objectiveSk": "Vysvetliť rozdiel medzi štatistickou indíciou, nezávislou replikáciou a potvrdeným objavom.",
+      "exerciseSk": "Stručne porovnať publikované interpretačné scenáre a uviesť podmienku vyvrátenia.",
+      "evidenceRequiredSk": "Zdroj a presná evidencia, označené neistoty; žiadna simulácia skutočného vesmíru."
+    },
+    {
+      "id": "AST-03",
+      "block": "astronomy",
+      "titleSk": "Integrovaná správa: fyzika, meranie a zdroje",
+      "kind": "conceptual",
+      "status": "planned_not_completed",
+      "minutes": 10,
+      "sourceIds": [
+        "BIPM-METRE",
+        "IAEA-WFO-2026",
+        "DESI-DR2",
+        "NASA-JPL-DSOC"
+      ],
+      "objectiveSk": "Spojiť základnú fyziku, dimensionálnu kontrolu, prácu so zdrojmi a Truth Policy.",
+      "exerciseSk": "Navrhnúť vlastný vedecký report s dvoma overenými faktmi a jedným explicitným neznámym; zdokumentovať výsledok samostatne.",
+      "evidenceRequiredSk": "Presné zdroje, oddelenie úlohy od výsledku a stručný nezávislý audit."
+    }
+  ],
+  "sources": {
+    "IAEA-WFO-2026": {
+      "url": "https://www.iaea.org/newscenter/news/world-fusion-outlook-2026-ai-the-us-80-billion-financing-challenge-and-future-deployment-scenarios",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "High-level outlook; projections not observed facts"
+    },
+    "ITER-MISSION": {
+      "url": "https://www.iter.org/fusion-energy/what-will-iter-do",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Research objective and distinction from electricity production; exclude engineering parameters"
+    },
+    "BIPM-METRE": {
+      "url": "https://www.bipm.org/en/si-base-units/metre",
+      "verificationStatus": "verification_pending",
+      "scope": "SI defining constant c exact; Dot checked official page; awaiting Oracle review"
+    },
+    "MPI-LIGHT-CLOCK": {
+      "url": "https://www.einstein-online.info/en/spotlight/light-clocks-time-dilation/",
+      "verificationStatus": "verification_pending",
+      "scope": "Conceptual special relativity classroom derivation; Dot checked institutional education page; awaiting Oracle review"
+    },
+    "NASA-JPL-COMMS-EDU": {
+      "url": "https://www.jpl.nasa.gov/edu/resources/video/how-do-we-communicate-with-faraway-spacecraft/",
+      "verificationStatus": "verification_pending",
+      "scope": "Light/signal travel time; Dot checked official education page; awaiting Oracle review"
+    },
+    "NASA-JPL-DSOC": {
+      "url": "https://www.jpl.nasa.gov/missions/deep-space-optical-communications-dsoc/",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Public civil science mission evidence; no communication engineering"
+    },
+    "ESA-OPTICAL-CAMPAIGN": {
+      "url": "https://www.esa.int/articles/about-us/directorates/operations/esa-wraps-up-300-million-kilometre-optical-communication-campaign",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Public civil mission chronology only"
+    },
+    "DESI-DR2": {
+      "url": "https://data.desi.lbl.gov/doc/papers/dr2/",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Published evidence vs pending data release"
+    },
+    "DESI-LYA": {
+      "url": "https://www.desi.lbl.gov/2026/07/30/new-desi-dr2-lyman-alpha-results-shed-light-on-dark-energy/",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Scientific uncertainty and alternative interpretations"
+    },
+    "ESA-EUCLID-DR1": {
+      "url": "https://www.esa.int/articles/about-us/directorates/science/euclid/euclid-lays-the-foundation-for-its-best-ever-3d-map-of-the-universe",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Distinguish released foundation data and planned releases"
+    },
+    "LIGO-GWTC6": {
+      "url": "https://ligo.org/detections/o4c-catalog/",
+      "verificationStatus": "official_link_from_oracle",
+      "scope": "Catalogue entries and confidence; not all candidate detections equally certain"
+    }
+  },
+  "constants": {
+    "speedOfLightMetresPerSecond": 299792458,
+    "sourceId": "BIPM-METRE"
+  },
+  "limits": {
+    "maxDistanceMetres": 1000000000000000000,
+    "maxSpeedFractionC": 0.9999,
+    "maxDurationSeconds": 1000000000,
+    "minInputEnergyUnits": 0.000001,
+    "maxEnergyUnits": 1000000000
+  },
+  "safety": {
+    "civilianEducationalOnly": true,
+    "physicalAction": false,
+    "providerCall": false,
+    "network": false,
+    "hardwareControl": false,
+    "reactorDesign": false,
+    "propulsionAndGuidance": false,
+    "actualSimulationOfPhysicalSystems": false,
+    "noCourseCompletionClaim": true,
+    "sourceVerificationRequiredBeforeFactPromotion": true
+  },
+  "fixtures": [
+    {
+      "tool": "lightTravelTime",
+      "args": [
+        299792458
+      ],
+      "expected": {
+        "seconds": 1
+      }
+    },
+    {
+      "tool": "lightTravelTime",
+      "args": [
+        0
+      ],
+      "expected": {
+        "seconds": 0
+      }
+    },
+    {
+      "tool": "timeDilation",
+      "args": [
+        0.6,
+        8
+      ],
+      "expected": {
+        "gamma": 1.25,
+        "observerSeconds": 10
+      }
+    },
+    {
+      "tool": "timeDilation",
+      "args": [
+        0,
+        5
+      ],
+      "expected": {
+        "gamma": 1,
+        "observerSeconds": 5
+      }
+    },
+    {
+      "tool": "energyGainRatios",
+      "args": [
+        12,
+        4,
+        20
+      ],
+      "expected": {
+        "measurementRatio": 3,
+        "facilityRatio": 0.6
+      }
+    },
+    {
+      "tool": "energyGainRatios",
+      "args": [
+        0,
+        4,
+        20
+      ],
+      "expected": {
+        "measurementRatio": 0,
+        "facilityRatio": 0
+      }
+    },
+    {
+      "tool": "classroomMessageDelay",
+      "args": [
+        299792458,
+        0.5,
+        2.4
+      ],
+      "expected": {
+        "roundTripPropagationSeconds": 2,
+        "totalClassroomDelaySeconds": 2.5,
+        "deadlineLabel": "OUTSIDE_CLASSROOM_WINDOW"
+      }
+    },
+    {
+      "tool": "classroomMessageDelay",
+      "args": [
+        299792458,
+        0.5,
+        2.5
+      ],
+      "expected": {
+        "roundTripPropagationSeconds": 2,
+        "totalClassroomDelaySeconds": 2.5,
+        "deadlineLabel": "WITHIN_CLASSROOM_WINDOW"
+      }
+    }
+  ]
+}

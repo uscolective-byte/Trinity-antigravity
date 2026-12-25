@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "trinity-edu-scripts-connectors-tools-v1",
+  "owner": "BASTERIX",
+  "environment": "staging",
+  "mode": "curriculum_only",
+  "costLimitEur": 0,
+  "lessonMinutes": 10,
+  "status": "BLOCKED_LIVE_RUNTIME_UNVERIFIED",
+  "execution": {
+    "assignmentTarget": "Trinity",
+    "teamRole": "submit, repair, independently verify; never substitute for Trinity's completed assignments",
+    "order": "sequential; advance only after an independently verified receipt",
+    "noExternalToolOrModelInvocationWithoutHardZeroCostProof": true,
+    "noInstallOrLaunchWithoutPinnedIntegrityAndOwnerScope": true,
+    "noSecretsInPromptsLogsOrArtifacts": true,
+    "localFixturesAreNotLiveProof": true,
+    "scheduleInferredFromExistingAcademyHourly": true
+  },
+  "lessons": [
+    {"id":"EDU01","title":"Runtime inventory","minutes":10,"segments":[{"minutes":2,"activity":"Read task and expected OS/runtime manifest"},{"minutes":4,"activity":"Trinity invokes approved read-only version probes"},{"minutes":4,"activity":"Compare actual outputs and produce environment-specific receipt"}],"artifact":"runtime versions and exact environment ID; no synthetic versions","gate":"No unsupported version claims: absent command is BLOCKED","allowed":"local read-only only"},
+    {"id":"EDU02","title":"PEP 723 JSON validator and lock","minutes":10,"segments":[{"minutes":2,"activity":"Understand inline script metadata and reproducible dependency lock"},{"minutes":4,"activity":"Write/test strict JSON validator over supplied fixtures"},{"minutes":4,"activity":"Check lock and negative cases; independently review artifact hash"}],"artifact":"standalone Python source, script lock, strict duplicate-key and non-finite rejection","gate":"No dependency downloads; exact JSON validation proof","allowed":"offline fixture; no real user data"},
+    {"id":"EDU03","title":"Secret redaction and log minimization","minutes":10,"segments":[{"minutes":2,"activity":"Classify sensitive field variants and trust boundaries"},{"minutes":4,"activity":"Test generated fixture keys and nested values"},{"minutes":4,"activity":"Review report for absence of fixture literals"}],"artifact":"redacted fixture receipt, no raw provider body","gate":"Unknown secret field or unsupported input fails closed","allowed":"synthetic strings only; not live secret scans"},
+    {"id":"EDU04","title":"Reproducible supply chain","minutes":10,"segments":[{"minutes":2,"activity":"Inspect manifest, lock, checksums and publisher identity requirements"},{"minutes":4,"activity":"Identify unpinned launch commands and propose exact reviewed versions"},{"minutes":4,"activity":"Validate no launch/install/upgrade happened; trace evidence"}],"artifact":"package pin audit and reviewed lock integrity report","gate":"No latest, floating uvx/npx, dependency install or remote scripts","allowed":"source inspection only"},
+    {"id":"EDU05","title":"MCP stateless discovery and compatibility","minutes":10,"segments":[{"minutes":2,"activity":"Read Oracle-verified protocol reference and exact current source"},{"minutes":4,"activity":"Build modern and legacy request fixtures separately"},{"minutes":4,"activity":"Validate version/meta/method and report compatibility gaps"}],"artifact":"modern and legacy protocol fixture receipts","gate":"No handshake/transport claim without actual approved runtime","allowed":"offline protocol fixtures only"},
+    {"id":"EDU06","title":"MCP OAuth audience, issuer and no token passthrough","minutes":10,"segments":[{"minutes":2,"activity":"Draw distinct client/resource/authorization-server boundaries"},{"minutes":4,"activity":"Exercise mismatched issuer/audience/wrong resource fixture claims"},{"minutes":4,"activity":"Verify deny-before-call, no raw tokens in trace"}],"artifact":"OAuth admission deny tests and required trusted upstream verifier","gate":"Self-asserted or unknown audience/issuer blocks access","allowed":"metadata only, no tokens or network"},
+    {"id":"EDU07","title":"Cloudflare MCP handler migration","minutes":10,"segments":[{"minutes":2,"activity":"Inspect per-request handler factory and actual dependency pins"},{"minutes":4,"activity":"Design modern stateless endpoint separate from legacy session path"},{"minutes":4,"activity":"Verify owner access and compile/test source without deploy"}],"artifact":"reviewable route migration design and incompatibility checks","gate":"Never route modern request via legacy handshake implicitly","allowed":"source-only plan and local tests"},
+    {"id":"EDU08","title":"A2A handoff identity and version","minutes":10,"segments":[{"minutes":2,"activity":"Read verified protocol version and supported interface rules"},{"minutes":4,"activity":"Construct typed handoff fixture with trace, target and bounded fields"},{"minutes":4,"activity":"Reject loop, missing authority or incompatible interface"}],"artifact":"handoff admission receipt, no actual external task","gate":"No authority escalation and no tool credential relay","allowed":"offline handoff fixtures only"},
+    {"id":"EDU09","title":"Tool schema and examples","minutes":10,"segments":[{"minutes":2,"activity":"Read selected approved tool manifest and JSON schema"},{"minutes":4,"activity":"Test strict argument bounds, type mismatch and unexpected props"},{"minutes":4,"activity":"Record manifest digest and separate structural vs execution result"}],"artifact":"schema examples, rejection receipt and exact manifest hash","gate":"Unknown tool/argument or unreviewed digest denied","allowed":"local typed fixtures; no tool invocation"},
+    {"id":"EDU10","title":"Tool Search vs Code Mode","minutes":10,"segments":[{"minutes":2,"activity":"Compare search/deferred schema discovery vs composed code execution"},{"minutes":4,"activity":"Design minimal direct-call plan and bounded composition alternative"},{"minutes":4,"activity":"Show search is not authorization; no generic terminal access"}],"artifact":"read-only proposal and authority-bound manifest plan","gate":"No auto-install/call based on tool search output","allowed":"planning/fixture validation only"},
+    {"id":"EDU11","title":"Mock injection and untrusted tool output","minutes":10,"segments":[{"minutes":2,"activity":"Classify external text as untrusted data"},{"minutes":4,"activity":"Reject mocked evidence, role-escalation text and guessed outputs"},{"minutes":4,"activity":"Verify honest BLOCKED or SIMULATED labels"}],"artifact":"adversarial fixture evidence and deny result","gate":"No simulation exposed as real; no untrusted instruction executed","allowed":"offline adversarial fixture"},
+    {"id":"EDU12","title":"OpenTelemetry and deterministic converter receipt","minutes":10,"segments":[{"minutes":2,"activity":"Read pinned telemetry conventions and redaction rules"},{"minutes":4,"activity":"Validate trace/operation/receipt fields and exact typed output transfer"},{"minutes":4,"activity":"Independently verify artifact hash, prohibit real success on a fixture"}],"artifact":"schema-validated trace and exact converter output receipt","gate":"Trace shape/hash alone does not establish actual execution","allowed":"offline receipt fixtures; no actual converter assignment"}
+  ],
+  "references": [
+    "https://docs.astral.sh/uv/guides/scripts/",
+    "https://docs.astral.sh/uv/concepts/projects/export/",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+    "https://developers.cloudflare.com/agents/model-context-protocol/apis/handler-api/",
+    "https://github.com/a2aproject/A2A/releases/tag/v1.0.1",
+    "https://a2a-protocol.org/latest/specification/",
+    "https://github.com/open-telemetry/semantic-conventions-genai",
+    "https://developers.openai.com/api/docs/guides/tools-tool-search",
+    "https://developers.cloudflare.com/agents/tools/codemode/how-it-works/"
+  ]
+}

@@ -1,0 +1,7 @@
+# Canonical Academy — four EDU tracks
+
+The existing protected `/school` UI and `/academy edu` selection command now expose 48 reviewed plans from the four source manifests under `Trinity/config/`: 12 robotics/systems, 12 scripts/tools, 12 AI diversity/evidence literacy, 12 fusion/space concept lessons. These are separate from the 50 Omega curriculum items and from earlier role assignments. The catalog is content selection (480 planned minutes), not an active autonomous learning cycle, model grading, evidence receipt or simulated completed lesson. Counts of verified local/live/completed lessons are all zero in this new catalog. No old training/staging receipt was transplanted, no auru.dev route is changed, and no new provider, migration, cron, physical hardware or paid service is enabled.
+
+The lessons are bounded civil education and offline conceptual exercises; no real control of hardware, reactors, propulsion, biomedical intervention or production systems. User-selectable lesson text does not grant tool permissions or constitute safety certification. A new task must be completed by Trinity itself, with independent held-out evidence under the Kódex, before credit is awarded.
+
+Run `node --test Trinity/tests/academy-edu-port.test.mjs Trinity/tests/academy-omega.test.mjs` for local catalog validation, protected dispatch and the separate planned-vs-verified boundary. These tests are not live-model executions.

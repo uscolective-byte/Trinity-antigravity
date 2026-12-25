@@ -1,3 +1,4 @@
+import { eduReply } from './rebuild-academy-catalog.mjs';
 import { connectionState, navigationTarget } from './rebuild-connection-status.mjs';
 import { formatSchoolReply } from './curriculum/self-improvement.mjs';
 import { renderSchoolPage, schoolClientJs } from './rebuild-school-ui.mjs';
@@ -821,7 +822,7 @@ async function chat(request, url, env, scope, diagnosticsOnly = false, legacyOnl
     const identity = ownerKnowledgeReply(command,env,scope);
     if (identity) return json({status:'handbook-text',text:identity,source:{kind:'canonical-project-identity',path:'Trinity/src/cognition.js'},actionReceipts:[]});
     if (scope && env.REBUILD_MODE === 'access-portal') {
-      const lesson = await omegaReply(command) ?? academyReply(command);
+      const lesson = await omegaReply(command) ?? eduReply(command) ?? academyReply(command);
       if (lesson) return json({status:'handbook-text',...lesson});
     }
   }
