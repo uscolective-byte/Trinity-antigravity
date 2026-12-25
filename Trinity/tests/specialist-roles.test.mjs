@@ -11,11 +11,12 @@ const expected = [
   ['agent-smith','Agent Smith'],['niobe','Niobe'],['tank','Tank'],['switch','Switch'],
   ['keymaker','Keymaker'],['dozer','Dozer'],['link','Link'],['sati','Sati'],
   ['merovingian','Merovingian'],['seraph','Seraph'],
+  ['oracle','Oracle'],['anderson','Trinity Anderson'],['jericho','Jericho'],['muse','Muse'],['morpheus','Morpheus'],
 ];
 
-test('ten Matrix contracts have stable, distinct non-executable AI identities and no external identities',()=>{
+test('Matrix contracts have stable, distinct non-executable AI identities and no external identities',()=>{
   assert.deepEqual(specialistRoles.map(r=>[r.id,r.name]),expected);
-  const legacy=[...withCoordinator(AGENTS),{id:'anderson',name:'Trinity Anderson'}];
+  const legacy=withCoordinator(AGENTS);
   assert.equal(AGENTS.length,46);
   const ids=new Set(legacy.map(r=>r.id));
   const names=new Set(legacy.map(r=>r.name));
@@ -36,7 +37,7 @@ test('ten Matrix contracts have stable, distinct non-executable AI identities an
     }
     assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.permissions)&&Object.isFrozen(r.identity));
   }
-  assert.equal(identities.size,10);
+  assert.equal(identities.size,expected.length);
   assert.deepEqual(specialistOptions.map(x=>[x[0],x[1]]),expected.map(([id])=>['@'+id,'/agent '+id+' ']));
 });
 

@@ -46,7 +46,7 @@ export const commandPickerClient = String.raw`function installCommandPicker({ do
     ['@qa', '/agent qa ', 'QA – poradná kontrola', 'QA – review advice'],
     ['@architect', '/agent architect ', 'Architekt – poradný návrh', 'Architect – design advice'],
     ['@anderson', '/agent anderson ', 'Anderson – poradný rozhovor', 'Anderson – advisory chat'],
-    ...specialistOptions,
+    ...specialistOptions.filter(option=>option[0]!=='@anderson'),
   ];
   let activePrefix = '';
   let buttons = [];

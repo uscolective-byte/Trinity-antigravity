@@ -6,6 +6,7 @@ const FREE=new Set(['FREE_ALLOCATION_ELIGIBLE','FREE_ELIGIBLE_PROJECT_UNVERIFIED
 const textModel='text';
 const reject=reason=>({status:'BLOCKED',reason,provider_called:false});
 export function authorize(config, request, context, entitlement, now=Date.now()){
+  if(request?.agent==='basterix') return reject('HUMAN_AUTHORITY_ONLY');
   if(config?.active!==true||config?.all_routes_blocked!==false||config?.policy?.all_model_calls_authorized!==true)
     return reject('CONFIG_INACTIVE');
   const role=config.roles?.[request?.agent];

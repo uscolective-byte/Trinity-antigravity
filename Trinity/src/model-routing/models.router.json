@@ -790,15 +790,9 @@
       "pilot_candidate": []
     },
     "basterix": {
-      "requested": [
-        "gemini-helium",
-        "gpt-6.2-sol",
-        "clef-2",
-        "deepseek-v4.1-flash-1214"
-      ],
-      "pilot_candidate": [
-        "granite-4.0-h-micro"
-      ]
+      "authority": "HUMAN_ONLY",
+      "requested": [],
+      "pilot_candidate": []
     }
   },
   "requested_global_media": {
