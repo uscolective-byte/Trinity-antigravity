@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {authorize} from '../src/model-routing/authorize.mjs';
+const config=JSON.parse(readFileSync(new URL('../src/model-routing/models.router.json',import.meta.url)));
+test('11 roles and all model keys known',()=>{assert.equal(Object.keys(config.roles).length,11);for(const list of [...Object.values(config.roles).map(x=>[...x.requested,...x.pilot_candidate]),...Object.values(config.requested_global_media)])for(const k of list)assert.ok(config.models[k])});
+test('all 50 candidates disabled, no claimed entitlement',()=>{assert.equal(Object.keys(config.models).length,50);assert.ok(Object.values(config.models).every(x=>!x.enabled&&!x.current_entitlement_verified));assert.equal(config.active,false)});
+test('all requested routes reject by default; no provider call',()=>{for(const [agent,r] of Object.entries(config.roles))for(const modelKey of [...r.requested,...r.pilot_candidate])assert.deepEqual(authorize(config,{agent,modelKey}),{status:'BLOCKED',reason:'CONFIG_INACTIVE',provider_called:false})});
+test('paid/missing CF fallbacks never free candidates',()=>{for(const k of config.requested_cloudflare_fallback)assert.equal(config.models[k].public_free_allocation_eligible,false);assert.equal(config.policy.always_end_with_cloudflare_native_fallback,false);assert.equal(config.policy.retry_on_429,false)});
+const enabled=()=>{const x=structuredClone(config);x.active=true;x.all_routes_blocked=false;x.policy.all_model_calls_authorized=true;for(const m of Object.values(x.models)){m.enabled=true;m.current_entitlement_verified=true;}return x};
+const req={agent:'neo',modelKey:'granite-4.0-h-micro',modality:'text',dataClass:'PUBLIC',grounding:false};
+const ctx={verified:true,account:'Basterix31',agent:'neo',modelKey:req.modelKey,modality:'text',dataClass:'PUBLIC',grounding:false,level1GatePassed:true};
+const ent={verified:true,account:'Basterix31',provider:'workers-ai',model:'@cf/ibm-granite/granite-4.0-h-micro',noAdditionalCharge:true,providerHardStop:true,noOverage:true,atomicReservationVerified:true,reservationId:'synthetic-fixture',validUntilMs:10001};
+test('synthetic future gates: return plan only, never provider call',()=>assert.deepEqual(authorize(enabled(),req,ctx,ent,10000),{status:'PLAN_ONLY',provider:'workers-ai',model:ent.model,provider_called:false,automatic_fallback:false,retry_on_429:false}));
+test('reject paid route even if manually toggled enabled',()=>assert.equal(authorize(enabled(),{...req,modelKey:'claude-opus-5-6'},ctx,ent,10000).reason,'MODEL_OR_ZERO_COST_ENTITLEMENT_UNVERIFIED'));
+test('reject modality mismatch, role mismatch, private/grounding',()=>{assert.equal(authorize(enabled(),{...req,modality:'image'},ctx,ent,10000).reason,'MODALITY_MISMATCH');assert.equal(authorize(enabled(),{...req,agent:'muse'},ctx,ent,10000).reason,'ROLE_ROUTE_NOT_AUTHORIZED');assert.equal(authorize(enabled(),{...req,dataClass:'INTERNAL'},{...ctx,dataClass:'INTERNAL'},ent,10000).reason,'ONLY_PUBLIC_NON_GROUNDED_PILOT');assert.equal(authorize(enabled(),{...req,grounding:true},{...ctx,grounding:true},ent,10000).reason,'ONLY_PUBLIC_NON_GROUNDED_PILOT')});
+test('reject missing proof zero cost, no overage, atomic reservation, or expired proof',()=>{for(const proof of [{},{...ent,providerHardStop:false},{...ent,noOverage:false},{...ent,atomicReservationVerified:false},{...ent,validUntilMs:10000}])assert.equal(authorize(enabled(),req,ctx,proof,10000).reason,'ENTITLEMENT_NOT_PROVEN')});

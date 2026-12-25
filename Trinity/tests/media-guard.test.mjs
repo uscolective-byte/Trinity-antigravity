@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {requireMediaEnabled,assertJpeg,assertWebM,writeVerifiedMedia} from '../src/media-guard.js';
+import {mediaStatus} from '../src/media.js';
+const enc=t=>new TextEncoder().encode(t);
+test('missing opt-in blocks even with storage',()=>assert.throws(()=>requireMediaEnabled({ARTIFACTS:{put(){},get(){}}}),/MEDIA_BLOCKED/));
+test('missing storage readback blocks opt-in',()=>assert.throws(()=>requireMediaEnabled({MEDIA_GENERATION_ENABLED:'true',ARTIFACTS:{put(){}}}),/MEDIA_BLOCKED/));
+test('SVG cannot be returned as photographic JPEG',()=>assert.throws(()=>assertJpeg(enc('<svg>generic vector</svg>')),/MEDIA_INVALID/));
+test('JPEG magic without dimensions fails',()=>assert.throws(()=>assertJpeg(Uint8Array.from([255,216,...Array(20).fill(0),255,217])),/MEDIA_INVALID/));
+test('HTML not WebM',()=>assert.throws(()=>assertWebM(enc('<html>'+'.'.repeat(100)+'</html>')),/MEDIA_INVALID/));
+test('MP4 not mislabeled WebM',()=>assert.throws(()=>assertWebM(enc('ftypisom'+'.'.repeat(100))),/MEDIA_INVALID/));
+test('missing readback fails instead of receipt',async()=>assert.rejects(writeVerifiedMedia({ARTIFACTS:{put:async()=>{},get:async()=>null}},'test',enc('fixture'),'text/plain',{}),/storage readback/));
+test('altered bytes fail even with matching MIME',async()=>assert.rejects(writeVerifiedMedia({ARTIFACTS:{put:async()=>{},get:async()=>({httpMetadata:{contentType:'text/plain'},arrayBuffer:async()=>enc('other').buffer})}},'test',enc('proof'),'text/plain',{}),/stored bytes mismatch/));
+test('byte-for-byte round trip can validate storage',async()=>assert.equal(await writeVerifiedMedia({ARTIFACTS:{put:async()=>{},get:async()=>({httpMetadata:{contentType:'text/plain'},arrayBuffer:async()=>enc('proof').buffer})}},'test',enc('proof'),'text/plain',{}),true));
+test('bindings alone never imply live verified image/video/music',()=>{const s=mediaStatus({AI:{},ARTIFACTS:{}});assert.equal(s.images.status,'not_configured');assert.equal(s.video.status,'not_configured');assert.equal(s.music.status,'not_configured')});

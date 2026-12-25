@@ -168,75 +168,12 @@ test('synthesizeWebMVideoBytes: produces valid WebM container with VP8 frames', 
   assert.ok(hex.includes('7765626d'), 'Contains "webm" docType');
 });
 
-test('generateVideoCreation: creates binary WebM video in R2, records creation and returns creation object', async () => {
-  const env = createMockEnv();
-  const actor = { email: 'basterix@auru.space' };
-
-  const result = await generateVideoCreation(env, actor, {
-    prompt: 'Prezentácia Trinity Cloud OS s vysokým výkonom.',
-    title: 'Trinity Showcase',
-    style: 'cinematic',
-    duration_sec: 16,
-    scenes_count: 4
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.type, 'video');
-  assert.equal(result.kind, 'video');
-  assert.equal(result.media_type, 'video');
-  assert.ok(result.id, 'Has artifact ID');
-  assert.equal(result.url, `/api/assistant/media/video/${result.id}`, 'Has stream video URL');
-  assert.equal(result.video_url, `/api/assistant/media/video/${result.id}`, 'Has video_url');
-  assert.ok(result.player_url, 'Has player_url');
-  assert.equal(result.download_url, `/api/assistant/media/video/${result.id}?download=1`, 'Has download_url');
-  assert.ok(result.size_bytes > 0, 'Video has non-zero byte size');
-  assert.ok(result.data_uri.startsWith('data:video/webm;base64,'), 'Has data_uri');
-  assert.equal(result.mime_type, 'video/webm');
-  assert.equal(result.scenes.length, 4);
-
-  // Overenie uloženia reálneho videa do R2 úložiska
-  const r2Video = await env.ARTIFACTS.get(`media/video/${result.id}.webm`);
-  assert.ok(r2Video, 'Binary WebM video is stored in R2');
-  assert.equal(r2Video.httpMetadata?.contentType, 'video/webm', 'R2 contentType is video/webm');
-
-  // Overenie obálky creation pre kompatibilitu s frontendom
-  assert.ok(result.creation, 'Has creation wrapper');
-  assert.equal(result.creation.title, 'Trinity Showcase');
-  assert.equal(result.creation.style, 'cinematic');
-  assert.equal(result.creation.scenes.length, 4);
-  assert.equal(result.creation.mime_type, 'video/webm');
-
-  // Overenie listovania v multimédiách
-  const listByKind = await listMultimediaCreations(env, { kind: 'video' });
-  assert.equal(listByKind.items.length, 1);
-  assert.equal(listByKind.items[0].kind, 'video');
-  assert.equal(listByKind.items[0].media_type, 'video');
-
-  const listByMediaType = await listMultimediaCreations(env, { media_type: 'video' });
-  assert.equal(listByMediaType.items.length, 1);
+test('generateVideoCreation blocks without provider authorization and stores no creation',async()=>{
+  const env=createMockEnv();
+  await assert.rejects(generateVideoCreation(env,{email:'basterix@auru.space'},{prompt:'Provider output test',style:'cinematic'}),/MEDIA_BLOCKED/);
+  assert.equal((await listMultimediaCreations(env,{kind:'video'})).items.length,0);
 });
-
-test('tools.js: runTool("generate_video") invokes engine cleanly', async () => {
-  const env = createMockEnv();
-  const agent = { id: 'test-agent', name: 'Tester' };
-
-  const toolRes = await runTool(
-    env,
-    agent,
-    'generate_video',
-    {
-      prompt: 'Autonómne domény a smart treasury',
-      title: 'Tetrakis Treasury Video',
-      style: 'cyberpunk',
-      duration_sec: 16,
-      scenes_count: 4
-    }
-  );
-
-  assert.equal(toolRes.ok, true);
-  assert.equal(toolRes.type, 'video');
-  assert.ok(toolRes._evidence, 'Truth Policy evidence is generated');
-  assert.equal(toolRes._evidence.receipt_id, `video:${toolRes.id}`);
-  assert.ok(toolRes.url, 'url is present');
-  assert.ok(toolRes.creation, 'creation object is present');
+test('runTool generate_video fails closed without success receipt',async()=>{
+  const env=createMockEnv();
+  await assert.rejects(runTool(env,{id:'tester'},'generate_video',{prompt:'Provider output test',style:'cinematic'}),/MEDIA_BLOCKED/);
 });

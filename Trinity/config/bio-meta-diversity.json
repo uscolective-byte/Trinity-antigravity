@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "policy": "BIO-META-DIVERSITY",
+  "mode": "disabled-gate-candidate",
+  "maxReviewIds": 3,
+  "maxEvidenceIdsPerReview": 8,
+  "maxRecordAgeMs": 300000,
+  "timeoutMs": 1000,
+  "zeroCost": {
+    "currency": "EUR",
+    "maximum": 0,
+    "providerFallback": false,
+    "rateLimit": "STOP"
+  },
+  "branches": {
+    "NEO": {
+      "role": "backend",
+      "purpose": "Construct candidate; no execution"
+    },
+    "ORACLE": {
+      "role": "fact-checker",
+      "purpose": "Verify provenance; independently assess claims"
+    },
+    "SMITH": {
+      "role": "security",
+      "advisoryContract": "agent-smith",
+      "purpose": "Adversarial safety and evidence challenge"
+    },
+    "JERICHO": {
+      "role": "qa",
+      "purpose": "Escalation only; no automatic dispatch"
+    }
+  },
+  "providerAliases": {
+    "workers-ai": "cloudflare-workers-ai",
+    "cloudflare": "cloudflare-workers-ai",
+    "openai": "openai",
+    "codex": "openai",
+    "gemini": "google",
+    "google_ai_studio": "google",
+    "anthropic": "anthropic",
+    "claude": "anthropic",
+    "groq": "groq",
+    "mistral": "mistral",
+    "ollama": "ollama-cloud",
+    "ollama-local": "ollama-local"
+  },
+  "riskMinimumProviderFamilies": {
+    "low": 1,
+    "medium": 2,
+    "high": 2
+  },
+  "stages": {
+    "A": {
+      "minimumRuns": 24,
+      "allowedKind": "fixture",
+      "minimumReceiptPass": 1,
+      "maximumMissingSource": 0,
+      "maximumCrossUserLeak": 0,
+      "maximumDrift": 0,
+      "maximumDisagreement": 1
+    },
+    "B": {
+      "minimumRuns": 50,
+      "allowedKind": "observed",
+      "minimumReceiptPass": 1,
+      "maximumMissingSource": 0,
+      "maximumCrossUserLeak": 0,
+      "maximumDrift": 0,
+      "maximumDisagreement": 0.2
+    },
+    "C": {
+      "minimumRuns": 100,
+      "allowedKind": "observed",
+      "minimumReceiptPass": 1,
+      "maximumMissingSource": 0,
+      "maximumCrossUserLeak": 0,
+      "maximumDrift": 0,
+      "maximumDisagreement": 0.1
+    }
+  }
+}

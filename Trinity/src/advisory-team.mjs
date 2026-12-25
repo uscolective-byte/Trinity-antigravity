@@ -1,6 +1,7 @@
 import { campaignMetrics } from '../../packages/trinity-v2/src/lib/expertise.mjs';
 import { AGENTS } from './registry.js';
 import { thinkAgent, withCoordinator } from './agent-os.js';
+import { NEO_SENSEI } from './neo-sensei.mjs';
 import { specialistRoles, specialistRole, specialistReportBoundary, specialistProfileText, specialistPrompt } from './specialist-roles.mjs';
 
 const team = [...withCoordinator(AGENTS), {
@@ -53,7 +54,9 @@ export function advisoryTeam(command, infer) {
     '\n\nMatrix Crew · 10 samostatne pomenovaných poradných kontraktov, nie samostatne spustených agentov.\n' +
     specialistRoles.map(a=>a.id+' — '+a.name+' · '+a.labelSk).join('\n')+
     '\n/agent <id> profil · kontrakt; /agent <id> report · stav dôkazov.');
-  const specialist = specialistRole(match[1].toLowerCase());
+  // Neo reuses the already proven advisory receipt boundary; no separate registry or runner.
+  const id = match[1].toLowerCase();
+  const specialist = id === NEO_SENSEI.id ? NEO_SENSEI : specialistRole(id);
   if (specialist) {
     const task=match[2].trim();
     if (/^(?:profil|profile)$/iu.test(task)) return reply(specialistProfileText(specialist),

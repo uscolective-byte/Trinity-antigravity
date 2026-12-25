@@ -1,0 +1,41 @@
+# Tenant-separated profile v1 — additive, offline candidate
+**Status: 17/17 tests pass on the local exact primary and migrated source checkouts. Source candidate only, not pushed, activated, database-migrated or deployed.** No new service, model call, credentials or expense. Current target for review is the migrated codebase `trinitytetrakis-sys/Trinity-Antigravity`; original `uscolective-byte/Trinity-antigravity` also has corresponding auth code. Reconfirm exact repository/HEAD and file absence before applying. Public source was inspected; direct git checkout was unavailable, so no complete repo build or commit SHA is claimed.
+
+## Why an additive module
+Inspected upstream sources:
+- [security.js](https://raw.githubusercontent.com/trinitytetrakis-sys/Trinity-Antigravity/main/Trinity/src/security.js): existing sessions authenticate using a session token digest and email, not immutable issuer/subject. Existing legacy ops-key route is not proof of an end-user identity.
+- [google-auth.js](https://raw.githubusercontent.com/trinitytetrakis-sys/Trinity-Antigravity/main/Trinity/src/google-auth.js): Google token verifier validates signature/issuer/audience/nonce and verified email, extracts subject, but existing callback persists an email-based session. Do not pass an email-only session to the new verifier.
+- [user-auth.js](https://raw.githubusercontent.com/trinitytetrakis-sys/Trinity-Antigravity/main/Trinity/src/user-auth.js): existing profile lookup/edit is email-based. [Original index.js](https://raw.githubusercontent.com/uscolective-byte/Trinity-antigravity/main/Trinity/src/index.js) routes /api/auth/me and /api/auth/profile through this behavior.
+- [Wrangler configuration](https://raw.githubusercontent.com/trinitytetrakis-sys/Trinity-Antigravity/main/Trinity/wrangler.jsonc) confirms the Basterix31 account and current existing legacy configuration. Existing owner-email settings are not verified alias links within this new namespace.
+
+These are reasons to preserve the existing routes while building, not to silently rewrite or grant owner access. This candidate contains only newly named files; no legacy auth code, migrations directory, CI workflows, sessions, routes, Worker bindings or deployment configuration changed.
+
+## What is executable
+`Trinity/src/tenant-profile.js` exposes a private factory with getOwn, provisionOwn and updateOwn methods. Disabled by default, provisioning additionally disabled by default. Verifier supplied from trusted server integration; the caller cannot choose tenant, user ID, role, owner, identity or permissions. The independent stable identity key is HMAC of canonical verified issuer/subject with environment-specific secret; email is not used or persisted. Stable randomly assigned UUID tenant/user IDs persist in D1. First verified account provision creates its own tenant as role user. Database transaction uniquely claims issuer/subject and rolls back duplicates with no orphan. All profile reads are joined against exact verified principal mapping; writes include tenant ID + user ID + status + expected version + current verified identity predicate. Response only includes IDs, role, display name, locale and version.
+
+Existing privileged owner identity must be separately linked only after human passkey approval, verified issuer/sub of **each individual account**, review, and auditable scoped migration. Merely knowing an owner email, verifying a different Google email, or asserting admin role never grants owner. No owner-link or role-grant API exists in this module. The test showing existing owner role is a synthetic pre-provisioned fixture, not a real grant. Never demote or make changes to legacy aliases through this candidate.
+
+`docs/tenant-profile/staging-candidate.sql`: proposed schema outside auto migration directory. Review duplicate IDs, foreign keys, backups and D1 transactions on disposable staging first. No table change executed outside offline SQLite. Independently validate the existing migration sequence before choosing a numbered production migration; never bulk copy legacy owner-email rows. If module is later disabled, leave its tables intact; rollback only verified isolated staging artifacts.
+
+## Required integration gates
+1. Keep current auth routes intact. Build private server-side OIDC-session adapter around existing actual Google token validation, retaining canonical issuer and subject in an expiring validated session bound to session hash, audience, issuer/environment and active status. Reauthenticate legacy users, do not infer subject from email, env aliases, headers, request JSON or existing session id. No ops-key fallback. Use strict Origin/CSRF checks for mutating browser routes. Existing auth adapter does not provide the new required contract, so current runtime must remain disabled.
+2. On trusted initialization, provide an exact canonical issuer→audience map, stable secret key in existing approved vault (at least 32 bytes; no key in source/logs), trusted verifier, DB, and explicit feature flag. Never copy client claims into verifier output. Plan key backup/rotation and principal migration; changing HMAC key without controlled migration would lose mapping. No new secret generated in this package.
+3. Add a separate feature-gated GET /api/auth/profile/v2, PATCH /api/auth/profile/v2, POST /api/auth/profile/v2/provision; enforce body size and existing origin protections. Never allow a GET to provision, never auto-provision privileged users, never downgrade to email routes on error. Use same private verifier for reads and mutations. Keep existing APIs until compatibility tested then migrate with Basterix's approved per-feature release.
+4. Operator Admin, Academy and Evolve use a verified tenant/user context from profile store, plus server-resolved role capability. Operator admin reads only the authorized tenant; any global platform admin view needs separate human gate and redacted aggregation. Assign agent distinct NHI and scoped access, not role owner. Use composite (tenant_id,user_id,agent_id) storage namespaces, D1 keys/foreign keys and every SQL predicate, Durable Object instance naming, cache keys, R2 prefixes/ACL and audit events. A connection is mapped to tenant+user+scope and stored in vault, never shared across tenants. Academy records lesson/evidence/status/score per tenant and agent, sandbox-only by default; Evolve proposals are scoped by tenant, require independent tests and explicit owner approval, never self-apply or access another tenant. Future handoffs bind tenant/user/agent/role and trace event to authenticated server context.
+5. Tests before any release: full replay/login/passkey test with independently verified owner identity, tenant isolation across all existing modules not just profile, revocation/logouts, blocked users, forged headers, queue/DO/R2/KV cache leakage, cross-service and cross-env isolation, rollback, migration dry-run/backup. Full repository CI and staging verification must pass, explicit approval before commit/push/deploy. Day1 Level1 remains active priority; this patch is a gated candidate. auru.dev remains untouched.
+
+## Run offline
+```bash
+node --test Trinity/tests/tenant-profile.test.mjs
+```
+Node v24 with built-in SQLite; no npm install. Fixture-only verified assertions are fed through a WeakMap server verifier; database operations use actual SQLite transactions, constraints and composite-key predicates through a D1-shaped adapter. Tests do not call production D1, verify real OIDC signatures, install sessions, verify real owner accounts, prove Cloudflare compatibility, or prove full application tenant isolation. Read TEST-RESULTS.txt.
+
+## Review workflow
+From a fresh isolated checkout of the intended migrated repository, inspect HEAD and verify all added file paths are absent. Review the patch and run only local checks:
+```bash
+git apply --check /path/to/tenant-profile.patch
+git apply /path/to/tenant-profile.patch
+node --test Trinity/tests/tenant-profile.test.mjs
+git diff --check
+```
+Only newly added module, fixture test, this README and inactive SQL should exist. Do not commit, push or deploy. For rollback, use `git apply -R --check` then `git apply -R` only if no overlapping work. A production integration requires future reviewed changes, not present here.

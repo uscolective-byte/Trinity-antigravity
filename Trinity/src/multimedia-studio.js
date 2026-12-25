@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { createArtifact, createPdfArtifact } from './artifacts.js';
 import { recordStepDocument } from './trinity-documents.js';
 import { resolveProviderSecret } from './secret-vault.js';
+import {requireMediaEnabled,assertJpeg,assertWebM,writeVerifiedMedia} from './media-guard.js';
 
 export const MUSIC_GENRES = ['synthwave', 'ambient', 'cinematic', 'lofi', 'techno', 'orchestral'];
 export const VIDEO_STYLES = ['cyberpunk', 'cinematic', 'business', 'space', 'nature', 'abstract'];
@@ -381,122 +382,8 @@ export function synthesizeWavBytes({ genre = 'synthwave', bpm, durationSec = 8, 
   return new Uint8Array(buffer);
 }
 
-export async function generateMusicTrack(env, actor, rawInput = {}) {
-  const input = generateMusicSchema.parse(rawInput);
-  const preset = GENRE_PRESETS[input.genre] || GENRE_PRESETS.synthwave;
-  const bpm = input.bpm || preset.defaultBpm;
-  const title = input.title || `Trinity ${input.genre.toUpperCase()} · ${input.prompt.slice(0, 48)}`;
-  const seed = [...input.prompt].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 777);
-
-  const wavBytes = synthesizeWavBytes({
-    genre: input.genre,
-    bpm,
-    durationSec: input.duration_sec,
-    seed
-  });
-
-  const slug = slugify(title, 'trinity-track');
-  const filename = `${slug}-${input.genre}-${bpm}bpm.wav`;
-  const artifact = await createArtifact(env, {
-    filename,
-    content: wavBytes,
-    contentType: 'audio/wav',
-    notes: `Music track (${preset.keyName}, ${bpm} BPM, ${input.duration_sec}s): ${input.prompt}`,
-    createdBy: typeof actor === 'string' ? actor : (actor?.email || 'trinity')
-  });
-
-  if (env?.ARTIFACTS?.put) {
-    try {
-      await env.ARTIFACTS.put(`media/audio/${artifact.id}.mp3`, wavBytes, {
-        httpMetadata: { contentType: 'audio/wav' }
-      });
-    } catch {}
-  }
-
-  const now = new Date().toISOString();
-  const record = {
-    id: artifact.id,
-    media_type: 'music',
-    title,
-    prompt: input.prompt,
-    style: input.genre,
-    artifact_id: artifact.id,
-    url: artifact.url,
-    download_url: artifact.download_url,
-    secondary_url: `/api/assistant/media/audio/${artifact.id}`,
-    meta: {
-      genre: input.genre,
-      key_signature: preset.keyName,
-      bpm,
-      duration_sec: input.duration_sec,
-      sample_rate_hz: 22050,
-      format: 'WAV 16-bit PCM',
-      size_bytes: wavBytes.byteLength
-    },
-    created_by: typeof actor === 'string' ? actor : (actor?.email || 'trinity'),
-    created_at: now
-  };
-
-  await saveCreationRecord(env, record);
-
-  await recordStepDocument(env, {
-    title: `Music production: ${title}`,
-    category: 'workflow_step',
-    step_name: 'generate_music',
-    actor: record.created_by,
-    summary: `Generated polyphonic WAV track (${preset.keyName}, ${bpm} BPM, ${input.duration_sec}s).`,
-    content: [
-      `# 🎵 Music Track: ${title}`,
-      ``,
-      `- **Genre & Key:** ${preset.keyName}`,
-      `- **Tempo:** ${bpm} BPM`,
-      `- **Duration:** ${input.duration_sec} seconds (22.05 kHz · 16-bit PCM WAV)`,
-      `- **Prompt:** ${input.prompt}`,
-      `- **Play / Download WAV:** [Download ${filename}](${artifact.download_url})`,
-      `- **Direct Stream:** \`${artifact.url}\``
-    ].join('\n'),
-    receipt_id: `music:${artifact.id}`,
-    tags: ['multimedia', 'music', input.genre]
-  });
-
-  const creationObj = {
-    id: artifact.id,
-    type: 'music',
-    kind: 'music',
-    media_type: 'music',
-    title,
-    prompt: input.prompt,
-    genre: input.genre,
-    key_signature: preset.keyName,
-    bpm,
-    duration_sec: input.duration_sec,
-    filename: artifact.filename,
-    url: artifact.url,
-    download_url: artifact.download_url,
-    audio_stream_url: `/api/assistant/media/audio/${artifact.id}`,
-    audio_data_uri: artifact.url,
-    created_at: now
-  };
-
-  return {
-    ok: true,
-    type: 'music',
-    kind: 'music',
-    media_type: 'music',
-    id: artifact.id,
-    title,
-    prompt: input.prompt,
-    genre: input.genre,
-    key_signature: preset.keyName,
-    bpm,
-    duration_sec: input.duration_sec,
-    filename: artifact.filename,
-    url: artifact.url,
-    download_url: artifact.download_url,
-    audio_stream_url: `/api/assistant/media/audio/${artifact.id}`,
-    size_bytes: wavBytes.byteLength,
-    creation: creationObj
-  };
+export async function generateMusicTrack() {
+  throw new Error('MEDIA_BLOCKED: Sound plugin not connected; local music synthesis disabled');
 }
 
 // ============================================================================
@@ -1098,30 +985,11 @@ export async function generateVideoCreation(env, actor, rawInput = {}) {
   const scenes = buildVideoScenes(input.prompt, title, input.style, input.scenes_count, input.duration_sec);
   const slug = slugify(title, 'trinity-video');
 
-  // 1. Generate real binary video file (AI model or Native Sovereign WebM Muxer)
-  let videoBytes = null;
-  let providerName = 'Trinity Sovereign WebM Video Studio';
-
-  const externalVideo = await generateAiVideoProvider(env, {
-    prompt: input.prompt,
-    title,
-    style: input.style,
-    durationSec: input.duration_sec
-  });
-
-  if (externalVideo && externalVideo.bytes && externalVideo.bytes.length > 0) {
-    videoBytes = externalVideo.bytes;
-    providerName = externalVideo.provider;
-  } else {
-    videoBytes = synthesizeWebMVideoBytes({
-      style: input.style,
-      durationSec: input.duration_sec,
-      scenes,
-      width: 640,
-      height: 360,
-      fps: 1
-    });
-  }
+  requireMediaEnabled(env);
+  const externalVideo = await generateAiVideoProvider(env, {prompt: input.prompt, title, style: input.style, durationSec: input.duration_sec});
+  if (!externalVideo?.bytes || !externalVideo?.provider) throw new Error('MEDIA_BLOCKED: video provider has no completed output; no synthetic fallback');
+  const videoBytes=externalVideo.bytes, providerName=externalVideo.provider;
+  assertWebM(videoBytes);
 
   // 2. Save real binary WebM video artifact into R2
   const videoFilename = `${slug}-video.webm`;
@@ -1133,31 +1001,10 @@ export async function generateVideoCreation(env, actor, rawInput = {}) {
     createdBy: typeof actor === 'string' ? actor : (actor?.email || 'trinity')
   });
 
-  // Direct media video stream key in R2
-  if (env?.ARTIFACTS?.put) {
-    try {
-      await env.ARTIFACTS.put(`media/video/${videoArtifact.id}.webm`, videoBytes, {
-        httpMetadata: { contentType: 'video/webm' },
-        customMetadata: {
-          title,
-          prompt: input.prompt.slice(0, 500),
-          style: input.style,
-          duration_sec: String(input.duration_sec),
-          provider: providerName,
-          size_bytes: String(videoBytes.byteLength)
-        }
-      });
-    } catch {}
-  }
-
-  // 3. Render interactive companion cinema player
-  const html = renderInteractiveVideoPlayerHtml({
-    title,
-    prompt: input.prompt,
-    style: input.style,
-    scenes,
-    durationSec: input.duration_sec
-  });
+  // No success receipt before the actual stream bytes round-trip from storage.
+  await writeVerifiedMedia(env, `media/video/${videoArtifact.id}.webm`, videoBytes, 'video/webm', {provider:providerName,title,size_bytes:String(videoBytes.byteLength)});
+  // The companion player uses the returned provider asset, not a local audiovisual generator.
+  const html=`<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><video controls playsinline src="/api/assistant/media/video/${videoArtifact.id}"></video>`;
 
   const playerFilename = `${slug}-player.html`;
   const playerArtifact = await createArtifact(env, {
@@ -1190,8 +1037,8 @@ export async function generateVideoCreation(env, actor, rawInput = {}) {
       scenes,
       provider: providerName,
       size_bytes: videoBytes.byteLength,
-      format: 'WebM (VP8 Video + EBML Container)',
-      resolution: '640x360 (16:9 Standard HD WebM Stream)',
+      format: 'WebM container; codec not verified',
+      resolution: 'provider resolution not verified',
       player_url: playerArtifact.url
     },
     created_by: typeof actor === 'string' ? actor : (actor?.email || 'trinity'),
@@ -1211,7 +1058,7 @@ export async function generateVideoCreation(env, actor, rawInput = {}) {
       ``,
       `- **Provider / Engine:** ${providerName}`,
       `- **Style:** ${input.style}`,
-      `- **Format & Size:** WebM VP8 · ${input.duration_sec}s · ${videoBytes.byteLength} B`,
+      `- **Format & Size:** WebM · requested ${input.duration_sec}s · ${videoBytes.byteLength} B`,
       `- **Play video stream:** [Launch video stream](${videoStreamUrl})`,
       `- **Download .webm file:** [Download ${videoFilename}](${videoDownloadUrl})`,
       `- **Interactive cinema & storyboard:** [Open player](${playerArtifact.url})`,
@@ -1244,7 +1091,7 @@ export async function generateVideoCreation(env, actor, rawInput = {}) {
     size_bytes: videoBytes.byteLength,
     mime_type: 'video/webm',
     provider: providerName,
-    resolution: '640x360 (16:9 WebM VP8)',
+    resolution: 'provider resolution not verified',
     created_at: now
   };
 
@@ -1690,54 +1537,19 @@ export async function generatePhotoCreation(env, actor, rawInput = {}) {
   const enrichedPrompt = `${input.prompt} (${stylePrompts[input.style] || stylePrompts.photorealistic}, aspect ratio ${input.aspect_ratio})`;
   const model = env?.IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
 
-  let url = '';
-  let downloadUrl = '';
-  let artifactId = crypto.randomUUID();
-  let usedModel = model;
-
-  if (env?.AI?.run && env?.ARTIFACTS?.put) {
-    try {
-      const imageInput = { prompt: enrichedPrompt };
-      if (input.seed !== undefined) imageInput.seed = input.seed;
-      const generated = await env.AI.run(model, imageInput);
-      let bytes;
-      if (typeof generated?.image === 'string') bytes = Uint8Array.from(Buffer.from(generated.image, 'base64'));
-      else if (generated instanceof Uint8Array) bytes = generated;
-      else if (generated instanceof ArrayBuffer) bytes = new Uint8Array(generated);
-
-      if (bytes && bytes.length > 0) {
-        const key = `media/images/${artifactId}.jpg`;
-        await env.ARTIFACTS.put(key, bytes, {
-          httpMetadata: { contentType: 'image/jpeg' },
-          customMetadata: { model, prompt: enrichedPrompt.slice(0, 500) }
-        });
-        url = `/api/assistant/media/images/${artifactId}`;
-        downloadUrl = url;
-      }
-    } catch {
-      // Fallback to high-res SVG artifact below
-    }
-  }
-
-  if (!url) {
-    usedModel = 'trinity-vector-studio-svg';
-    const svg = renderHighResSvgArtwork({
-      title,
-      prompt: input.prompt,
-      style: input.style,
-      aspectRatio: input.aspect_ratio
-    });
-    const art = await createArtifact(env, {
-      filename: `${slugify(title, 'trinity-photo')}.svg`,
-      content: svg,
-      contentType: 'image/svg+xml; charset=utf-8',
-      notes: `Visual artwork (${input.style}): ${input.prompt}`,
-      createdBy: typeof actor === 'string' ? actor : (actor?.email || 'trinity')
-    });
-    artifactId = art.id;
-    url = art.url;
-    downloadUrl = art.download_url;
-  }
+  requireMediaEnabled(env);
+  if (!env?.AI?.run) throw new Error('MEDIA_BLOCKED: image provider unavailable');
+  const imageInput = { prompt: enrichedPrompt };
+  if (input.seed !== undefined) imageInput.seed = input.seed;
+  const generated = await env.AI.run(model, imageInput);
+  let bytes;
+  if (typeof generated?.image === 'string') bytes = Uint8Array.from(Buffer.from(generated.image, 'base64'));
+  else if (generated instanceof Uint8Array) bytes = generated;
+  else if (generated instanceof ArrayBuffer) bytes = new Uint8Array(generated);
+  assertJpeg(bytes);
+  const artifactId=crypto.randomUUID(), usedModel=model;
+  await writeVerifiedMedia(env, `media/images/${artifactId}.jpg`, bytes, 'image/jpeg', {model,prompt:enrichedPrompt.slice(0,500)});
+  const url=`/api/assistant/media/images/${artifactId}`,downloadUrl=url;
 
   const now = new Date().toISOString();
   const record = {

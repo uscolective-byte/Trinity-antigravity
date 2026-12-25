@@ -5,6 +5,7 @@
  * @license Sovereign Irrevocable Covenant
  * @description Module skillRegistry.js (Trinity/src/skillRegistry.js) in the TRINITY OMNI-CORE ecosystem.
  */
+import {requireMediaEnabled,assertJpeg,writeVerifiedMedia} from './media-guard.js';
 import { developerSkills, entertainmentSkills, educationSkills, lifestyleSkills, creativeSkills, scienceSkills } from './multi-category-skills.js';
 /**
  * Trinity Copilot Skill Registry
@@ -384,25 +385,24 @@ export const integrationSkills = {
     };
   },
 
-  // Image generation: generates visual output via Workers AI and stores it in R2
+  // Image generation: same fail-closed guard and private canonical storage as the image GET route.
   generateImage: async (prompt, env, options = {}) => {
-    if (!env?.AI || (!env?.ARTIFACTS && !env?.R2)) {
-      throw new Error('Image generation requires Workers AI and an R2 bucket (ARTIFACTS).');
-    }
+    if (!env?.AI?.run) throw new Error('MEDIA_BLOCKED: image generation requires Workers AI.');
+    requireMediaEnabled(env);
     const model = env.IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
     const generated = await env.AI.run(model, { prompt });
     let bytes;
     if (typeof generated?.image === 'string') bytes = Uint8Array.from(Buffer.from(generated.image, 'base64'));
     else if (generated instanceof Uint8Array) bytes = generated;
     else if (generated instanceof ArrayBuffer) bytes = new Uint8Array(generated);
-    else throw new Error('Image generation returned an unsupported format');
+    else throw new Error('MEDIA_INVALID: image generation returned an unsupported format');
+    assertJpeg(bytes);
 
     const id = crypto.randomUUID();
-    const key = `media/copilot/${id}.jpg`;
-    const bucket = env.R2 || env.ARTIFACTS;
-    await bucket.put(key, bytes, {
-      httpMetadata: { contentType: 'image/jpeg' },
-      customMetadata: { prompt: prompt.slice(0, 500), generated_by: 'TrinityCopilotAgent' }
+    // index.js reads ARTIFACTS/media/images/<id>.jpg, never R2/media/copilot/<id>.jpg.
+    const key = `media/images/${id}.jpg`;
+    await writeVerifiedMedia(env, key, bytes, 'image/jpeg', {
+      model, prompt: prompt.slice(0, 500), generated_by: 'TrinityCopilotAgent'
     });
     return { id, key, url: `/api/assistant/media/images/${id}`, prompt };
   },
